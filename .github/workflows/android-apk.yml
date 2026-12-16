@@ -25,6 +25,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle   # menos descargas de Maven Central (evita errores 429)
 
       # ubuntu-latest ya trae el Android SDK (ANDROID_HOME) con las licencias aceptadas.
       - name: Instalar dependencias
