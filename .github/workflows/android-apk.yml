@@ -25,6 +25,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle   # menos descargas de Maven Central (evita errores 429)
 
       # ubuntu-latest ya trae el Android SDK (ANDROID_HOME) con las licencias aceptadas.
       - name: Instalar dependencias
@@ -44,6 +45,19 @@ jobs:
         with:
           name: sendero-apk
           path: sendero-debug.apk
+
+      # Enlace fijo, sin zip: https://github.com/<repo>/releases/download/apk-latest/sendero.apk
+      - name: Publicar la APK más reciente (push a main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp sendero-debug.apk sendero.apk
+          gh release delete apk-latest --yes --cleanup-tag || true
+          gh release create apk-latest sendero.apk \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "APK más reciente" \
+            --notes "APK de prueba compilada automáticamente desde main ($GITHUB_SHA). Descarga directa: sendero.apk"
 
       - name: Publicar en Releases (solo tags v*)
         if: startsWith(github.ref, 'refs/tags/v')

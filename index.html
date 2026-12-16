@@ -166,7 +166,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 
 /* =========================================================
    Guardado
@@ -498,6 +498,51 @@ function aplicarSkin(id){
 aplicarSkin(save.skin);
 
 /* =========================================================
+   Fondo del menú: arboleda y pájaros detrás del personaje
+   ========================================================= */
+const fondoMenu = new THREE.Group(); scene.add(fondoMenu);
+{
+  // La cámara del menú mira hacia +z y algo hacia -x: ahí va la arboleda.
+  let puestos = 0;
+  for(let i = 0; i < 400 && puestos < 70; i++){
+    const d = rnd(9, 75), ang = rnd(-0.35, 1.05);          // ángulo hacia -x
+    const x = -Math.sin(ang) * d + 2, z = Math.cos(ang) * d - 2;
+    if(Math.abs(x) < 5.6 || z < 3) continue;               // fuera del sendero y las vallas
+    const m = new THREE.Mesh(pick(Math.random() < 0.55 ? GEO.pino : GEO.roble), vcMat);
+    m.position.set(x, 0, z); m.rotation.y = rnd(0, 6.28); m.scale.setScalar(rnd(0.9, 1.5) * (d > 40 ? 1.3 : 1));
+    fondoMenu.add(m); puestos++;
+  }
+}
+const pajaros = [];
+{
+  const matPajaro = new THREE.MeshStandardMaterial({ color:0x33302c, flatShading:true, roughness:0.9, side:THREE.DoubleSide });
+  const ala = new THREE.BufferGeometry();
+  ala.setAttribute('position', new THREE.Float32BufferAttribute([0,0,-0.18, 0,0,0.22, 0.75,0,0.05], 3));
+  ala.computeVertexNormals();
+  for(let i = 0; i < 7; i++){
+    const g = new THREE.Group();
+    const cuerpoP = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.5), matPajaro); g.add(cuerpoP);
+    const alas = [-1, 1].map(lado => { const a = new THREE.Mesh(ala, matPajaro); a.scale.x = lado; g.add(a); return a; });
+    g.scale.setScalar(rnd(1.2, 1.6));
+    fondoMenu.add(g);
+    pajaros.push({ g, alas, radio:rnd(5, 11), alto:rnd(6.5, 11), vel:rnd(0.25, 0.45) * (i % 3 ? 1 : -1), fase:rnd(0, 6.28), aleteo:rnd(9, 13) });
+  }
+}
+function actualizarFondoMenu(){
+  fondoMenu.visible = mezclaCam < 0.999;
+  if(!fondoMenu.visible) return;
+  fondoMenu.position.z = P.z;
+  for(const p of pajaros){
+    const a = p.fase + tiempo * p.vel;
+    p.g.position.set(-7 + Math.cos(a) * p.radio, p.alto + Math.sin(tiempo * 0.7 + p.fase) * 0.6, 20 + Math.sin(a) * p.radio * 0.6);
+    const sg = Math.sign(p.vel);
+    p.g.rotation.y = Math.atan2(-Math.sin(a) * sg, Math.cos(a) * 0.6 * sg);
+    const f = Math.sin(tiempo * p.aleteo + p.fase) * 0.7;
+    p.alas[0].rotation.z = -f; p.alas[1].rotation.z = f;
+  }
+}
+
+/* =========================================================
    Estado de partida
    ========================================================= */
 const P = { carril:0, x:0, y:0, vy:0, z:0, enSuelo:true };
@@ -745,9 +790,9 @@ function actualizarCamara(dt){
   // cámara del menú: delante del zorro, de lado
   vA.set(2.3 + Math.sin(tiempo * 0.3) * 0.25, 2.0, P.z - 5.6);
   vB.set(0, 0.55, P.z - 0.2);
-  // cámara de carrera: detrás y arriba
-  vC.set(P.x * 0.55, 4.0 + P.y * 0.35, P.z + 7.2);
-  vD.set(P.x * 0.35, 1.3 + P.y * 0.3, P.z - 8);
+  // cámara de carrera: detrás, alta y mirando hacia abajo
+  vC.set(P.x * 0.55, 5.8 + P.y * 0.35, P.z + 7.4);
+  vD.set(P.x * 0.35, 0.4 + P.y * 0.3, P.z - 6.5);
   const objetivo = estado === 'menu' ? 0 : 1;
   mezclaCam += (objetivo - mezclaCam) * Math.min(1, dt * 3.2);
   if(Math.abs(objetivo - mezclaCam) < 0.001) mezclaCam = objetivo;
@@ -789,6 +834,7 @@ function bucle(ahora){
   actualizarSuelo(P.z);
   actualizarAmbiente(dt);
   actualizarCamara(dt);
+  actualizarFondoMenu();
   renderer.render(scene, camera);
   requestAnimationFrame(bucle);
 }
