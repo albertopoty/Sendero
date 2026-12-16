@@ -165,8 +165,9 @@
 <script type="module">
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 
 /* =========================================================
    Guardado
@@ -264,6 +265,17 @@ function pieza(geo, color, o = {}, jitter = 0.06){
   g.translate(o.x || 0, o.y || 0, o.z || 0);
   return pintar(g, Array.isArray(color) ? color : [color], jitter);
 }
+// Deforma un poco los vértices (mismo desplazamiento para vértices en la misma posición) para formas más orgánicas
+function abollar(geo, k){
+  const pos = geo.attributes.position, v = new THREE.Vector3();
+  const ruido = (x, y, z) => { const h = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return h - Math.floor(h) - 0.5; };
+  for(let i = 0; i < pos.count; i++){
+    v.fromBufferAttribute(pos, i);
+    const r = ruido(+v.x.toFixed(3), +v.y.toFixed(3), +v.z.toFixed(3));
+    v.multiplyScalar(1 + r * k); pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  return geo;
+}
 function unir(piezas){ const g = mergeGeometries(piezas, false); g.computeVertexNormals(); g.computeBoundingSphere(); return g; }
 
 const MADERA = 0x7a4a2b, MADERA_CLARA = 0xd7a86e;
@@ -271,24 +283,24 @@ const GEO = {
   pino: [0,1,2].map(() => {
     const v = rnd(0.85, 1.2), verdes = [0x2e7d32, 0x357a38, 0x3e8e41, 0x2f6b33];
     return unir([
-      pieza(new THREE.CylinderGeometry(0.16, 0.24, 1.2, 5), MADERA, { y:0.6 }),
-      pieza(new THREE.ConeGeometry(1.35, 1.9, 6), pick(verdes), { y:1.9*v, sy:v, ry:rnd(0,1) }),
-      pieza(new THREE.ConeGeometry(1.0, 1.6, 6), pick(verdes), { y:2.85*v, sy:v, ry:rnd(0,1) }),
-      pieza(new THREE.ConeGeometry(0.62, 1.3, 6), pick(verdes), { y:3.7*v, sy:v, ry:rnd(0,1) }),
+      pieza(new THREE.CylinderGeometry(0.16, 0.24, 1.2, 8), MADERA, { y:0.6 }),
+      pieza(new THREE.ConeGeometry(1.35, 1.9, 10), pick(verdes), { y:1.9*v, sy:v, ry:rnd(0,1) }),
+      pieza(new THREE.ConeGeometry(1.0, 1.6, 10), pick(verdes), { y:2.85*v, sy:v, ry:rnd(0,1) }),
+      pieza(new THREE.ConeGeometry(0.62, 1.3, 10), pick(verdes), { y:3.7*v, sy:v, ry:rnd(0,1) }),
     ]);
   }),
   roble: [0,1].map(() => {
     const verdes = [0x7cb342, 0x689f38, 0x8bc34a, 0x5f9a3c];
     return unir([
-      pieza(new THREE.CylinderGeometry(0.2, 0.3, 1.5, 5), MADERA, { y:0.75 }),
-      pieza(new THREE.IcosahedronGeometry(1.4, 0), pick(verdes), { y:2.6, ry:rnd(0,3) }),
-      pieza(new THREE.IcosahedronGeometry(1.0, 0), pick(verdes), { x:0.8, y:2.2, z:0.3 }),
-      pieza(new THREE.IcosahedronGeometry(0.9, 0), pick(verdes), { x:-0.7, y:2.4, z:-0.4 }),
+      pieza(new THREE.CylinderGeometry(0.2, 0.3, 1.5, 8), MADERA, { y:0.75 }),
+      pieza(new THREE.IcosahedronGeometry(1.4, 1), pick(verdes), { y:2.6, ry:rnd(0,3) }),
+      pieza(new THREE.IcosahedronGeometry(1.0, 1), pick(verdes), { x:0.8, y:2.2, z:0.3 }),
+      pieza(new THREE.IcosahedronGeometry(0.9, 1), pick(verdes), { x:-0.7, y:2.4, z:-0.4 }),
     ]);
   }),
   arbusto: [0,1].map(() => unir([
-    pieza(new THREE.IcosahedronGeometry(0.75, 0), 0x558b2f, { y:0.45, sy:0.75 }),
-    pieza(new THREE.IcosahedronGeometry(0.5, 0), 0x6aa13a, { x:0.55, y:0.35, z:0.2, sy:0.8 }),
+    pieza(new THREE.IcosahedronGeometry(0.75, 1), 0x558b2f, { y:0.45, sy:0.75 }),
+    pieza(new THREE.IcosahedronGeometry(0.5, 1), 0x6aa13a, { x:0.55, y:0.35, z:0.2, sy:0.8 }),
   ])),
   flores: [0,1,2].map(() => {
     const ps = [];
@@ -311,32 +323,34 @@ const GEO = {
     return unir(ps);
   }),
   seta: [unir([
-    pieza(new THREE.CylinderGeometry(0.1, 0.13, 0.35, 6), 0xf5efe0, { y:0.17 }),
-    pieza(new THREE.ConeGeometry(0.32, 0.28, 7), 0xd63a2f, { y:0.45 }),
-    pieza(new THREE.CylinderGeometry(0.06, 0.08, 0.2, 6), 0xf5efe0, { x:0.3, y:0.1, z:0.15 }),
-    pieza(new THREE.ConeGeometry(0.17, 0.16, 7), 0xd63a2f, { x:0.3, y:0.27, z:0.15 }),
+    pieza(new THREE.CylinderGeometry(0.1, 0.13, 0.35, 10), 0xf5efe0, { y:0.17 }),
+    pieza(new THREE.ConeGeometry(0.32, 0.28, 14), 0xd63a2f, { y:0.45 }),
+    pieza(new THREE.CylinderGeometry(0.06, 0.08, 0.2, 10), 0xf5efe0, { x:0.3, y:0.1, z:0.15 }),
+    pieza(new THREE.ConeGeometry(0.17, 0.16, 14), 0xd63a2f, { x:0.3, y:0.27, z:0.15 }),
   ])],
-  helecho: [unir([0,1,2,3,4].map(i => pieza(new THREE.ConeGeometry(0.16, 1.0, 4), 0x3f7f35,
+  helecho: [unir([0,1,2,3,4].map(i => pieza(new THREE.ConeGeometry(0.16, 1.0, 6), 0x3f7f35,
     { y:0.4, rz:0.7, ry:i * 1.25, sx:1, sz:0.4 })))],
   pedrusco: [0,1].map(() => unir([
-    pieza(new THREE.DodecahedronGeometry(0.45, 0), 0x9a9c9e, { y:0.2, sy:0.7, ry:rnd(0,3) }, 0.12),
+    pieza(abollar(new THREE.DodecahedronGeometry(0.45, 1), 0.18), 0x9a9c9e, { y:0.2, sy:0.7, ry:rnd(0,3) }, 0.12),
   ])),
-  piedrita: [unir([pieza(new THREE.DodecahedronGeometry(0.16, 0), 0xa8a29a, { y:0.05, sy:0.6 }, 0.15)])],
+  mata: [0,1,2].map(() => unir([0,1,2,3,4,5,6].map(() => pieza(new THREE.ConeGeometry(0.05, rnd(0.25, 0.45), 4),
+    pick([0x6fa83c, 0x5e9a34, 0x82b84a]), { x:rnd(-0.18,0.18), y:0.15, z:rnd(-0.18,0.18), rx:rnd(-0.35,0.35), rz:rnd(-0.35,0.35) })))),
+  piedrita: [unir([pieza(new THREE.DodecahedronGeometry(0.16, 1), 0xa8a29a, { y:0.05, sy:0.6 }, 0.15)])],
   // obstáculos
   tronco: [0,1].map(() => unir([
-    pieza(new THREE.CylinderGeometry(0.38, 0.38, 1.75, 8), [MADERA, MADERA_CLARA, MADERA_CLARA], { rz:Math.PI/2, y:0.38 }, 0.08),
-    pieza(new THREE.IcosahedronGeometry(0.2, 0), 0x5f9a3c, { x:rnd(-0.5,0.5), y:0.72, z:0.05, sy:0.5 }),
+    pieza(new THREE.CylinderGeometry(0.38, 0.38, 1.75, 16, 3), [MADERA, MADERA_CLARA, MADERA_CLARA], { rz:Math.PI/2, y:0.38 }, 0.08),
+    pieza(new THREE.IcosahedronGeometry(0.2, 1), 0x5f9a3c, { x:rnd(-0.5,0.5), y:0.72, z:0.05, sy:0.5 }),
   ])),
   troncoLargo: [unir([
-    pieza(new THREE.CylinderGeometry(0.42, 0.42, 6.3, 9), [MADERA, MADERA_CLARA, MADERA_CLARA], { rz:Math.PI/2, y:0.42 }, 0.08),
-    pieza(new THREE.CylinderGeometry(0.1, 0.12, 0.7, 5), MADERA, { x:1.2, y:0.85, rz:-0.5 }),
-    pieza(new THREE.IcosahedronGeometry(0.22, 0), 0x5f9a3c, { x:1.45, y:1.15, sy:0.7 }),
-    pieza(new THREE.IcosahedronGeometry(0.28, 0), 0x5f9a3c, { x:-1.6, y:0.8, sy:0.5 }),
+    pieza(new THREE.CylinderGeometry(0.42, 0.42, 6.3, 16, 6), [MADERA, MADERA_CLARA, MADERA_CLARA], { rz:Math.PI/2, y:0.42 }, 0.08),
+    pieza(new THREE.CylinderGeometry(0.1, 0.12, 0.7, 8), MADERA, { x:1.2, y:0.85, rz:-0.5 }),
+    pieza(new THREE.IcosahedronGeometry(0.22, 1), 0x5f9a3c, { x:1.45, y:1.15, sy:0.7 }),
+    pieza(new THREE.IcosahedronGeometry(0.28, 1), 0x5f9a3c, { x:-1.6, y:0.8, sy:0.5 }),
   ])],
   roca: [0,1,2].map(() => unir([
-    pieza(new THREE.DodecahedronGeometry(0.95, 0), 0x8e9295, { y:0.85, sx:1.0, sy:1.05, sz:0.85, ry:rnd(0,3) }, 0.14),
-    pieza(new THREE.DodecahedronGeometry(0.45, 0), 0x7d8184, { x:rnd(-0.6,0.6), y:0.3, z:0.45 }, 0.14),
-    pieza(new THREE.IcosahedronGeometry(0.32, 0), 0x6b9a3c, { x:rnd(-0.3,0.3), y:1.72, sy:0.35 }, 0.1),
+    pieza(abollar(new THREE.DodecahedronGeometry(0.95, 1), 0.16), 0x8e9295, { y:0.85, sx:1.0, sy:1.05, sz:0.85, ry:rnd(0,3) }, 0.14),
+    pieza(abollar(new THREE.DodecahedronGeometry(0.45, 1), 0.2), 0x7d8184, { x:rnd(-0.6,0.6), y:0.3, z:0.45 }, 0.14),
+    pieza(new THREE.IcosahedronGeometry(0.32, 1), 0x6b9a3c, { x:rnd(-0.3,0.3), y:1.72, sy:0.35 }, 0.1),
   ])),
 };
 
@@ -380,13 +394,45 @@ const texHierba = texturaRuido('#ffffff', ['#d6d6d6', '#c4c4c4', '#ececec', '#b8
 const matHierba = new THREE.MeshStandardMaterial({ map:texHierba, color:HIERBA_CAMPO.clone(), roughness:1 });
 const hierba = new THREE.Mesh(new THREE.PlaneGeometry(160, LARGO_SUELO), matHierba);
 hierba.rotation.x = -Math.PI / 2; suelo.add(hierba);
-const texCamino = texturaRuido('#c9a06b', ['#b38a57', '#d9b27f', '#a27a4a', '#e0c08f'], 700, [1, 42]);
-const camino = new THREE.Mesh(new THREE.PlaneGeometry(6.6, LARGO_SUELO), new THREE.MeshStandardMaterial({ map:texCamino, roughness:1 }));
-camino.rotation.x = -Math.PI / 2; camino.position.y = 0.01; suelo.add(camino);
-for(const lado of [-1, 1]){
-  const borde = new THREE.Mesh(new THREE.PlaneGeometry(0.4, LARGO_SUELO), new THREE.MeshStandardMaterial({ color:0x8a6a45, roughness:1 }));
-  borde.rotation.x = -Math.PI / 2; borde.position.set(lado * 3.4, 0.015, 0); suelo.add(borde);
+// Camino de tierra con bordes irregulares que se funden con la hierba (sin línea recta)
+function texturaCamino(){
+  const W = 256, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.fillStyle = '#c9a06b'; x.fillRect(0, 0, W, H);
+  const manchas = ['#b38a57', '#d9b27f', '#a27a4a', '#e0c08f'];
+  for(let i = 0; i < 2600; i++){
+    x.fillStyle = manchas[i % manchas.length];
+    const r = 1 + Math.random() * 4;
+    x.fillRect(Math.random() * W, Math.random() * H, r, r * (1 + Math.random() * 2));
+  }
+  // Alfa: borde ondulado (periódico en vertical para que la textura se repita sin cortes)
+  const img = x.getImageData(0, 0, W, H), d = img.data;
+  const fases = [rnd(0, 6.28), rnd(0, 6.28), rnd(0, 6.28), rnd(0, 6.28)];
+  const borde = (y, f) => 34 + 9 * Math.sin(6.2832 * y / H * 2 + fases[f]) + 5 * Math.sin(6.2832 * y / H * 5 + fases[f + 1]) + 3 * Math.sin(6.2832 * y / H * 11 + fases[f]);
+  for(let y = 0; y < H; y++){
+    const bi = borde(y, 0), bd = W - borde(y, 2);
+    for(let px = 0; px < W; px++){
+      const t = Math.min((px - bi) / 22, (bd - px) / 22) + (Math.random() - 0.5) * 0.35;
+      const a = Math.max(0, Math.min(1, t * 0.5 + 0.5));
+      const o = (y * W + px) * 4;
+      d[o + 3] = 255 * a * a * (3 - 2 * a);
+      if(a < 0.9){ // la tierra del borde se oscurece un poco, como pisada
+        const k = 0.88 + a * 0.12; d[o] *= k; d[o + 1] *= k; d[o + 2] *= k;
+      }
+    }
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.repeat.set(1, 30);
+  t.anisotropy = 4;
+  return t;
 }
+const texCamino = texturaCamino();
+const camino = new THREE.Mesh(new THREE.PlaneGeometry(8.4, LARGO_SUELO),
+  new THREE.MeshStandardMaterial({ map:texCamino, roughness:1, transparent:true, depthWrite:false }));
+camino.rotation.x = -Math.PI / 2; camino.position.y = 0.01; camino.renderOrder = -1; suelo.add(camino);
 function actualizarSuelo(z){
   suelo.position.z = z - 90;
   texHierba.offset.y = -texHierba.repeat.y * suelo.position.z / LARGO_SUELO;
@@ -399,7 +445,7 @@ function actualizarSuelo(z){
 function crearZorro(){
   const m = c => new THREE.MeshStandardMaterial({ color:c, flatShading:true, roughness:0.85 });
   const mats = { main:m(0xe8742a), light:m(0xfff1dc), dark:m(0x3b2418), negro:m(0x15110d) };
-  const caja = (w, h, d, mat) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  const caja = (w, h, d, mat) => new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.22), mat);
   const raiz = new THREE.Group(), cuerpo = new THREE.Group();
   raiz.add(cuerpo);
 
@@ -410,14 +456,14 @@ function crearZorro(){
   const cabeza = new THREE.Group(); cabeza.position.set(0, 1.15, -0.58); cuerpo.add(cabeza);
   cabeza.add(caja(0.56, 0.46, 0.5, mats.main));
   const mejillas = caja(0.62, 0.2, 0.32, mats.light); mejillas.position.set(0, -0.15, -0.1); cabeza.add(mejillas);
-  const hocico = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.42, 4), mats.light);
-  hocico.rotation.set(-Math.PI / 2, Math.PI / 4, 0); hocico.position.set(0, -0.08, -0.42); cabeza.add(hocico);
+  const hocico = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.42, 10), mats.light);
+  hocico.rotation.set(-Math.PI / 2, Math.PI / 4, 0); hocico.scale.set(1, 1, 0.8); hocico.position.set(0, -0.08, -0.42); cabeza.add(hocico);
   const nariz = caja(0.1, 0.08, 0.08, mats.negro); nariz.position.set(0, -0.05, -0.63); cabeza.add(nariz);
   for(const s of [-1, 1]){
     const ojo = caja(0.08, 0.1, 0.04, mats.negro); ojo.position.set(s * 0.15, 0.06, -0.26); cabeza.add(ojo);
-    const oreja = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.34, 4), mats.main);
+    const oreja = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.34, 8), mats.main); oreja.scale.z = 0.55;
     oreja.position.set(s * 0.17, 0.38, 0.04); oreja.rotation.z = -s * 0.15; cabeza.add(oreja);
-    const punta = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.13, 4), mats.dark);
+    const punta = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.13, 8), mats.dark);
     punta.position.y = 0.11; oreja.add(punta);
   }
 
@@ -429,9 +475,9 @@ function crearZorro(){
   }
 
   const cola = new THREE.Group(); cola.position.set(0, 0.92, 0.5); cuerpo.add(cola);
-  const colaM = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), mats.main);
+  const colaM = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), mats.main);
   colaM.scale.set(0.27, 0.27, 0.58); colaM.position.set(0, 0.05, 0.48); cola.add(colaM);
-  const colaP = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), mats.light);
+  const colaP = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), mats.light);
   colaP.scale.set(0.13, 0.13, 0.2); colaP.position.set(0, 0.06, 1.0); cola.add(colaP);
   cola.rotation.x = -0.35;
 
@@ -442,7 +488,7 @@ function crearZorro(){
 function crearOso(){
   const m = c => new THREE.MeshStandardMaterial({ color:c, flatShading:true, roughness:0.9 });
   const mats = { main:m(0x7a4a2a), light:m(0xc99d70), dark:m(0x452a17), negro:m(0x15110d) };
-  const caja = (w, h, d, mat) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  const caja = (w, h, d, mat) => new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.22), mat);
   const raiz = new THREE.Group(), cuerpo = new THREE.Group();
   raiz.add(cuerpo);
 
@@ -456,9 +502,9 @@ function crearOso(){
   const nariz = caja(0.14, 0.09, 0.08, mats.negro); nariz.position.set(0, -0.02, -0.5); cabeza.add(nariz);
   for(const s of [-1, 1]){
     const ojo = caja(0.08, 0.09, 0.04, mats.negro); ojo.position.set(s * 0.16, 0.08, -0.27); cabeza.add(ojo);
-    const oreja = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 8), mats.main);
+    const oreja = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 16), mats.main);
     oreja.rotation.x = Math.PI / 2; oreja.position.set(s * 0.25, 0.32, 0.02); cabeza.add(oreja);
-    const interior = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 8), mats.dark);
+    const interior = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 16), mats.dark);
     interior.position.y = -0.045; oreja.add(interior);
   }
 
@@ -471,7 +517,7 @@ function crearOso(){
   }
 
   const cola = new THREE.Group(); cola.position.set(0, 1.0, 0.55); cuerpo.add(cola);
-  const colaM = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 0), mats.main); colaM.position.z = 0.05; cola.add(colaM);
+  const colaM = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 2), mats.main); colaM.position.z = 0.05; cola.add(colaM);
 
   raiz.visible = false;
   scene.add(raiz);
@@ -523,7 +569,7 @@ const pajaros = [];
     const g = new THREE.Group();
     const cuerpoP = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.5), matPajaro); g.add(cuerpoP);
     const alas = [-1, 1].map(lado => { const a = new THREE.Mesh(ala, matPajaro); a.scale.x = lado; g.add(a); return a; });
-    g.scale.setScalar(rnd(1.2, 1.6));
+    g.scale.setScalar(rnd(0.9, 1.2));
     fondoMenu.add(g);
     pajaros.push({ g, alas, radio:rnd(5, 11), alto:rnd(6.5, 11), vel:rnd(0.25, 0.45) * (i % 3 ? 1 : -1), fase:rnd(0, 6.28), aleteo:rnd(9, 13) });
   }
@@ -567,6 +613,7 @@ function rodaja(z){   // una franja de 6 m de decorado
   const b = biomaEn(z), dens = save.ajustes.calidad === 'alta' ? 1 : 0.55;
   for(const lado of [-1, 1]){
     if(Math.random() < 0.7) poner('piedrita', lado * rnd(3.55, 3.95), z + rnd(0, 6));
+    for(let i = 0; i < 3; i++) if(Math.random() < 0.8) poner('mata', lado * rnd(3.3, 4.4), z + rnd(0, 6));
     if(b === 'campo'){
       poner('valla', lado * 4.7, z + 3, 0, 1);
       if(Math.random() < 0.55) poner('flores', lado * rnd(5.5, 9), z + rnd(0, 6));
