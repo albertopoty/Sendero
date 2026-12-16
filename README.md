@@ -23,7 +23,7 @@ Para probarlo en local: `npm run serve` y abre http://localhost:8080.
 ## APK Android
 La app Android usa [Capacitor](https://capacitorjs.com/) y empaqueta el mismo `index.html`, con Three.js incluido para que funcione sin conexión.
 
-- **Sin instalar nada:** cada push a `main` (y cada PR) compila la APK en GitHub Actions. Descárgala desde la pestaña *Actions* → *APK Android* → artefacto `sendero-apk`. Si creas un tag `v1.0.0`, la APK se adjunta también a *Releases*.
+- **Sin instalar nada:** cada push a `main` compila la APK en GitHub Actions y la publica, sin zip, en https://github.com/albertopoty/Sendero/releases/download/apk-latest/sendero.apk (Release *APK más reciente*). Los PR también la compilan, como artefacto `sendero-apk` en *Actions*. Si creas un tag `v1.0.0`, la APK se adjunta también a *Releases*.
 - **En local** (Node 24, JDK 21 y Android SDK o Android Studio):
   ```
   npm install
