@@ -42,6 +42,8 @@
   .lateral{flex:1;max-width:120px;background:var(--crema);border-radius:20px;padding:12px 6px 10px;box-shadow:0 6px 0 var(--crema2),0 10px 14px rgba(0,0,0,.2);
     display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;font-size:14px;position:relative}
   .lateral svg{width:30px;height:30px}
+  .lateral .cabeza{display:block;width:38px;height:38px;margin:-4px auto 0}
+  .cabeza svg{width:100%;height:100%;display:block}
   .lateral em{position:absolute;top:-8px;right:-4px;background:#2d8cff;color:#fff;font-style:normal;font-size:10px;padding:2px 7px;border-radius:999px;text-transform:uppercase;letter-spacing:.05em}
   .jugar{flex:1.4;max-width:170px;background:linear-gradient(#ff9a45,var(--naranja));color:#fff;border-radius:26px;padding:16px 8px 14px;
     box-shadow:0 8px 0 var(--naranja2),0 14px 20px rgba(0,0,0,.28);display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:900;font-size:24px;letter-spacing:.06em;
@@ -91,8 +93,10 @@
   .skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
   .skin{background:#fff;border-radius:18px;padding:12px;text-align:center;border:3px solid transparent;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800}
   .skin.equipada{border-color:var(--verde)}
-  .muestras{display:flex;gap:4px}
-  .muestras i{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(0,0,0,.12)}
+  .especie{margin:16px 2px 8px;font-size:15px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;opacity:.7;display:flex;align-items:center;gap:8px}
+  .especie:first-of-type{margin-top:4px}
+  .especie::after{content:"";flex:1;height:2px;background:var(--crema2);border-radius:2px}
+  .skin .cabeza{width:58px;height:58px}
   .skin .accion{width:100%;padding:8px;border-radius:12px;font-weight:900;background:var(--naranja);color:#fff;display:flex;align-items:center;justify-content:center;gap:5px}
   .skin .accion.equipar{background:var(--verde)}
   .skin .accion.ya{background:var(--crema2);color:var(--tinta)}
@@ -133,7 +137,7 @@
   <div class="logo">SENDERO<small>campo y bosque</small></div>
   <nav class="abajo">
     <button id="btnApariencia" class="lateral">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M8 3 3 6l2 4 3-1v12h8V9l3 1 2-4-5-3c-1 1.5-2.4 2-4 2S9 4.5 8 3z"/></svg>
+      <i id="iconoApariencia" class="cabeza"></i>
       <span>Apariencia</span>
     </button>
     <button id="btnJugar" class="jugar">
@@ -167,7 +171,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-const VERSION = '0.7.0';
+const VERSION = '0.8.0';
 
 /* =========================================================
    Guardado
@@ -186,14 +190,37 @@ let save = cargar();
 function guardar(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){} }
 
 const SKINS = [
-  { id:'rojo',     nombre:'Zorro rojo',     precio:0,    main:0xe8742a, light:0xfff1dc, dark:0x3b2418 },
-  { id:'artico',   nombre:'Zorro ártico',   precio:250,  main:0xeef2f7, light:0xffffff, dark:0x93a3b6 },
-  { id:'plateado', nombre:'Zorro plateado', precio:500,  main:0x5b6270, light:0xe9edf2, dark:0x1d2027 },
-  { id:'otono',    nombre:'Zorro otoñal',   precio:900,  main:0xb04e25, light:0xf6d7a7, dark:0x4a2a12 },
-  { id:'dorado',   nombre:'Zorro dorado',   precio:1500, main:0xe9b73c, light:0xfff6d6, dark:0x6b4a12 },
-  { id:'oso',      nombre:'Oso pardo',      precio:700,  main:0x7a4a2a, light:0xc99d70, dark:0x452a17, especie:'oso' },
-  { id:'polar',    nombre:'Oso polar',      precio:1200, main:0xf2f1ea, light:0xfdfcf7, dark:0xc9cdc6, especie:'oso' },
+  { id:'rojo',     nombre:'Zorro rojo',     variante:'Rojo',     precio:0,    main:0xe8742a, light:0xfff1dc, dark:0x3b2418 },
+  { id:'artico',   nombre:'Zorro ártico',   variante:'Ártico',   precio:250,  main:0xeef2f7, light:0xffffff, dark:0x93a3b6 },
+  { id:'plateado', nombre:'Zorro plateado', variante:'Plateado', precio:500,  main:0x5b6270, light:0xe9edf2, dark:0x1d2027 },
+  { id:'otono',    nombre:'Zorro otoñal',   variante:'Otoñal',   precio:900,  main:0xb04e25, light:0xf6d7a7, dark:0x4a2a12 },
+  { id:'dorado',   nombre:'Zorro dorado',   variante:'Dorado',   precio:1500, main:0xe9b73c, light:0xfff6d6, dark:0x6b4a12 },
+  { id:'oso',      nombre:'Oso pardo',      variante:'Pardo',    precio:700,  main:0x7a4a2a, light:0xc99d70, dark:0x452a17, especie:'oso' },
+  { id:'polar',    nombre:'Oso polar',      variante:'Polar',    precio:1200, main:0xf2f1ea, light:0xfdfcf7, dark:0xc9cdc6, especie:'oso' },
 ];
+// Animales en el orden en que salen en Apariencia
+const ESPECIES = [{ id:'zorro', nombre:'Zorro' }, { id:'oso', nombre:'Oso' }];
+// Cabeza del personaje en SVG con los colores de su apariencia (botón Apariencia y tarjetas)
+function cabezaSVG(s){
+  const c = n => '#' + n.toString(16).padStart(6, '0');
+  const M = c(s.main), L = c(s.light), D = c(s.dark), N = '#15110d', borde = 'stroke="rgba(0,0,0,.18)" stroke-width="1.2" stroke-linejoin="round"';
+  if((s.especie || 'zorro') === 'oso') return `<svg viewBox="0 0 64 64" aria-hidden="true">
+    <circle cx="15" cy="17" r="9" fill="${M}" ${borde}/><circle cx="49" cy="17" r="9" fill="${M}" ${borde}/>
+    <circle cx="15" cy="17" r="4.5" fill="${D}"/><circle cx="49" cy="17" r="4.5" fill="${D}"/>
+    <circle cx="32" cy="35" r="22" fill="${M}" ${borde}/>
+    <ellipse cx="32" cy="44" rx="11" ry="8.5" fill="${L}"/>
+    <ellipse cx="32" cy="39.5" rx="4.6" ry="3.2" fill="${N}"/>
+    <circle cx="23" cy="30" r="2.8" fill="${N}"/><circle cx="41" cy="30" r="2.8" fill="${N}"/>
+  </svg>`;
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">
+    <polygon points="9,30 13,4 30,20" fill="${M}" ${borde}/><polygon points="55,30 51,4 34,20" fill="${M}" ${borde}/>
+    <polygon points="14,24 16,11 25,20" fill="${D}"/><polygon points="50,24 48,11 39,20" fill="${D}"/>
+    <polygon points="6,28 32,19 58,28 53,44 32,60 11,44" fill="${M}" ${borde}/>
+    <polygon points="8,36 24,40 32,48 40,40 56,36 51,46 32,61 13,46" fill="${L}"/>
+    <ellipse cx="22.5" cy="33" rx="2.6" ry="3.3" fill="${N}"/><ellipse cx="41.5" cy="33" rx="2.6" ry="3.3" fill="${N}"/>
+    <path d="M28 53 Q32 51 36 53 L33 57 Q32 58 31 57 Z" fill="${N}"/>
+  </svg>`;
+}
 
 /* =========================================================
    Constantes de juego
@@ -1081,6 +1108,7 @@ function refrescarMenu(){
   $('mRecord').textContent = save.record;
   $('mMonedas').textContent = save.monedas;
   const esp = (SKINS.find(k => k.id === save.skin) || SKINS[0]).especie;
+  $('iconoApariencia').innerHTML = cabezaSVG(SKINS.find(k => k.id === save.skin) || SKINS[0]);
   $('mAvatar').textContent = esp === 'oso' ? (save.skin === 'polar' ? '🐻‍❄️' : '🐻') : '🦊';
 }
 function empezar(){
@@ -1145,15 +1173,16 @@ const PANELES = {
     <div class="version">Sendero v${VERSION}</div>`,
 
   apariencia: () => `${titulo('Apariencia')}
-    <div class="skins">${SKINS.map(s => {
+    ${ESPECIES.map(e => `<div class="especie">${e.nombre}</div>
+    <div class="skins">${SKINS.filter(s => (s.especie || 'zorro') === e.id).sort((a, b) => a.precio - b.precio).map(s => {
       const tiene = save.skins.includes(s.id), equipada = save.skin === s.id;
       const accion = equipada ? `<button class="accion ya" disabled>Equipado</button>`
         : tiene ? `<button class="accion equipar" data-accion="equipar" data-id="${s.id}">Equipar</button>`
         : `<button class="accion" data-accion="comprar" data-id="${s.id}" ${save.monedas < s.precio ? 'disabled' : ''}><i class="moneda"></i>${s.precio}</button>`;
       return `<div class="skin ${equipada ? 'equipada' : ''}" data-accion="probar" data-id="${s.id}">
-        <div class="muestras"><i style="background:${hex(s.main)}"></i><i style="background:${hex(s.light)}"></i><i style="background:${hex(s.dark)}"></i></div>
-        ${s.nombre}${accion}</div>`;
-    }).join('')}</div>`,
+        <i class="cabeza">${cabezaSVG(s)}</i>
+        ${s.variante}${accion}</div>`;
+    }).join('')}</div>`).join('')}`,
 
   equipo: () => `${titulo('Equipo <span class="pronto">Próximamente</span>')}
     <p class="texto">Crea un equipo con tus amigos o únete con un código. Los metros que recorráis se sumarán al marcador del equipo y competiréis en una clasificación semanal.</p>
