@@ -3,6 +3,7 @@
 Runner 3D low-poly (estilo Temple Run / Subway Surfers) hecho con Three.js en un único `index.html`.
 
 - Un zorro corre por un sendero de 3 carriles que alterna **campo** (vallas, trigo, flores) y **bosque** (pinos, setas, helechos).
+- Apariencias: cinco zorros, **oso pardo** y **oso polar** (se compran con monedas).
 - **Saltar** troncos, **esquivar** rocas y recoger **monedas**.
 - La velocidad sube de forma progresiva durante los primeros **5 minutos** y después se mantiene constante.
 - Menú con **Perfil** y **Ajustes** arriba; **Apariencia**, **Jugar** y **Equipo (online, próximamente)** abajo.
@@ -14,5 +15,23 @@ Runner 3D low-poly (estilo Temple Run / Subway Surfers) hecho con Three.js en un
 
 ## Ajustar el juego
 Las constantes están al principio del script en `index.html`: `V0`, `VMAX`, `T_RAMPA`, `GRAV`, `SALTO`, `CARRIL`.
+
+## Versión web
+El juego es estático: `index.html` en la raíz se publica tal cual con GitHub Pages (carga Three.js desde jsDelivr).
+Para probarlo en local: `npm run serve` y abre http://localhost:8080.
+
+## APK Android
+La app Android usa [Capacitor](https://capacitorjs.com/) y empaqueta el mismo `index.html`, con Three.js incluido para que funcione sin conexión.
+
+- **Sin instalar nada:** cada push a `main` (y cada PR) compila la APK en GitHub Actions. Descárgala desde la pestaña *Actions* → *APK Android* → artefacto `sendero-apk`. Si creas un tag `v1.0.0`, la APK se adjunta también a *Releases*.
+- **En local** (Node 24, JDK 21 y Android SDK o Android Studio):
+  ```
+  npm install
+  npm run apk:debug        # genera android/app/build/outputs/apk/debug/app-debug.apk
+  npm run android:open     # abre el proyecto en Android Studio
+  ```
+- Tras cambiar `index.html`, ejecuta `npm run android:sync` para copiarlo a la app.
+- Los iconos y el splash salen de `assets/`; para regenerarlos: `npx @capacitor/assets generate --android`.
+- Si actualizas Three.js, cambia la versión en el importmap de `index.html` y en `package.json` a la vez (el build avisa si no coinciden).
 
 La versión web anterior está en la rama `web-legacy`.

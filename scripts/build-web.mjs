@@ -1,0 +1,45 @@
+// Copia el juego a www/ para empaquetarlo como app (Capacitor).
+// En la copia, Three.js se sirve desde www/vendor en lugar del CDN,
+// así la APK funciona sin conexión. El index.html de la raíz no se toca:
+// la versión web (GitHub Pages) sigue igual.
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
+const www = join(raiz, 'www');
+const threeDir = join(raiz, 'node_modules', 'three');
+const threeVersion = JSON.parse(readFileSync(join(threeDir, 'package.json'), 'utf8')).version;
+
+rmSync(www, { recursive: true, force: true });
+mkdirSync(www, { recursive: true });
+
+for (const f of ['manifest.json', 'sw.js', 'icon.svg', 'icon-192.png', 'icon-512.png']) {
+  cpSync(join(raiz, f), join(www, f));
+}
+
+const vendor = join(www, 'vendor', 'three');
+cpSync(join(threeDir, 'build', 'three.module.js'), join(vendor, 'three.module.js'));
+
+let html = readFileSync(join(raiz, 'index.html'), 'utf8');
+
+// Solo copia los addons que el juego importa (p. ej. utils/BufferGeometryUtils.js).
+const addons = new Set([...html.matchAll(/from\s+['"]three\/addons\/([^'"]+)['"]/g)].map((m) => m[1]));
+for (const a of addons) {
+  cpSync(join(threeDir, 'examples', 'jsm', a), join(vendor, 'addons', a));
+}
+const cdn = /https:\/\/cdn\.jsdelivr\.net\/npm\/three@([\d.]+)\//g;
+const versiones = new Set([...html.matchAll(cdn)].map((m) => m[1]));
+if (versiones.size === 0) throw new Error('No encuentro el importmap de Three.js en index.html');
+for (const v of versiones) {
+  if (v !== threeVersion) {
+    throw new Error(`index.html usa three@${v} pero package.json instala three@${threeVersion}. Iguálalos.`);
+  }
+}
+html = html
+  .replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@[\d.]+\/build\/three\.module\.js/g, './vendor/three/three.module.js')
+  .replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@[\d.]+\/examples\/jsm\//g, './vendor/three/addons/');
+if (html.includes('cdn.jsdelivr.net')) throw new Error('Quedan referencias al CDN en index.html');
+writeFileSync(join(www, 'index.html'), html);
+
+console.log(`www/ listo (three@${threeVersion} local)`);
