@@ -167,7 +167,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 
 /* =========================================================
    Guardado
@@ -199,8 +199,8 @@ const SKINS = [
    Constantes de juego
    ========================================================= */
 const CARRIL = 2.0;          // separación entre carriles
-const V0 = 11, VMAX = 28;    // velocidad inicial y máxima (m/s)
-const T_RAMPA = 300;         // 5 minutos de aceleración, luego constante
+const V0 = 12, VMAX = 30;    // velocidad inicial y máxima (m/s)
+const T_RAMPA = 180;         // 3 minutos de aceleración, luego constante
 const GRAV = 26, SALTO = 9.6;
 const HORIZONTE = 130;
 
@@ -212,6 +212,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreferen
 const scene = new THREE.Scene();
 const CIELO_CAMPO = new THREE.Color(0xa8dcef), CIELO_BOSQUE = new THREE.Color(0x9dc8b0);
 const HIERBA_CAMPO = new THREE.Color(0x8cc152), HIERBA_BOSQUE = new THREE.Color(0x5c9a3e);
+const CIELO_NIEVE = new THREE.Color(0xcfe0ee), HIERBA_NIEVE = new THREE.Color(0xf4f7fb);
 scene.background = CIELO_CAMPO.clone();
 scene.fog = new THREE.Fog(CIELO_CAMPO.clone(), 35, 125);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 220);
@@ -336,7 +337,39 @@ const GEO = {
   mata: [0,1,2].map(() => unir([0,1,2,3,4,5,6].map(() => pieza(new THREE.ConeGeometry(0.05, rnd(0.25, 0.45), 4),
     pick([0x6fa83c, 0x5e9a34, 0x82b84a]), { x:rnd(-0.18,0.18), y:0.15, z:rnd(-0.18,0.18), rx:rnd(-0.35,0.35), rz:rnd(-0.35,0.35) })))),
   piedrita: [unir([pieza(new THREE.DodecahedronGeometry(0.16, 1), 0xa8a29a, { y:0.05, sy:0.6 }, 0.15)])],
+  // zona nevada
+  pinoNevado: [0,1,2].map(() => {
+    const v = rnd(0.85, 1.25), verdes = [0x2b5e3a, 0x2f6a40, 0x275436], nieve = [0xf4f8fc, 0xe9f0f7];
+    const ps = [pieza(new THREE.CylinderGeometry(0.16, 0.24, 1.2, 8), MADERA, { y:0.6 })];
+    for(const [r, h, y] of [[1.35, 1.9, 1.9], [1.0, 1.6, 2.85], [0.62, 1.3, 3.7]]){
+      ps.push(pieza(new THREE.ConeGeometry(r, h, 10), pick(verdes), { y:y*v, sy:v, ry:rnd(0,1) }));
+      ps.push(pieza(new THREE.ConeGeometry(r * 0.62, h * 0.55, 10), pick(nieve), { y:(y + h * 0.24)*v, sy:v, ry:rnd(0,1) }, 0.03));
+    }
+    return unir(ps);
+  }),
+  montonNieve: [0,1].map(() => unir([
+    pieza(abollar(new THREE.IcosahedronGeometry(0.8, 1), 0.12), 0xf2f6fa, { y:0.15, sy:0.45 }, 0.03),
+    pieza(abollar(new THREE.IcosahedronGeometry(0.5, 1), 0.12), 0xe8eff6, { x:0.6, y:0.1, z:0.2, sy:0.5 }, 0.03),
+  ])),
+  rocaNevada: [0,1].map(() => unir([
+    pieza(abollar(new THREE.DodecahedronGeometry(0.5, 1), 0.18), 0x8d949b, { y:0.22, sy:0.7, ry:rnd(0,3) }, 0.1),
+    pieza(abollar(new THREE.IcosahedronGeometry(0.42, 1), 0.1), 0xf4f8fc, { y:0.5, sy:0.3 }, 0.03),
+  ])),
   // obstáculos
+  // tronco tumbado a lo largo del carril (hay que cambiar de carril)
+  troncoCarril: [8, 11, 14].map(L => unir([
+    pieza(new THREE.CylinderGeometry(0.45, 0.45, L, 16, 4), [MADERA, MADERA_CLARA, MADERA_CLARA], { rx:Math.PI/2, y:0.45 }, 0.08),
+    pieza(new THREE.CylinderGeometry(0.1, 0.12, 0.7, 8), MADERA, { x:0.25, y:0.95, z:L * 0.2, rz:-0.6 }),
+    pieza(new THREE.IcosahedronGeometry(0.25, 1), 0x5f9a3c, { x:-0.1, y:0.9, z:-L * 0.25, sy:0.5 }),
+    pieza(new THREE.IcosahedronGeometry(0.2, 1), 0x6b9a3c, { x:0.15, y:0.88, z:L * 0.35, sy:0.5 }),
+  ])),
+  // roca enorme que ocupa dos carriles
+  rocaDoble: [0,1].map(() => unir([
+    pieza(abollar(new THREE.DodecahedronGeometry(1.25, 1), 0.14), 0x8a8f93, { y:1.0, sx:1.75, sy:0.95, sz:0.75, ry:rnd(-0.1,0.1) }, 0.13),
+    pieza(abollar(new THREE.DodecahedronGeometry(0.7, 1), 0.2), 0x7d8184, { x:rnd(-1.4,1.4), y:0.4, z:0.6 }, 0.14),
+    pieza(abollar(new THREE.DodecahedronGeometry(0.55, 1), 0.2), 0x969a9d, { x:rnd(-1.5,1.5), y:1.9, z:-0.1 }, 0.12),
+    pieza(new THREE.IcosahedronGeometry(0.4, 1), 0x6b9a3c, { x:rnd(-0.8,0.8), y:2.1, z:0.2, sy:0.35 }, 0.1),
+  ])),
   tronco: [0,1].map(() => unir([
     pieza(new THREE.CylinderGeometry(0.38, 0.38, 1.75, 16, 3), [MADERA, MADERA_CLARA, MADERA_CLARA], { rz:Math.PI/2, y:0.38 }, 0.08),
     pieza(new THREE.IcosahedronGeometry(0.2, 1), 0x5f9a3c, { x:rnd(-0.5,0.5), y:0.72, z:0.05, sy:0.5 }),
@@ -395,11 +428,10 @@ const matHierba = new THREE.MeshStandardMaterial({ map:texHierba, color:HIERBA_C
 const hierba = new THREE.Mesh(new THREE.PlaneGeometry(160, LARGO_SUELO), matHierba);
 hierba.rotation.x = -Math.PI / 2; suelo.add(hierba);
 // Camino de tierra con bordes irregulares que se funden con la hierba (sin línea recta)
-function texturaCamino(){
+function texturaCamino(base = '#c9a06b', manchas = ['#b38a57', '#d9b27f', '#a27a4a', '#e0c08f']){
   const W = 256, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
-  x.fillStyle = '#c9a06b'; x.fillRect(0, 0, W, H);
-  const manchas = ['#b38a57', '#d9b27f', '#a27a4a', '#e0c08f'];
+  x.fillStyle = base; x.fillRect(0, 0, W, H);
   for(let i = 0; i < 2600; i++){
     x.fillStyle = manchas[i % manchas.length];
     const r = 1 + Math.random() * 4;
@@ -433,10 +465,16 @@ const texCamino = texturaCamino();
 const camino = new THREE.Mesh(new THREE.PlaneGeometry(8.4, LARGO_SUELO),
   new THREE.MeshStandardMaterial({ map:texCamino, roughness:1, transparent:true, depthWrite:false }));
 camino.rotation.x = -Math.PI / 2; camino.position.y = 0.01; camino.renderOrder = -1; suelo.add(camino);
+// En la zona nevada, una capa de nieve pisada aparece encima del camino
+const texCaminoNieve = texturaCamino('#d3dde8', ['#bfcbd8', '#e6edf4', '#b3c1cf', '#f2f6fa']);
+const caminoNieve = new THREE.Mesh(new THREE.PlaneGeometry(8.4, LARGO_SUELO),
+  new THREE.MeshStandardMaterial({ map:texCaminoNieve, roughness:0.9, transparent:true, opacity:0, depthWrite:false }));
+caminoNieve.rotation.x = -Math.PI / 2; caminoNieve.position.y = 0.012; caminoNieve.renderOrder = -1; caminoNieve.visible = false; suelo.add(caminoNieve);
 function actualizarSuelo(z){
   suelo.position.z = z - 90;
   texHierba.offset.y = -texHierba.repeat.y * suelo.position.z / LARGO_SUELO;
   texCamino.offset.y = -texCamino.repeat.y * suelo.position.z / LARGO_SUELO;
+  texCaminoNieve.offset.y = texCamino.offset.y;
 }
 
 /* =========================================================
@@ -603,7 +641,8 @@ const reservaMonedas = [];
 
 /* ---------- Biomas y decorado ---------- */
 const TRAMO_BIOMA = 260;
-function biomaEn(z){ return Math.floor(Math.max(0, -z) / TRAMO_BIOMA) % 2 === 0 ? 'campo' : 'bosque'; }
+const BIOMAS = ['campo', 'bosque', 'nieve'];
+function biomaEn(z){ return BIOMAS[Math.floor(Math.max(0, -z) / TRAMO_BIOMA) % BIOMAS.length]; }
 function poner(tipo, x, z, ry = rnd(0, 6.28), s = rnd(0.8, 1.25)){
   const m = sacar(pick(GEO[tipo]));
   m.position.set(x, 0, z); m.rotation.y = ry; m.scale.setScalar(s);
@@ -612,8 +651,10 @@ function poner(tipo, x, z, ry = rnd(0, 6.28), s = rnd(0.8, 1.25)){
 function rodaja(z){   // una franja de 6 m de decorado
   const b = biomaEn(z), dens = save.ajustes.calidad === 'alta' ? 1 : 0.55;
   for(const lado of [-1, 1]){
-    if(Math.random() < 0.7) poner('piedrita', lado * rnd(3.55, 3.95), z + rnd(0, 6));
-    for(let i = 0; i < 3; i++) if(Math.random() < 0.8) poner('mata', lado * rnd(3.3, 4.4), z + rnd(0, 6));
+    if(b !== 'nieve'){
+      if(Math.random() < 0.7) poner('piedrita', lado * rnd(3.55, 3.95), z + rnd(0, 6));
+      for(let i = 0; i < 3; i++) if(Math.random() < 0.8) poner('mata', lado * rnd(3.3, 4.4), z + rnd(0, 6));
+    }
     if(b === 'campo'){
       poner('valla', lado * 4.7, z + 3, 0, 1);
       if(Math.random() < 0.55) poner('flores', lado * rnd(5.5, 9), z + rnd(0, 6));
@@ -621,6 +662,11 @@ function rodaja(z){   // una franja de 6 m de decorado
       if(Math.random() < 0.25 * dens + 0.1) poner('arbusto', lado * rnd(6, 12), z + rnd(0, 6));
       if(Math.random() < 0.5 * dens) poner(Math.random() < 0.75 ? 'roble' : 'pino', lado * rnd(12, 32), z + rnd(0, 6));
       if(Math.random() < 0.12) poner('pedrusco', lado * rnd(6, 14), z + rnd(0, 6));
+    } else if(b === 'nieve'){
+      const n = Math.round(rnd(1.5, 3.5) * dens);
+      for(let i = 0; i < n; i++) poner('pinoNevado', lado * rnd(5.5, 30), z + rnd(0, 6));
+      if(Math.random() < 0.6) poner('montonNieve', lado * rnd(4.3, 9), z + rnd(0, 6));
+      if(Math.random() < 0.3) poner('rocaNevada', lado * rnd(4.5, 12), z + rnd(0, 6));
     } else {
       const n = Math.round(rnd(2, 4) * dens);
       for(let i = 0; i < n; i++) poner(Math.random() < 0.7 ? 'pino' : 'roble', lado * rnd(5, 30), z + rnd(0, 6));
@@ -646,22 +692,69 @@ function ponerObst(tipo, carril, z){
   }[tipo];
   obst.push({ m, tipo, x, z, ...datos });
 }
+// Tronco tumbado a lo largo del carril: empieza en z y ocupa L metros hacia delante
+const LARGOS_TRONCO = [8, 11, 14];
+function ponerTroncoCarril(carril, z, iL){
+  const L = LARGOS_TRONCO[iL], m = sacar(GEO.troncoCarril[iL]);
+  const zc = z - L / 2, x = carril * CARRIL;
+  m.position.set(x, 0, zc); m.rotation.y = rnd(-0.02, 0.02);
+  obst.push({ m, tipo:'troncoCarril', x, z:zc, alto:0.92, prof:L / 2, ancho:0.5 });
+  return L;
+}
+// Roca enorme entre dos carriles (lado -1: carriles -1 y 0; lado 1: carriles 0 y 1)
+function ponerRocaDoble(lado, z){
+  const m = sacar(pick(GEO.rocaDoble)), x = lado * CARRIL / 2;
+  m.position.set(x, 0, z); m.rotation.y = rnd(-0.08, 0.08) + (Math.random() < 0.5 ? Math.PI : 0);
+  obst.push({ m, tipo:'rocaDoble', x, z, alto:2.4, prof:0.95, ancho:1.95 });
+}
 function ponerMoneda(carril, z, y){
   const m = reservaMonedas.pop() || new THREE.Mesh(geoMoneda, matMoneda);
   m.position.set(carril * CARRIL, y, z); scene.add(m);
   monedas.push(m);
 }
-function huecoFilas(){ return THREE.MathUtils.clamp(vel * 1.3, 15, 36); }
+function huecoFilas(){ return THREE.MathUtils.clamp(vel * 1.1, 13, 30); }
 function elegirPatron(){
   const r = Math.random();
-  if(tJuego < 20) return r < 0.5 ? 'roca1' : 'tronco1';
-  if(tJuego < 60) return r < 0.3 ? 'roca1' : r < 0.55 ? 'tronco1' : r < 0.8 ? 'roca2' : 'troncoLargo';
-  return r < 0.15 ? 'roca1' : r < 0.3 ? 'tronco1' : r < 0.6 ? 'roca2' : r < 0.75 ? 'troncoLargo' : 'mixto';
+  if(tJuego < 12) return r < 0.5 ? 'roca1' : 'tronco1';
+  if(tJuego < 35) return r < 0.2 ? 'roca1' : r < 0.35 ? 'tronco1' : r < 0.55 ? 'rocaDoble' : r < 0.75 ? 'pasillo' : r < 0.9 ? 'roca2' : 'troncoLargo';
+  return r < 0.1 ? 'roca1' : r < 0.2 ? 'roca2' : r < 0.32 ? 'troncoLargo' : r < 0.47 ? 'rocaDoble' : r < 0.64 ? 'pasillo' : r < 0.82 ? 'slalom' : 'mixto';
+}
+function monedasEnCarril(c, z, n, paso = 2.4){ for(let i = 0; i < n; i++) ponerMoneda(c, z - i * paso, 0.9); }
+// Patrones largos: devuelven los metros extra que ocupan
+function patronPasillo(z){
+  // dos carriles bloqueados por troncos a lo largo; el libre puede tener un tronco que saltar
+  const libre = pick([-1, 0, 1]), iL = (Math.random() * 3) | 0;
+  let L = 0;
+  for(const c of [-1, 0, 1]) if(c !== libre) L = ponerTroncoCarril(c, z - (Math.random() < 0.5 ? 0 : rnd(0, 3)), iL);
+  if(tJuego > 30 && Math.random() < 0.6) ponerObst('tronco', libre, z - L / 2);
+  monedasEnCarril(libre, z - 1, Math.floor(L / 2.4));
+  return L;
+}
+function patronSlalom(z){
+  // troncos a lo largo alternando carriles exteriores, con troncos que saltar en el centro
+  const n = 3 + ((Math.random() * 2) | 0), paso = 12;
+  let lado = pick([-1, 1]);
+  for(let k = 0; k < n; k++){
+    const zk = z - k * paso;
+    ponerTroncoCarril(lado, zk, 0);
+    if(k % 2 === 1) ponerObst('tronco', 0, zk - 4);
+    else monedasEnCarril(-lado, zk - 1, 3);
+    lado = -lado;
+  }
+  return (n - 1) * paso + 8;
 }
 function generarFila(z, hueco){
   const carriles = [-1, 0, 1].sort(() => Math.random() - 0.5);
   const ocupado = {};
-  switch(elegirPatron()){
+  const patron = elegirPatron();
+  if(patron === 'pasillo') return patronPasillo(z);
+  if(patron === 'slalom') return patronSlalom(z);
+  switch(patron){
+    case 'rocaDoble': {
+      const lado = pick([-1, 1]); ponerRocaDoble(lado, z);
+      ocupado[lado] = ocupado[0] = 'roca';
+      break;
+    }
     case 'roca1': ocupado[carriles[0]] = 'roca'; break;
     case 'tronco1': ocupado[carriles[0]] = 'tronco'; break;
     case 'roca2': ocupado[carriles[0]] = 'roca'; ocupado[carriles[1]] = 'roca'; break;
@@ -681,6 +774,7 @@ function generarFila(z, hueco){
     const n = THREE.MathUtils.clamp(Math.floor((hueco - 10) / 2.4), 3, 8);
     for(let i = 0; i < n; i++) ponerMoneda(c, z - 5 - i * 2.4, 0.9);
   }
+  return 0;
 }
 
 function limpiarDetras(limite){
@@ -777,7 +871,7 @@ function actualizarJuego(dt){
   P.vy -= GRAV * dt; P.y += P.vy * dt;
   if(P.y <= 0){ P.y = 0; P.vy = 0; P.enSuelo = true; }
 
-  while(filaZ > P.z - HORIZONTE){ const h = huecoFilas(); generarFila(filaZ, h); filaZ -= h; }
+  while(filaZ > P.z - HORIZONTE){ const h = huecoFilas(); filaZ -= generarFila(filaZ, h) + h; }
   generarDecor(P.z - HORIZONTE);
 
   // choques
@@ -854,14 +948,48 @@ function actualizarCamara(dt){
   if(Math.abs(camera.fov - fov) > 0.05){ camera.fov = fov; camera.updateProjectionMatrix(); }
 }
 
-let bioActual = 0;
+const AMBIENTES = {
+  campo:  { cielo:CIELO_CAMPO,  hierba:HIERBA_CAMPO,  lejos:125, nieve:0 },
+  bosque: { cielo:CIELO_BOSQUE, hierba:HIERBA_BOSQUE, lejos:100, nieve:0 },
+  nieve:  { cielo:CIELO_NIEVE,  hierba:HIERBA_NIEVE,  lejos:95,  nieve:1 },
+};
+let nieveActual = 0;
+// Copos de nieve: una caja de puntos que sigue al jugador
+const copos = (() => {
+  const N = 700, pos = new Float32Array(N * 3);
+  for(let i = 0; i < N; i++){ pos[i*3] = rnd(-14, 14); pos[i*3+1] = rnd(0, 12); pos[i*3+2] = rnd(-45, 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color:0xffffff, size:0.14, map:new THREE.CanvasTexture(c), transparent:true, opacity:0, depthWrite:false }));
+  p.visible = false; scene.add(p); return p;
+})();
+function actualizarCopos(dt){
+  copos.visible = nieveActual > 0.02;
+  if(!copos.visible) return;
+  copos.material.opacity = nieveActual * 0.9;
+  copos.position.set(0, 0, P.z);
+  const a = copos.geometry.attributes.position, arr = a.array;
+  for(let i = 0; i < arr.length; i += 3){
+    arr[i+1] -= dt * (1.6 + (i % 7) * 0.15);
+    arr[i] += Math.sin(tiempo * 0.8 + i) * dt * 0.3;
+    if(arr[i+1] < 0) arr[i+1] += 12;
+  }
+  a.needsUpdate = true;
+}
 function actualizarAmbiente(dt){
-  const objetivo = biomaEn(P.z - 40) === 'bosque' ? 1 : 0;
-  bioActual += (objetivo - bioActual) * Math.min(1, dt * 0.8);
-  scene.background.lerpColors(CIELO_CAMPO, CIELO_BOSQUE, bioActual);
+  const amb = AMBIENTES[biomaEn(P.z - 40)], k = Math.min(1, dt * 0.8);
+  scene.background.lerp(amb.cielo, k);
   scene.fog.color.copy(scene.background);
-  scene.fog.far = 125 - bioActual * 25;
-  matHierba.color.lerpColors(HIERBA_CAMPO, HIERBA_BOSQUE, bioActual);
+  scene.fog.far += (amb.lejos - scene.fog.far) * k;
+  matHierba.color.lerp(amb.hierba, k);
+  nieveActual += (amb.nieve - nieveActual) * k;
+  caminoNieve.visible = nieveActual > 0.01;
+  caminoNieve.material.opacity = nieveActual;
+  camino.material.opacity = 1 - nieveActual;
+  actualizarCopos(dt);
 }
 
 let ultimo = performance.now();
