@@ -167,7 +167,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 
 /* =========================================================
    Guardado
@@ -199,8 +199,8 @@ const SKINS = [
    Constantes de juego
    ========================================================= */
 const CARRIL = 2.0;          // separación entre carriles
-const V0 = 12, VMAX = 30;    // velocidad inicial y máxima (m/s)
-const T_RAMPA = 180;         // 3 minutos de aceleración, luego constante
+const V0 = 10, VMAX = 50;    // velocidad inicial y máxima (m/s)
+const T_RAMPA = 300;         // 5 minutos de aceleración, luego constante
 const GRAV = 26, SALTO = 9.6;
 const HORIZONTE = 130;
 
@@ -629,7 +629,7 @@ function actualizarFondoMenu(){
 /* =========================================================
    Estado de partida
    ========================================================= */
-const P = { carril:0, x:0, y:0, vy:0, z:0, enSuelo:true };
+const P = { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, bufSalto:0, tAterrizaje:9, tSalto:9 };
 let estado = 'menu';          // menu | jugando | pausa | choque | fin
 let vel = V0, tJuego = 0, distancia = 0, monedasRun = 0;
 let filaZ = 0, decorZ = 0, fase = 0, tiempo = 0, mezclaCam = 0, tChoque = 0;
@@ -642,7 +642,16 @@ const reservaMonedas = [];
 /* ---------- Biomas y decorado ---------- */
 const TRAMO_BIOMA = 260;
 const BIOMAS = ['campo', 'bosque', 'nieve'];
-function biomaEn(z){ return BIOMAS[Math.floor(Math.max(0, -z) / TRAMO_BIOMA) % BIOMAS.length]; }
+// Las zonas salen al azar (sin repetir la anterior); la primera siempre es campo
+const secuenciaBiomas = ['campo'];
+function biomaEn(z){
+  const i = Math.floor(Math.max(0, -z) / TRAMO_BIOMA);
+  while(secuenciaBiomas.length <= i){
+    const ultimo = secuenciaBiomas[secuenciaBiomas.length - 1];
+    secuenciaBiomas.push(pick(BIOMAS.filter(b => b !== ultimo)));
+  }
+  return secuenciaBiomas[i];
+}
 function poner(tipo, x, z, ry = rnd(0, 6.28), s = rnd(0.8, 1.25)){
   const m = sacar(pick(GEO[tipo]));
   m.position.set(x, 0, z); m.rotation.y = ry; m.scale.setScalar(s);
@@ -712,7 +721,7 @@ function ponerMoneda(carril, z, y){
   m.position.set(carril * CARRIL, y, z); scene.add(m);
   monedas.push(m);
 }
-function huecoFilas(){ return THREE.MathUtils.clamp(vel * 1.1, 13, 30); }
+function huecoFilas(){ return THREE.MathUtils.clamp(vel * 1.05, 13, 48); }
 function elegirPatron(){
   const r = Math.random();
   if(tJuego < 12) return r < 0.5 ? 'roca1' : 'tronco1';
@@ -732,7 +741,7 @@ function patronPasillo(z){
 }
 function patronSlalom(z){
   // troncos a lo largo alternando carriles exteriores, con troncos que saltar en el centro
-  const n = 3 + ((Math.random() * 2) | 0), paso = 12;
+  const n = 3 + ((Math.random() * 2) | 0), paso = Math.max(12, vel * 0.55);
   let lado = pick([-1, 1]);
   for(let k = 0; k < n; k++){
     const zk = z - k * paso;
@@ -789,13 +798,15 @@ function quitarMoneda(i){
 
 function reiniciarMundo(){
   limpiarDetras(-Infinity);
-  Object.assign(P, { carril:0, x:0, y:0, vy:0, z:0, enSuelo:true });
+  secuenciaBiomas.length = 1;
+  Object.assign(P, { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, bufSalto:0, tAterrizaje:9, tSalto:9 });
   vel = V0; tJuego = 0; distancia = 0; monedasRun = 0;
   decorZ = 14; filaZ = -50;
   generarDecor(-HORIZONTE);
   zorro.raiz.rotation.set(0, 0, 0);
   zorro.cuerpo.rotation.set(0, 0, 0);
   zorro.cuerpo.position.set(0, 0, 0);
+  for(const m of Object.values(modelos)){ m.cuerpo.scale.set(1, 1, 1); m.cola.rotation.x = 0; }
   actualizarZorro(0);
 }
 
@@ -829,7 +840,11 @@ function vibrar(ms){ if(save.ajustes.vibracion && navigator.vibrate) try{ naviga
    ========================================================= */
 function izquierda(){ if(estado === 'jugando' && P.carril > -1){ P.carril--; sfx.carril(); } }
 function derecha(){ if(estado === 'jugando' && P.carril < 1){ P.carril++; sfx.carril(); } }
-function saltar(){ if(estado === 'jugando' && P.enSuelo){ P.vy = SALTO; P.enSuelo = false; sfx.salto(); } }
+function saltar(){
+  if(estado !== 'jugando') return;
+  if(P.enSuelo){ P.vy = SALTO; P.enSuelo = false; P.tSalto = 0; sfx.salto(); }
+  else P.bufSalto = 0.15; // si se pulsa justo antes de aterrizar, salta al tocar el suelo
+}
 function bajar(){ if(estado === 'jugando' && !P.enSuelo) P.vy = Math.min(P.vy, -20); }
 
 addEventListener('keydown', e => {
@@ -867,9 +882,19 @@ function actualizarJuego(dt){
   const avance = vel * dt;
   P.z -= avance; distancia += avance;
 
-  P.x += (P.carril * CARRIL - P.x) * Math.min(1, dt * 15);
+  // cambio de carril con un muelle amortiguado: arranca y frena suave, sin saltos
+  // (solución exacta del muelle críticamente amortiguado: estable aunque el móvil vaya a pocos FPS)
+  const W = 20, d = P.x - P.carril * CARRIL, t = (P.vx + W * d) * dt, e = Math.exp(-W * dt);
+  P.x = P.carril * CARRIL + (d + t) * e;
+  P.vx = (P.vx - W * t) * e;
   P.vy -= GRAV * dt; P.y += P.vy * dt;
-  if(P.y <= 0){ P.y = 0; P.vy = 0; P.enSuelo = true; }
+  P.tSalto += dt; P.tAterrizaje += dt;
+  if(P.bufSalto > 0) P.bufSalto -= dt;
+  if(P.y <= 0){
+    if(!P.enSuelo) P.tAterrizaje = 0;
+    P.y = 0; P.vy = 0; P.enSuelo = true;
+    if(P.bufSalto > 0){ P.bufSalto = 0; saltar(); }
+  }
 
   while(filaZ > P.z - HORIZONTE){ const h = huecoFilas(); filaZ -= generarFila(filaZ, h) + h; }
   generarDecor(P.z - HORIZONTE);
@@ -898,22 +923,36 @@ function actualizarZorro(dt){
   sombra.position.set(P.x, 0.03, P.z);
   const s = 1 - Math.min(P.y, 2) * 0.25; sombra.scale.setScalar(s);
   if(estado === 'jugando'){
-    fase += dt * vel * 0.72;
+    // la zancada se acelera con la velocidad, pero sin volverse frenética
+    fase += dt * (6 + Math.sqrt(vel) * 2.6);
+    const suave = (actual, objetivo, k) => actual + (objetivo - actual) * Math.min(1, dt * k);
+    let objPatas, objCuerpoY, objCuerpoX;
     if(P.enSuelo){
       const a = Math.sin(fase), b = Math.sin(fase + 0.7);
-      z.patas[0].rotation.x = a * 0.95; z.patas[1].rotation.x = b * 0.95;
-      z.patas[2].rotation.x = -a * 0.95; z.patas[3].rotation.x = -b * 0.95;
-      z.cuerpo.position.y = Math.abs(Math.sin(fase)) * 0.09;
-      z.cuerpo.rotation.x = Math.sin(fase) * 0.06;
+      objPatas = [a * 0.95, b * 0.95, -a * 0.95, -b * 0.95];
+      objCuerpoY = Math.abs(Math.sin(fase)) * 0.09;
+      objCuerpoX = Math.sin(fase) * 0.06;
     } else {
-      z.patas[0].rotation.x = z.patas[1].rotation.x = 0.9;
-      z.patas[2].rotation.x = z.patas[3].rotation.x = -0.9;
-      z.cuerpo.position.y = 0; z.cuerpo.rotation.x = THREE.MathUtils.clamp(-P.vy * 0.03, -0.3, 0.3);
+      // subiendo: patas delanteras adelante y traseras estiradas; bajando: se preparan para aterrizar
+      const sube = THREE.MathUtils.clamp(P.vy / SALTO, -1, 1);
+      objPatas = [-0.6 - sube * 0.5, -0.4 - sube * 0.5, 0.7 + sube * 0.4, 0.5 + sube * 0.4];
+      objCuerpoY = 0;
+      objCuerpoX = THREE.MathUtils.clamp(-P.vy * 0.035, -0.35, 0.35);
     }
+    const kp = P.enSuelo && P.tAterrizaje > 0.12 ? 40 : 14;
+    for(let i = 0; i < 4; i++) z.patas[i].rotation.x = suave(z.patas[i].rotation.x, objPatas[i], kp);
+    z.cuerpo.position.y = suave(z.cuerpo.position.y, objCuerpoY, 25);
+    z.cuerpo.rotation.x = suave(z.cuerpo.rotation.x, objCuerpoX, 12);
+    // estirón al despegar y aplastado al aterrizar
+    const estiron = Math.max(0, 1 - P.tSalto / 0.18) * 0.12;
+    const aplastado = Math.max(0, 1 - P.tAterrizaje / 0.2) * 0.16;
+    z.cuerpo.scale.set(1 + aplastado * 0.5 - estiron * 0.3, 1 - aplastado + estiron, 1 + estiron * 0.2);
     z.cola.rotation.y = Math.sin(fase * 0.5) * 0.3;
-    z.cabeza.rotation.y = 0;
-    const giro = (P.carril * CARRIL - P.x);
-    z.raiz.rotation.z = giro * 0.1; z.raiz.rotation.y = -giro * 0.12;
+    z.cola.rotation.x = suave(z.cola.rotation.x, P.enSuelo ? 0 : 0.35, 8);
+    z.cabeza.rotation.y = suave(z.cabeza.rotation.y, -P.vx * 0.03, 10);
+    // inclinación al cambiar de carril según la velocidad lateral
+    z.raiz.rotation.z = suave(z.raiz.rotation.z, P.vx * 0.02, 14);
+    z.raiz.rotation.y = suave(z.raiz.rotation.y, -P.vx * 0.03, 14);
   } else if(estado === 'menu'){
     for(const p of z.patas) p.rotation.x = 0;
     z.cuerpo.position.y = Math.sin(tiempo * 2) * 0.015;
