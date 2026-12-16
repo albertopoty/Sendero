@@ -912,7 +912,8 @@ refrescarMenu();
 $('cargando').remove();
 requestAnimationFrame(t => { ultimo = t; bucle(t); });
 
-if('serviceWorker' in navigator && location.protocol === 'https:' && !location.hostname.endsWith('claudeusercontent.com')){
+// En la app Android (Capacitor) los archivos ya van dentro de la APK: no hace falta service worker.
+if('serviceWorker' in navigator && !window.Capacitor && location.protocol === 'https:' && !location.hostname.endsWith('claudeusercontent.com')){
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 // Para pruebas automáticas
