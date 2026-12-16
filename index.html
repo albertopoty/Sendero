@@ -167,7 +167,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-const VERSION = '0.6.0';
+const VERSION = '0.7.0';
 
 /* =========================================================
    Guardado
@@ -629,7 +629,7 @@ function actualizarFondoMenu(){
 /* =========================================================
    Estado de partida
    ========================================================= */
-const P = { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, bufSalto:0, tAterrizaje:9, tSalto:9 };
+const P = { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9 };
 let estado = 'menu';          // menu | jugando | pausa | choque | fin
 let vel = V0, tJuego = 0, distancia = 0, monedasRun = 0;
 let filaZ = 0, decorZ = 0, fase = 0, tiempo = 0, mezclaCam = 0, tChoque = 0;
@@ -699,7 +699,7 @@ function ponerObst(tipo, carril, z){
     tronco:      { alto:0.76, prof:0.38, ancho:0.88 },
     troncoLargo: { alto:0.84, prof:0.42, ancho:3.2 },
   }[tipo];
-  obst.push({ m, tipo, x, z, ...datos });
+  obst.push({ m, tipo, x, z, ...datos, plataforma:tipo !== 'roca' });
 }
 // Tronco tumbado a lo largo del carril: empieza en z y ocupa L metros hacia delante
 const LARGOS_TRONCO = [8, 11, 14];
@@ -707,7 +707,7 @@ function ponerTroncoCarril(carril, z, iL){
   const L = LARGOS_TRONCO[iL], m = sacar(GEO.troncoCarril[iL]);
   const zc = z - L / 2, x = carril * CARRIL;
   m.position.set(x, 0, zc); m.rotation.y = rnd(-0.02, 0.02);
-  obst.push({ m, tipo:'troncoCarril', x, z:zc, alto:0.92, prof:L / 2, ancho:0.5 });
+  obst.push({ m, tipo:'troncoCarril', x, z:zc, alto:0.92, prof:L / 2, ancho:0.5, plataforma:true });
   return L;
 }
 // Roca enorme entre dos carriles (lado -1: carriles -1 y 0; lado 1: carriles 0 y 1)
@@ -734,7 +734,10 @@ function patronPasillo(z){
   // dos carriles bloqueados por troncos a lo largo; el libre puede tener un tronco que saltar
   const libre = pick([-1, 0, 1]), iL = (Math.random() * 3) | 0;
   let L = 0;
-  for(const c of [-1, 0, 1]) if(c !== libre) L = ponerTroncoCarril(c, z - (Math.random() < 0.5 ? 0 : rnd(0, 3)), iL);
+  const bloqueados = [-1, 0, 1].filter(c => c !== libre);
+  for(const c of bloqueados) L = ponerTroncoCarril(c, z, iL);
+  // premio para quien salte encima: monedas sobre uno de los troncos
+  if(Math.random() < 0.6){ const c = pick(bloqueados); for(let i = 1; i < Math.floor(L / 2.2); i++) ponerMoneda(c, z - i * 2.2, 1.8); }
   if(tJuego > 30 && Math.random() < 0.6) ponerObst('tronco', libre, z - L / 2);
   monedasEnCarril(libre, z - 1, Math.floor(L / 2.4));
   return L;
@@ -799,7 +802,7 @@ function quitarMoneda(i){
 function reiniciarMundo(){
   limpiarDetras(-Infinity);
   secuenciaBiomas.length = 1;
-  Object.assign(P, { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, bufSalto:0, tAterrizaje:9, tSalto:9 });
+  Object.assign(P, { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9 });
   vel = V0; tJuego = 0; distancia = 0; monedasRun = 0;
   decorZ = 14; filaZ = -50;
   generarDecor(-HORIZONTE);
@@ -876,6 +879,12 @@ document.addEventListener('visibilitychange', () => { if(document.hidden && esta
 /* =========================================================
    Bucle de juego
    ========================================================= */
+function encima(o){ return Math.abs(P.z - o.z) < o.prof + 0.35 && Math.abs(P.x - o.x) < o.ancho + 0.26; }
+function sueloBajo(yAntes){
+  let suelo = 0;
+  for(const o of obst) if(o.plataforma && yAntes >= o.alto - 0.1 && encima(o)) suelo = Math.max(suelo, o.alto);
+  return suelo;
+}
 function actualizarJuego(dt){
   tJuego += dt;
   vel = tJuego < T_RAMPA ? V0 + (VMAX - V0) * (tJuego / T_RAMPA) : VMAX;
@@ -887,13 +896,19 @@ function actualizarJuego(dt){
   const W = 20, d = P.x - P.carril * CARRIL, t = (P.vx + W * d) * dt, e = Math.exp(-W * dt);
   P.x = P.carril * CARRIL + (d + t) * e;
   P.vx = (P.vx - W * t) * e;
+  const yAntes = P.y;
   P.vy -= GRAV * dt; P.y += P.vy * dt;
   P.tSalto += dt; P.tAterrizaje += dt;
   if(P.bufSalto > 0) P.bufSalto -= dt;
-  if(P.y <= 0){
+  // Los troncos son plataformas: si llegas por encima (saltando) puedes correr sobre ellos;
+  // al terminar el tronco, o al cambiar de carril fuera de él, caes al suelo normal.
+  P.suelo = sueloBajo(yAntes);
+  if(P.y <= P.suelo){
     if(!P.enSuelo) P.tAterrizaje = 0;
-    P.y = 0; P.vy = 0; P.enSuelo = true;
+    P.y = P.suelo; P.vy = 0; P.enSuelo = true;
     if(P.bufSalto > 0){ P.bufSalto = 0; saltar(); }
+  } else if(P.enSuelo && P.vy <= 0){
+    P.enSuelo = false; // se acabó el tronco: cae
   }
 
   while(filaZ > P.z - HORIZONTE){ const h = huecoFilas(); filaZ -= generarFila(filaZ, h) + h; }
@@ -901,7 +916,7 @@ function actualizarJuego(dt){
 
   // choques
   for(const o of obst){
-    if(Math.abs(P.z - o.z) < o.prof + 0.35 && Math.abs(P.x - o.x) < o.ancho + 0.26 && P.y < o.alto - 0.08){ chocar(); return; }
+    if(encima(o) && P.y < o.alto - 0.08){ chocar(); return; }
   }
   // monedas
   const cy = P.y + 0.7;
@@ -920,8 +935,9 @@ function actualizarJuego(dt){
 function actualizarZorro(dt){
   const z = zorro;
   z.raiz.position.set(P.x, P.y, P.z);
-  sombra.position.set(P.x, 0.03, P.z);
-  const s = 1 - Math.min(P.y, 2) * 0.25; sombra.scale.setScalar(s);
+  const sueloSombra = estado === 'jugando' ? (P.suelo || 0) : 0;
+  sombra.position.set(P.x, sueloSombra + 0.03, P.z);
+  const s = 1 - Math.min(P.y - sueloSombra, 2) * 0.25; sombra.scale.setScalar(s);
   if(estado === 'jugando'){
     // la zancada se acelera con la velocidad, pero sin volverse frenética
     fase += dt * (6 + Math.sqrt(vel) * 2.6);
