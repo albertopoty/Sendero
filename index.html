@@ -120,7 +120,7 @@
 <div id="menu" class="capa">
   <header class="barra">
     <button id="btnPerfil" class="chip-perfil" aria-label="Perfil">
-      <span class="avatar">🦊</span>
+      <span class="avatar" id="mAvatar">🦊</span>
       <span><b id="mNombre">Zorrito</b><small>Récord <span id="mRecord">0</span> m</small></span>
     </button>
     <div class="der">
@@ -166,7 +166,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 
 /* =========================================================
    Guardado
@@ -190,6 +190,8 @@ const SKINS = [
   { id:'plateado', nombre:'Zorro plateado', precio:500,  main:0x5b6270, light:0xe9edf2, dark:0x1d2027 },
   { id:'otono',    nombre:'Zorro otoñal',   precio:900,  main:0xb04e25, light:0xf6d7a7, dark:0x4a2a12 },
   { id:'dorado',   nombre:'Zorro dorado',   precio:1500, main:0xe9b73c, light:0xfff6d6, dark:0x6b4a12 },
+  { id:'oso',      nombre:'Oso pardo',      precio:700,  main:0x7a4a2a, light:0xc99d70, dark:0x452a17, especie:'oso' },
+  { id:'polar',    nombre:'Oso polar',      precio:1200, main:0xf2f1ea, light:0xfdfcf7, dark:0xc9cdc6, especie:'oso' },
 ];
 
 /* =========================================================
@@ -436,13 +438,59 @@ function crearZorro(){
   scene.add(raiz);
   return { raiz, cuerpo, cabeza, patas, cola, mats };
 }
-const zorro = crearZorro();
+/* El oso: mismas piezas que el zorro (cuerpo, cabeza, patas, cola) para reutilizar la animación. */
+function crearOso(){
+  const m = c => new THREE.MeshStandardMaterial({ color:c, flatShading:true, roughness:0.9 });
+  const mats = { main:m(0x7a4a2a), light:m(0xc99d70), dark:m(0x452a17), negro:m(0x15110d) };
+  const caja = (w, h, d, mat) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  const raiz = new THREE.Group(), cuerpo = new THREE.Group();
+  raiz.add(cuerpo);
+
+  const torso = caja(0.8, 0.7, 1.1, mats.main); torso.position.y = 0.85; cuerpo.add(torso);
+  const lomo = caja(0.7, 0.2, 0.5, mats.main); lomo.position.set(0, 1.25, -0.15); cuerpo.add(lomo);
+  const panza = caja(0.62, 0.1, 0.8, mats.light); panza.position.set(0, 0.5, 0); cuerpo.add(panza);
+
+  const cabeza = new THREE.Group(); cabeza.position.set(0, 1.2, -0.66); cuerpo.add(cabeza);
+  cabeza.add(caja(0.64, 0.56, 0.52, mats.main));
+  const hocico = caja(0.32, 0.24, 0.26, mats.light); hocico.position.set(0, -0.1, -0.36); cabeza.add(hocico);
+  const nariz = caja(0.14, 0.09, 0.08, mats.negro); nariz.position.set(0, -0.02, -0.5); cabeza.add(nariz);
+  for(const s of [-1, 1]){
+    const ojo = caja(0.08, 0.09, 0.04, mats.negro); ojo.position.set(s * 0.16, 0.08, -0.27); cabeza.add(ojo);
+    const oreja = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 8), mats.main);
+    oreja.rotation.x = Math.PI / 2; oreja.position.set(s * 0.25, 0.32, 0.02); cabeza.add(oreja);
+    const interior = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 8), mats.dark);
+    interior.position.y = -0.045; oreja.add(interior);
+  }
+
+  const patas = [];
+  for(const [x, z] of [[-0.25, -0.38], [0.25, -0.38], [-0.25, 0.38], [0.25, 0.38]]){
+    const p = new THREE.Group(); p.position.set(x, 0.62, z);
+    const pm = caja(0.25, 0.62, 0.25, mats.main); pm.position.y = -0.31; p.add(pm);
+    const garra = caja(0.27, 0.1, 0.28, mats.dark); garra.position.set(0, -0.57, -0.02); p.add(garra);
+    cuerpo.add(p); patas.push(p);
+  }
+
+  const cola = new THREE.Group(); cola.position.set(0, 1.0, 0.55); cuerpo.add(cola);
+  const colaM = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 0), mats.main); colaM.position.z = 0.05; cola.add(colaM);
+
+  raiz.visible = false;
+  scene.add(raiz);
+  return { raiz, cuerpo, cabeza, patas, cola, mats };
+}
+const modelos = { zorro:crearZorro(), oso:crearOso() };
+let zorro = modelos.zorro; // personaje activo (zorro u oso)
 const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.65, 18),
   new THREE.MeshBasicMaterial({ color:0x000000, transparent:true, opacity:0.22, depthWrite:false }));
 sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.03; scene.add(sombra);
 
 function aplicarSkin(id){
   const s = SKINS.find(k => k.id === id) || SKINS[0];
+  const nuevo = modelos[s.especie || 'zorro'];
+  if(nuevo !== zorro){
+    nuevo.raiz.position.copy(zorro.raiz.position);
+    nuevo.raiz.rotation.copy(zorro.raiz.rotation);
+    zorro.raiz.visible = false; nuevo.raiz.visible = true; zorro = nuevo;
+  }
   zorro.mats.main.color.setHex(s.main);
   zorro.mats.light.color.setHex(s.light);
   zorro.mats.dark.color.setHex(s.dark);
@@ -756,6 +804,8 @@ function refrescarMenu(){
   $('mNombre').textContent = save.nombre;
   $('mRecord').textContent = save.record;
   $('mMonedas').textContent = save.monedas;
+  const esp = (SKINS.find(k => k.id === save.skin) || SKINS[0]).especie;
+  $('mAvatar').textContent = esp === 'oso' ? (save.skin === 'polar' ? '🐻‍❄️' : '🐻') : '🦊';
 }
 function empezar(){
   sfx.boton();

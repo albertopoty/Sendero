@@ -3,6 +3,7 @@
 Runner 3D low-poly (estilo Temple Run / Subway Surfers) hecho con Three.js en un único `index.html`.
 
 - Un zorro corre por un sendero de 3 carriles que alterna **campo** (vallas, trigo, flores) y **bosque** (pinos, setas, helechos).
+- Apariencias: cinco zorros, **oso pardo** y **oso polar** (se compran con monedas).
 - **Saltar** troncos, **esquivar** rocas y recoger **monedas**.
 - La velocidad sube de forma progresiva durante los primeros **5 minutos** y después se mantiene constante.
 - Menú con **Perfil** y **Ajustes** arriba; **Apariencia**, **Jugar** y **Equipo (online, próximamente)** abajo.
