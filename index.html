@@ -196,14 +196,14 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-const VERSION = '0.8.0';
+const VERSION = '0.9.0';
 
 /* =========================================================
    Guardado
    ========================================================= */
 const SAVE_KEY = 'sendero3d.v1';
 const POR_DEFECTO = { nombre:'Zorrito', monedas:0, record:0, partidas:0, metros:0, skin:'rojo', skins:['rojo'],
-  ajustes:{ sonido:true, vibracion:true, calidad:'alta' } };
+  ajustes:{ sonido:true, musica:true, vibracion:true, calidad:'alta' } };
 function cargar(){
   try{
     const raw = localStorage.getItem(SAVE_KEY);
@@ -216,12 +216,12 @@ function guardar(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }
 
 const SKINS = [
   { id:'rojo',     nombre:'Zorro rojo',     variante:'Rojo',     precio:0,    main:0xe8742a, light:0xfff1dc, dark:0x3b2418 },
-  { id:'artico',   nombre:'Zorro ártico',   variante:'Ártico',   precio:250,  main:0xeef2f7, light:0xffffff, dark:0x93a3b6 },
-  { id:'plateado', nombre:'Zorro plateado', variante:'Plateado', precio:500,  main:0x5b6270, light:0xe9edf2, dark:0x1d2027 },
-  { id:'otono',    nombre:'Zorro otoñal',   variante:'Otoñal',   precio:900,  main:0xb04e25, light:0xf6d7a7, dark:0x4a2a12 },
-  { id:'dorado',   nombre:'Zorro dorado',   variante:'Dorado',   precio:1500, main:0xe9b73c, light:0xfff6d6, dark:0x6b4a12 },
-  { id:'oso',      nombre:'Oso pardo',      variante:'Pardo',    precio:700,  main:0x7a4a2a, light:0xc99d70, dark:0x452a17, especie:'oso' },
-  { id:'polar',    nombre:'Oso polar',      variante:'Polar',    precio:1200, main:0xf2f1ea, light:0xfdfcf7, dark:0xc9cdc6, especie:'oso' },
+  { id:'artico',   nombre:'Zorro ártico',   variante:'Ártico',   precio:150,  main:0xeef2f7, light:0xffffff, dark:0x93a3b6 },
+  { id:'plateado', nombre:'Zorro plateado', variante:'Plateado', precio:300,  main:0x5b6270, light:0xe9edf2, dark:0x1d2027 },
+  { id:'otono',    nombre:'Zorro otoñal',   variante:'Otoñal',   precio:500,  main:0xb04e25, light:0xf6d7a7, dark:0x4a2a12 },
+  { id:'dorado',   nombre:'Zorro dorado',   variante:'Dorado',   precio:800,  main:0xe9b73c, light:0xfff6d6, dark:0x6b4a12 },
+  { id:'oso',      nombre:'Oso pardo',      variante:'Pardo',    precio:400,  main:0x7a4a2a, light:0xc99d70, dark:0x452a17, especie:'oso' },
+  { id:'polar',    nombre:'Oso polar',      variante:'Polar',    precio:650,  main:0xf2f1ea, light:0xfdfcf7, dark:0xc9cdc6, especie:'oso' },
 ];
 // Animales en el orden en que salen en Apariencia
 const ESPECIES = [{ id:'zorro', nombre:'Zorro' }, { id:'oso', nombre:'Oso' }];
@@ -695,14 +695,20 @@ const reservaMonedas = [];
 const TRAMO_BIOMA = 260;
 const BIOMAS = ['campo', 'bosque', 'nieve'];
 // Las zonas salen al azar (sin repetir la anterior); la primera siempre es campo
-const secuenciaBiomas = ['campo'];
+// Cada zona dura al menos ~30 s: su largo se calcula con la velocidad que habrá al recorrerla
+const ZONA_SEGUNDOS = 32;
+const zonas = [{ hasta:400, bioma:'campo' }];
+function largoZona(){
+  const vPrevista = Math.min(VMAX, vel + ZONA_SEGUNDOS * (VMAX - V0) / T_RAMPA);
+  return Math.max(TRAMO_BIOMA, vPrevista * ZONA_SEGUNDOS);
+}
 function biomaEn(z){
-  const i = Math.floor(Math.max(0, -z) / TRAMO_BIOMA);
-  while(secuenciaBiomas.length <= i){
-    const ultimo = secuenciaBiomas[secuenciaBiomas.length - 1];
-    secuenciaBiomas.push(pick(BIOMAS.filter(b => b !== ultimo)));
+  const d = Math.max(0, -z);
+  while(zonas[zonas.length - 1].hasta <= d){
+    const ultima = zonas[zonas.length - 1];
+    zonas.push({ hasta:ultima.hasta + largoZona(), bioma:pick(BIOMAS.filter(b => b !== ultima.bioma)) });
   }
-  return secuenciaBiomas[i];
+  for(let i = zonas.length - 1; i >= 0; i--) if(i === 0 || zonas[i - 1].hasta <= d) return zonas[i].bioma;
 }
 function poner(tipo, x, z, ry = rnd(0, 6.28), s = rnd(0.8, 1.25)){
   const m = sacar(pick(GEO[tipo]));
@@ -751,7 +757,7 @@ function ponerObst(tipo, carril, z){
     tronco:      { alto:0.76, prof:0.38, ancho:0.88 },
     troncoLargo: { alto:0.84, prof:0.42, ancho:3.2 },
   }[tipo];
-  obst.push({ m, tipo, x, z, ...datos, plataforma:tipo !== 'roca' });
+  registrarObst({ m, tipo, x, z, ...datos, plataforma:tipo !== 'roca' });
 }
 // Tronco tumbado a lo largo del carril: empieza en z y ocupa L metros hacia delante
 const LARGOS_TRONCO = [8, 11, 14];
@@ -759,18 +765,32 @@ function ponerTroncoCarril(carril, z, iL){
   const L = LARGOS_TRONCO[iL], m = sacar(GEO.troncoCarril[iL]);
   const zc = z - L / 2, x = carril * CARRIL;
   m.position.set(x, 0, zc); m.rotation.y = rnd(-0.02, 0.02);
-  obst.push({ m, tipo:'troncoCarril', x, z:zc, alto:0.92, prof:L / 2, ancho:0.5, plataforma:true });
+  registrarObst({ m, tipo:'troncoCarril', x, z:zc, alto:0.92, prof:L / 2, ancho:0.5, plataforma:true });
   return L;
 }
 // Roca enorme entre dos carriles (lado -1: carriles -1 y 0; lado 1: carriles 0 y 1)
 function ponerRocaDoble(lado, z){
   const m = sacar(pick(GEO.rocaDoble)), x = lado * CARRIL / 2;
   m.position.set(x, 0, z); m.rotation.y = rnd(-0.08, 0.08) + (Math.random() < 0.5 ? Math.PI : 0);
-  obst.push({ m, tipo:'rocaDoble', x, z, alto:2.4, prof:0.95, ancho:1.95 });
+  registrarObst({ m, tipo:'rocaDoble', x, z, alto:2.4, prof:0.95, ancho:1.95 });
+}
+// ¿Una moneda en (x, y, z) atravesaría este obstáculo? (las que van por encima no cuentan)
+function monedaDentro(o, x, y, z){
+  return Math.abs(z - o.z) < o.prof + 0.45 && Math.abs(x - o.x) < o.ancho + 0.3 && y - 0.32 < o.alto + 0.05;
+}
+// Al poner un obstáculo, retira las monedas que quedarían dentro de él
+function registrarObst(o){
+  obst.push(o);
+  for(let i = monedas.length - 1; i >= 0; i--){
+    const p = monedas[i].position;
+    if(monedaDentro(o, p.x, p.y, p.z)) quitarMoneda(i);
+  }
 }
 function ponerMoneda(carril, z, y){
+  const x = carril * CARRIL;
+  for(const o of obst) if(monedaDentro(o, x, y, z)) return;
   const m = reservaMonedas.pop() || new THREE.Mesh(geoMoneda, matMoneda);
-  m.position.set(carril * CARRIL, y, z); scene.add(m);
+  m.position.set(x, y, z); scene.add(m);
   monedas.push(m);
 }
 function huecoFilas(){ return THREE.MathUtils.clamp(vel * 1.05, 13, 48); }
@@ -789,9 +809,9 @@ function patronPasillo(z){
   const bloqueados = [-1, 0, 1].filter(c => c !== libre);
   for(const c of bloqueados) L = ponerTroncoCarril(c, z, iL);
   // premio para quien salte encima: monedas sobre uno de los troncos
-  if(Math.random() < 0.6){ const c = pick(bloqueados); for(let i = 1; i < Math.floor(L / 2.2); i++) ponerMoneda(c, z - i * 2.2, 1.8); }
+  if(Math.random() < 0.45){ const c = pick(bloqueados); for(let i = 1; i < Math.floor(L / 3); i++) ponerMoneda(c, z - i * 3, 1.8); }
   if(tJuego > 30 && Math.random() < 0.6) ponerObst('tronco', libre, z - L / 2);
-  monedasEnCarril(libre, z - 1, Math.floor(L / 2.4));
+  if(Math.random() < 0.6) monedasEnCarril(libre, z - 1, Math.floor(L / 3.5), 3.5);
   return L;
 }
 function patronSlalom(z){
@@ -802,7 +822,7 @@ function patronSlalom(z){
     const zk = z - k * paso;
     ponerTroncoCarril(lado, zk, 0);
     if(k % 2 === 1) ponerObst('tronco', 0, zk - 4);
-    else monedasEnCarril(-lado, zk - 1, 3);
+    else if(Math.random() < 0.6) monedasEnCarril(-lado, zk - 1, 2);
     lado = -lado;
   }
   return (n - 1) * paso + 8;
@@ -831,11 +851,11 @@ function generarFila(z, hueco){
   for(const c of carriles) if(ocupado[c] === 'roca' || ocupado[c] === 'tronco') ponerObst(ocupado[c], c, z);
 
   // Monedas: en un carril que no tenga roca; arco si hay que saltar
-  if(Math.random() < 0.8){
+  if(Math.random() < 0.55){
     const libres = carriles.filter(c => ocupado[c] !== 'roca');
     const c = pick(libres);
     if(ocupado[c]) for(let k = -3; k <= 3; k += 1.5) ponerMoneda(c, z + k, 0.9 + 1.0 * (1 - (k / 3) ** 2));
-    const n = THREE.MathUtils.clamp(Math.floor((hueco - 10) / 2.4), 3, 8);
+    const n = THREE.MathUtils.clamp(Math.floor((hueco - 10) / 3.5), 2, 5);
     for(let i = 0; i < n; i++) ponerMoneda(c, z - 5 - i * 2.4, 0.9);
   }
   return 0;
@@ -853,7 +873,7 @@ function quitarMoneda(i){
 
 function reiniciarMundo(){
   limpiarDetras(-Infinity);
-  secuenciaBiomas.length = 1;
+  zonas.length = 1;
   Object.assign(P, { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9 });
   vel = V0; tJuego = 0; distancia = 0; monedasRun = 0;
   decorZ = 14; filaZ = -50;
@@ -869,11 +889,37 @@ function reiniciarMundo(){
    Sonido y vibración
    ========================================================= */
 let actx = null;
+function audio(){
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if(actx.state === 'suspended' && !document.hidden) actx.resume();
+  }catch(e){ return null; }
+  return actx;
+}
+// El navegador solo deja sonar audio tras un toque: lo desbloqueamos con el primero
+for(const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => audio(), { passive:true });
+document.addEventListener('visibilitychange', () => {
+  if(!actx) return;
+  if(document.hidden) actx.suspend(); else actx.resume();
+});
+let bufRuido = null;
+function ruido(){
+  if(bufRuido) return bufRuido;
+  const n = actx.sampleRate * 0.5; bufRuido = actx.createBuffer(1, n, actx.sampleRate);
+  const d = bufRuido.getChannelData(0); for(let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  return bufRuido;
+}
+// Golpe de ruido filtrado (pasos, platillos)
+function golpe(t, frec, q, dur, vol, destino){
+  const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+  src.buffer = ruido(); f.type = 'bandpass'; f.frequency.value = frec; f.Q.value = q;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  src.connect(f).connect(g).connect(destino); src.start(t, Math.random() * 0.3); src.stop(t + dur + 0.02);
+}
 function pitido(f1, f2, dur, tipo = 'sine', vol = 0.12){
   if(!save.ajustes.sonido) return;
   try{
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    if(actx.state === 'suspended') actx.resume();
+    if(!audio()) return;
     const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
     o.type = tipo; o.frequency.setValueAtTime(f1, t);
     if(f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
@@ -887,7 +933,96 @@ const sfx = {
   carril: () => pitido(520, 380, 0.06, 'sine', 0.06),
   choque: () => { pitido(220, 50, 0.45, 'sawtooth', 0.16); pitido(120, 40, 0.5, 'square', 0.08); },
   boton:  () => pitido(660, 880, 0.06, 'triangle', 0.07),
+  // pisada: crujido de nieve, roce de hojas o tierra según la zona
+  paso: () => {
+    if(!save.ajustes.sonido || !audio() || actx.state !== 'running') return;
+    const zona = biomaEn(P.z), t = actx.currentTime;
+    const [frec, q, vol] = P.suelo > 0 ? [380, 2.5, 0.13] : zona === 'nieve' ? [2600, 0.9, 0.06] : zona === 'bosque' ? [1300, 1.1, 0.05] : [700, 1.4, 0.06];
+    golpe(t, frec * (0.9 + Math.random() * 0.2), q, 0.06, vol, actx.destination);
+  },
+  aterrizaje: () => {
+    if(!save.ajustes.sonido || !audio() || actx.state !== 'running') return;
+    golpe(actx.currentTime, 260, 1.2, 0.14, 0.16, actx.destination);
+  },
 };
+
+/* ---------- Música generada con Web Audio (sin archivos) ---------- */
+const NOTA = n => 440 * Math.pow(2, (n - 69) / 12);
+function tono(t, nota, dur, tipo, vol, destino, ataque = 0.01, filtro = 0){
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = tipo; o.frequency.value = NOTA(nota);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + ataque);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  let salida = o;
+  if(filtro){ const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filtro; o.connect(f); salida = f; }
+  salida.connect(g).connect(destino); o.start(t); o.stop(t + dur + 0.05);
+}
+function bombo(t, destino){
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.13);
+  g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+  o.connect(g).connect(destino); o.start(t); o.stop(t + 0.2);
+}
+// Acordes (notas MIDI) de cada pista: 1 compás por acorde
+const PISTAS = {
+  // menú: tranquila, arpegio de triángulo y colchón suave (84 bpm, corcheas)
+  menu: { bpm:84, pasosCompas:8, vol:0.5,
+    acordes:[[60,64,67,72],[57,60,64,69],[53,57,60,65],[55,59,62,67]],
+    paso(t, i, ac, d){
+      const p = i % 8, arp = [0,1,2,3,2,1,2,1][p];
+      tono(t, ac[arp] + 12, 0.6, 'triangle', 0.09, d, 0.01);
+      if(p === 0){ tono(t, ac[0] - 12, 2.8, 'sine', 0.13, d, 0.4); tono(t, ac[2] - 12, 2.8, 'sine', 0.06, d, 0.4); }
+      if(p === 4) tono(t, ac[1], 1.4, 'sine', 0.04, d, 0.2);
+    } },
+  // partida: más acción (138 bpm, semicorcheas): bombo, platillo, bajo y melodía
+  juego: { bpm:138, pasosCompas:16, vol:0.42,
+    acordes:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],
+    melodia:[12,null,7,null,10,12,null,7, 5,null,7,null,3,null,0,null],
+    paso(t, i, ac, d){
+      const p = i % 16, compas = Math.floor(i / 16) % 4;
+      if(p % 4 === 0) bombo(t, d);
+      if(p % 4 === 2) golpe(t, 7000, 0.8, 0.05, 0.07, d);
+      if(p === 4 || p === 12) golpe(t, 1800, 0.7, 0.12, 0.12, d);
+      if(p % 2 === 0) tono(t, ac[0] - 24 + (p % 8 === 6 ? 12 : 0), 0.2, 'square', 0.09, d, 0.005, 700);
+      const m = this.melodia[(p + compas * 4) % 16];
+      if(compas % 2 === 1 && m !== null) tono(t, ac[0] + m, 0.18, 'square', 0.045, d, 0.005, 2600);
+      if(p % 4 === 0) tono(t, ac[(p / 4) % 3] + 12, 0.12, 'triangle', 0.05, d, 0.005);
+    } },
+};
+const musica = { actual:null, paso:0, siguiente:0, salida:null, temporizador:null };
+function programarMusica(){
+  const pista = PISTAS[musica.actual];
+  if(!pista || !actx || actx.state !== 'running') return;
+  const dur = 60 / pista.bpm / (pista.pasosCompas / 4);
+  if(musica.siguiente < actx.currentTime) musica.siguiente = actx.currentTime + 0.05;
+  while(musica.siguiente < actx.currentTime + 0.2){
+    const ac = pista.acordes[Math.floor(musica.paso / pista.pasosCompas) % pista.acordes.length];
+    pista.paso(musica.siguiente, musica.paso, ac, musica.salida);
+    musica.paso++; musica.siguiente += dur;
+  }
+}
+function cambiarMusica(nombre){
+  if(nombre === musica.actual) return;
+  if(musica.salida && actx){
+    // funde la pista anterior en medio segundo
+    const g = musica.salida, t = actx.currentTime;
+    g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.5);
+    setTimeout(() => g.disconnect(), 700);
+    musica.salida = null;
+  }
+  musica.actual = nombre; musica.paso = 0; musica.siguiente = 0;
+  if(!nombre || !actx) return;
+  const g = actx.createGain(), t = actx.currentTime;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(PISTAS[nombre].vol, t + 0.6);
+  g.connect(actx.destination); musica.salida = g;
+  if(!musica.temporizador) musica.temporizador = setInterval(programarMusica, 50);
+}
+function actualizarMusica(){
+  const quiere = !save.ajustes.musica || !actx || actx.state !== 'running' ? null
+    : (estado === 'jugando' || estado === 'choque') ? 'juego' : estado === 'pausa' ? null : 'menu';
+  if(quiere !== musica.actual) cambiarMusica(quiere);
+}
 function vibrar(ms){ if(save.ajustes.vibracion && navigator.vibrate) try{ navigator.vibrate(ms); }catch(e){} }
 
 /* =========================================================
@@ -956,7 +1091,7 @@ function actualizarJuego(dt){
   // al terminar el tronco, o al cambiar de carril fuera de él, caes al suelo normal.
   P.suelo = sueloBajo(yAntes);
   if(P.y <= P.suelo){
-    if(!P.enSuelo) P.tAterrizaje = 0;
+    if(!P.enSuelo){ P.tAterrizaje = 0; sfx.aterrizaje(); }
     P.y = P.suelo; P.vy = 0; P.enSuelo = true;
     if(P.bufSalto > 0){ P.bufSalto = 0; saltar(); }
   } else if(P.enSuelo && P.vy <= 0){
@@ -992,7 +1127,9 @@ function actualizarZorro(dt){
   const s = 1 - Math.min(P.y - sueloSombra, 2) * 0.25; sombra.scale.setScalar(s);
   if(estado === 'jugando'){
     // la zancada se acelera con la velocidad, pero sin volverse frenética
+    const senoAntes = Math.sin(fase);
     fase += dt * (6 + Math.sqrt(vel) * 2.6);
+    if(P.enSuelo && P.tAterrizaje > 0.15 && Math.sign(Math.sin(fase)) !== Math.sign(senoAntes)) sfx.paso();
     const suave = (actual, objetivo, k) => actual + (objetivo - actual) * Math.min(1, dt * k);
     let objPatas, objCuerpoY, objCuerpoX;
     if(P.enSuelo){
@@ -1117,6 +1254,7 @@ function bucle(ahora){
   actualizarAmbiente(dt);
   actualizarCamara(dt);
   actualizarFondoMenu();
+  actualizarMusica();
   renderer.render(scene, camera);
   requestAnimationFrame(bucle);
 }
@@ -1188,6 +1326,7 @@ const PANELES = {
 
   ajustes: () => `${titulo('Ajustes')}
     <div class="fila">Sonido<button class="toggle ${save.ajustes.sonido ? 'on' : ''}" data-accion="toggle" data-clave="sonido" aria-label="Sonido"></button></div>
+    <div class="fila">Música<button class="toggle ${save.ajustes.musica ? 'on' : ''}" data-accion="toggle" data-clave="musica" aria-label="Música"></button></div>
     <div class="fila">Vibración<button class="toggle ${save.ajustes.vibracion ? 'on' : ''}" data-accion="toggle" data-clave="vibracion" aria-label="Vibración"></button></div>
     <div class="fila">Gráficos<div class="segmento">
       <button class="${save.ajustes.calidad === 'alta' ? 'on' : ''}" data-accion="calidad" data-valor="alta">Alta</button>
@@ -1298,6 +1437,7 @@ if('serviceWorker' in navigator && !window.Capacitor && location.protocol === 'h
 }
 // Para pruebas automáticas
 window.__sendero = { get estado(){ return estado; }, P, get vel(){ return vel; }, set tJuego(v){ tJuego = v; }, get distancia(){ return distancia; }, obst, monedas, saltar, izquierda, derecha,
+  zonas, biomaEn, get musica(){ return musica.actual; }, get audio(){ return actx && actx.state; },
   irA(z){ reiniciarMundo(); P.z = z; decorZ = z + 14; filaZ = z - 50; generarDecor(z - HORIZONTE); } };
 </script>
 </body>

@@ -7,6 +7,7 @@ Runner 3D low-poly (estilo Temple Run / Subway Surfers) hecho con Three.js en un
 - **Saltar** troncos (y correr por encima si saltas antes de llegar), **esquivar** rocas y recoger **monedas**. Con el tiempo aparecen troncos tumbados a lo largo del carril, rocas enormes que ocupan dos carriles y tramos en slalom.
 - La velocidad sube de 10 a 50 m/s durante los primeros **5 minutos** y después se mantiene constante.
 - Menú con **Perfil** y **Ajustes** arriba; **Apariencia**, **Jugar** y **Equipo (online, próximamente)** abajo.
+- Música propia generada con Web Audio (una tranquila para el menú y otra de acción en partida) y sonido de pasos según el terreno. Se puede quitar en Ajustes.
 - Progreso guardado en el navegador (`localStorage`). Funciona como PWA.
 
 ## Controles
