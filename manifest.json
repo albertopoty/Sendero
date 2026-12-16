@@ -1,14 +1,14 @@
 {
   "id": "/",
-  "name": "Sendero — carrera del bosque",
+  "name": "Sendero — campo y bosque",
   "short_name": "Sendero",
-  "description": "Carrera sin fin por el bosque: esquiva obstáculos, recolecta bellotas y ladrillos, y cultiva tu huerto.",
+  "description": "Runner 3D low-poly: un zorro corre por el campo y el bosque saltando troncos, esquivando rocas y recogiendo monedas.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#122720",
-  "theme_color": "#1B3B2F",
+  "background_color": "#a8dcef",
+  "theme_color": "#2f5d3a",
   "categories": ["games", "entertainment"],
   "icons": [
     {

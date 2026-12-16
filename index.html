@@ -1,1242 +1,922 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
-<title>Sendero — carrera del bosque</title>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1B3B2F">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2f5d3a">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Sendero">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<title>Sendero</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
 <style>
   :root{
-    --pine:#1B3B2F;
-    --pine-dark:#122720;
-    --moss:#4C7A57;
-    --moss-light:#6B9B76;
-    --amber:#E08A3E;
-    --amber-light:#F2B679;
-    --cream:#F3E9D2;
-    --rust:#B5432B;
-    --twilight:#6B5B95;
-    --twilight-light:#8B7BC0;
-    --line:#0E2019;
+    --crema:#fff7e6; --crema2:#f3e6c8; --tinta:#2b2618; --naranja:#f07a2a; --naranja2:#c65511;
+    --verde:#4c8f3c; --verde2:#2f6127; --bosque:#1f3b2a; --oro:#ffc83d; --oro2:#c98a06;
+    --sombra:0 6px 0 rgba(0,0,0,.25);
   }
-  *{box-sizing:border-box;}
-  html,body{
-    margin:0; padding:0; height:100%;
-    background:var(--pine-dark);
-    font-family:'Nunito',sans-serif;
-    color:var(--cream);
-    -webkit-user-select:none; user-select:none;
-  }
-  #app{
-    position:relative; width:100%; height:100%;
-    display:flex; align-items:center; justify-content:center;
-  }
-  #stage{
-    position:relative;
-    width:min(100vw, 560px);
-    height:100vh;
-    max-height:900px;
-    background:var(--pine);
-    overflow:hidden;
-    box-shadow:0 0 0 6px var(--line);
-  }
-  canvas{ display:block; width:100%; height:100%; touch-action:none; }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#a8dcef;touch-action:none;overscroll-behavior:none;
+    font-family:"Trebuchet MS","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:var(--tinta);user-select:none;-webkit-user-select:none}
+  canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .capa{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 16px)}
+  .capa button,.capa .interactivo{pointer-events:auto}
+  .oculto{display:none!important}
+  button{font:inherit;color:inherit;border:0;cursor:pointer}
 
-  .screen{
-    position:absolute; inset:0;
-    display:flex; flex-direction:column; align-items:center;
-    justify-content:flex-start;
-    gap:18px; padding:28px;
-    padding-top:max(28px, 6vh);
-    padding-bottom:40px;
-    overflow-y:auto;
-    -webkit-overflow-scrolling:touch;
-    overscroll-behavior:contain;
-    background:radial-gradient(ellipse at 50% 20%, rgba(76,122,87,0.55), rgba(18,39,32,0.94) 70%);
-    text-align:center;
-    z-index:10;
-  }
-  .hidden{ display:none !important; }
+  /* ---------- Menú ---------- */
+  .barra{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .chip-perfil{display:flex;align-items:center;gap:10px;background:rgba(255,247,230,.92);padding:6px 14px 6px 6px;border-radius:999px;box-shadow:var(--sombra);text-align:left}
+  .chip-perfil .avatar{width:42px;height:42px;border-radius:50%;background:var(--naranja);display:grid;place-items:center;font-size:24px;border:3px solid #fff}
+  .chip-perfil b{display:block;font-size:16px;line-height:1.1}
+  .chip-perfil small{font-size:12px;opacity:.75}
+  .der{display:flex;gap:8px;align-items:center}
+  .pill-monedas{display:flex;align-items:center;gap:6px;background:rgba(43,38,24,.75);color:#fff;font-weight:800;padding:7px 12px 7px 8px;border-radius:999px;font-size:16px}
+  .moneda{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,var(--oro) 45%,var(--oro2));box-shadow:inset 0 0 0 2px rgba(150,95,0,.5);display:inline-block}
+  .icono{width:46px;height:46px;border-radius:14px;background:rgba(255,247,230,.92);display:grid;place-items:center;box-shadow:var(--sombra)}
+  .icono svg{width:26px;height:26px}
+  .logo{margin-top:6vh;text-align:center;font-weight:900;font-size:min(15vw,72px);letter-spacing:.04em;color:var(--crema);
+    text-shadow:0 4px 0 var(--naranja2),0 8px 0 rgba(0,0,0,.2);line-height:1}
+  .logo small{display:block;font-size:14px;letter-spacing:.35em;text-transform:uppercase;text-shadow:0 2px 0 rgba(0,0,0,.35);margin-top:10px;font-weight:700}
+  .abajo{position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 44px);display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+  .lateral{flex:1;max-width:120px;background:var(--crema);border-radius:20px;padding:12px 6px 10px;box-shadow:0 6px 0 var(--crema2),0 10px 14px rgba(0,0,0,.2);
+    display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;font-size:14px;position:relative}
+  .lateral svg{width:30px;height:30px}
+  .lateral em{position:absolute;top:-8px;right:-4px;background:#2d8cff;color:#fff;font-style:normal;font-size:10px;padding:2px 7px;border-radius:999px;text-transform:uppercase;letter-spacing:.05em}
+  .jugar{flex:1.4;max-width:170px;background:linear-gradient(#ff9a45,var(--naranja));color:#fff;border-radius:26px;padding:16px 8px 14px;
+    box-shadow:0 8px 0 var(--naranja2),0 14px 20px rgba(0,0,0,.28);display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:900;font-size:24px;letter-spacing:.06em;
+    text-shadow:0 2px 0 rgba(0,0,0,.2);animation:latido 1.8s ease-in-out infinite}
+  .jugar svg{width:42px;height:42px}
+  @keyframes latido{50%{transform:scale(1.05)}}
+  button:active{transform:translateY(4px)!important;box-shadow:none!important}
+  .ayuda{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 12px);text-align:center;margin:0;font-size:12px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 
-  h1{
-    font-family:'Baloo 2', sans-serif;
-    font-weight:800;
-    font-size:clamp(2.1rem, 9vw, 2.9rem);
-    color:var(--cream);
-    margin:0;
-    line-height:1.05;
-    text-shadow:3px 3px 0 var(--line);
-  }
-  .tagline{
-    font-size:0.95rem;
-    color:var(--amber-light);
-    font-weight:700;
-    margin-top:-10px;
-  }
-  .badge-row{
-    display:flex; gap:10px; flex-wrap:wrap; justify-content:center;
-  }
-  .badge{
-    background:var(--pine-dark);
-    border:3px solid var(--line);
-    border-radius:14px;
-    padding:8px 14px;
-    font-weight:800;
-    font-size:0.95rem;
-    display:flex; align-items:center; gap:6px;
-  }
+  /* ---------- HUD ---------- */
+  #hud{display:flex;justify-content:space-between;align-items:flex-start}
+  .hud-dist{font-weight:900;font-size:40px;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.3);line-height:1}
+  .hud-dist small{font-size:18px;margin-left:3px}
+  .hud-der{display:flex;gap:8px;align-items:center}
+  .salta{animation:salta .25s}
+  @keyframes salta{50%{transform:scale(1.18)}}
 
-  button{
-    font-family:'Baloo 2', sans-serif;
-    font-weight:700;
-    font-size:1.15rem;
-    color:var(--pine-dark);
-    background:var(--amber);
-    border:none;
-    border-bottom:5px solid #A85E1F;
-    border-radius:16px;
-    padding:14px 30px;
-    cursor:pointer;
-    letter-spacing:0.3px;
-  }
-  button:active{ transform:translateY(3px); border-bottom-width:2px; }
-  button.secondary{
-    background:var(--moss-light);
-    border-bottom-color:#3A5F43;
-    color:var(--pine-dark);
-  }
-  button.ghost{
-    background:transparent;
-    border:3px solid var(--cream);
-    border-bottom:3px solid var(--cream);
-    color:var(--cream);
-    font-size:0.95rem;
-    padding:10px 18px;
-  }
-  button:disabled{ opacity:0.4; cursor:not-allowed; }
-
-  .btn-row{ display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
-
-  .panel{
-    background:var(--pine-dark);
-    border:3px solid var(--line);
-    border-radius:18px;
-    padding:16px 18px;
-    width:100%;
-    max-width:400px;
-  }
-
-  .shop-grid{
-    display:grid; grid-template-columns:1fr 1fr; gap:10px;
-    width:100%; max-width:420px;
-  }
-  .shop-item{
-    background:var(--pine-dark);
-    border:3px solid var(--line);
-    border-radius:14px;
-    padding:12px;
-    display:flex; flex-direction:column; gap:6px; align-items:center;
-    text-align:center;
-  }
-  .shop-item.active{ background:var(--moss); }
-  .shop-item .icon{ font-size:1.6rem; }
-  .shop-item .name{ font-weight:800; font-size:0.9rem; }
-  .shop-item .desc{ font-size:0.72rem; color:var(--amber-light); min-height:28px; }
-  .shop-item button{
-    font-size:0.85rem; padding:8px 10px; border-radius:10px; border-bottom-width:3px;
-    width:100%;
-  }
-
-  .skin-row{ display:flex; gap:10px; }
-  .skin-dot{
-    width:44px; height:44px; border-radius:50%;
-    border:3px solid var(--line);
-    cursor:pointer;
-    display:flex; align-items:center; justify-content:center;
-    font-size:1.3rem;
-  }
-  .skin-dot.selected{ box-shadow:0 0 0 4px var(--amber); }
-
-  #hud{
-    position:absolute; top:0; left:0; right:0;
-    display:flex; justify-content:space-between; align-items:flex-start;
-    padding:12px 14px; z-index:5; pointer-events:none;
-  }
-  .hud-pill{
-    background:rgba(18,39,32,0.82);
-    border:2px solid var(--line);
-    border-radius:12px;
-    padding:6px 12px;
-    font-weight:800;
-    font-size:0.95rem;
-    display:flex; align-items:center; gap:6px;
-  }
-  #powerHud{
-    position:absolute; bottom:56px; right:14px; display:flex; flex-direction:column; gap:8px; z-index:6;
-  }
-  .power-btn{
-    font-family:'Nunito', sans-serif;
-    width:56px; height:56px;
-    border-radius:16px;
-    background:rgba(107,91,149,0.9);
-    border:2.5px solid var(--line);
-    border-bottom:4px solid #3E3460;
-    display:flex; flex-direction:column; align-items:center; justify-content:center;
-    padding:0;
-    cursor:pointer;
-    color:var(--cream);
-  }
-  .power-btn:active{ transform:translateY(2px); }
-  .power-btn .power-icon{ font-size:1.3rem; line-height:1; }
-  .power-btn .power-count{ font-size:0.62rem; font-weight:800; color:var(--cream); }
-  .power-btn .power-time{ font-size:0.68rem; font-weight:800; color:var(--cream); }
-  .power-btn.active{ background:var(--amber); border-bottom-color:#A85E1F; animation:pulse 1s infinite; }
-  .power-btn.empty{ background:rgba(46,46,46,0.55); opacity:0.45; cursor:not-allowed; }
-
-  #touchHint{
-    position:absolute; bottom:10px; left:0; right:0;
-    text-align:center; font-size:0.75rem; color:rgba(243,233,210,0.55);
-    z-index:5; pointer-events:none;
-  }
-
-  .stat-row{ display:flex; justify-content:space-between; width:100%; max-width:320px; font-weight:700; padding:4px 0; border-bottom:2px dashed rgba(243,233,210,0.2); }
-  .stat-row span:last-child{ color:var(--amber-light); }
-
-  .plot{
-    aspect-ratio:1/1;
-    background:#3E6B4C;
-    border:3px solid var(--line);
-    border-radius:12px;
-    display:flex; flex-direction:column; align-items:center; justify-content:center;
-    gap:4px;
-    cursor:pointer;
-    position:relative;
-    font-size:1.6rem;
-  }
-  .plot.empty{ background:#2E4E38; }
-  .plot.empty::after{ content:'+'; font-size:1.5rem; color:rgba(243,233,210,0.4); font-weight:800; }
-  .plot.ready{ background:var(--amber); animation:pulse 1s infinite; }
-  .plot.locked{ background:#1D2E24; color:rgba(243,233,210,0.55); }
-  .plot.locked .cost{ font-size:0.62rem; font-weight:800; }
-  .plot.locked.affordable{ background:#2A4A34; color:var(--cream); }
-  .plot .bar{
-    width:80%; height:6px; background:rgba(0,0,0,0.35); border-radius:4px; overflow:hidden;
-  }
-  .plot .bar-fill{ height:100%; background:var(--amber-light); }
-  @keyframes pulse{ 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.05);} }
-
-  .seed-chip{
-    width:auto; height:auto; border-radius:12px; padding:8px 12px;
-    display:flex; flex-direction:column; align-items:center; gap:2px;
-    font-size:0.85rem; font-weight:800; background:var(--pine-dark);
-  }
-  .seed-chip .count{ font-size:0.72rem; color:var(--amber-light); }
-  .seed-chip.selected{ box-shadow:0 0 0 3px var(--amber); }
-  .seed-chip.disabled{ opacity:0.35; cursor:not-allowed; }
-
-  @media (max-width:380px){
-    h1{ font-size:1.8rem; }
-  }
+  /* ---------- Paneles ---------- */
+  #velo{position:fixed;inset:0;background:rgba(20,30,20,.55);display:flex;align-items:center;justify-content:center;padding:20px;
+    padding-top:calc(env(safe-area-inset-top) + 20px);padding-bottom:calc(env(safe-area-inset-bottom) + 20px);animation:aparece .2s}
+  #velo.hoja{background:linear-gradient(transparent 40%,rgba(20,30,20,.35));align-items:flex-end;padding:0}
+  #velo.hoja .panel{width:100%;max-width:none;border-radius:26px 26px 0 0;max-height:58vh;padding-bottom:calc(env(safe-area-inset-bottom) + 18px);animation:sube .25s}
+  @keyframes aparece{from{opacity:0}}
+  @keyframes sube{from{transform:translateY(40%)}}
+  .panel{background:var(--crema);border-radius:26px;width:100%;max-width:420px;max-height:86vh;overflow:auto;padding:20px 18px;box-shadow:0 10px 0 var(--crema2),0 20px 40px rgba(0,0,0,.35);touch-action:pan-y}
+  .panel h2{margin:0 0 14px;font-size:26px;font-weight:900;display:flex;align-items:center;justify-content:space-between}
+  .cerrar{width:38px;height:38px;border-radius:12px;background:var(--crema2);font-size:22px;font-weight:900;line-height:1}
+  .btn{display:block;width:100%;padding:14px;border-radius:16px;font-weight:900;font-size:18px;background:var(--verde);color:#fff;box-shadow:0 5px 0 var(--verde2);margin-top:12px}
+  .btn.naranja{background:var(--naranja);box-shadow:0 5px 0 var(--naranja2)}
+  .btn.suave{background:var(--crema2);color:var(--tinta);box-shadow:0 5px 0 #d9c79d}
+  .btn.peligro{background:#d9534f;box-shadow:0 5px 0 #a33a37}
+  .btn:disabled{opacity:.5}
+  label.campo{display:block;font-weight:800;font-size:14px}
+  label.campo input{display:block;width:100%;margin-top:6px;padding:12px 14px;border-radius:14px;border:3px solid var(--crema2);font:inherit;font-size:18px;font-weight:700;background:#fff;user-select:text;-webkit-user-select:text}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .stat{background:#fff;border-radius:16px;padding:12px;text-align:center}
+  .stat b{display:block;font-size:24px;font-weight:900}
+  .stat span{font-size:12px;opacity:.7;text-transform:uppercase;letter-spacing:.06em}
+  .fila{display:flex;align-items:center;justify-content:space-between;padding:14px 4px;border-bottom:2px dashed var(--crema2);font-weight:800}
+  .toggle{width:60px;height:34px;border-radius:999px;background:#cbbf9f;position:relative;transition:.2s}
+  .toggle::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s}
+  .toggle.on{background:var(--verde)}
+  .toggle.on::after{left:30px}
+  .segmento{display:flex;background:var(--crema2);border-radius:12px;padding:3px}
+  .segmento button{padding:7px 14px;border-radius:10px;font-weight:800;background:transparent}
+  .segmento button.on{background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.1)}
+  .skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+  .skin{background:#fff;border-radius:18px;padding:12px;text-align:center;border:3px solid transparent;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800}
+  .skin.equipada{border-color:var(--verde)}
+  .muestras{display:flex;gap:4px}
+  .muestras i{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(0,0,0,.12)}
+  .skin .accion{width:100%;padding:8px;border-radius:12px;font-weight:900;background:var(--naranja);color:#fff;display:flex;align-items:center;justify-content:center;gap:5px}
+  .skin .accion.equipar{background:var(--verde)}
+  .skin .accion.ya{background:var(--crema2);color:var(--tinta)}
+  .skin .accion:disabled{opacity:.45}
+  .skin .accion .moneda{width:16px;height:16px}
+  .resumen{display:flex;gap:10px;margin:6px 0 4px}
+  .resumen .stat{flex:1}
+  .record{background:var(--oro);color:var(--tinta);border-radius:12px;padding:8px;text-align:center;font-weight:900;margin-bottom:8px;animation:latido 1s infinite}
+  .pronto{display:inline-block;background:#2d8cff;color:#fff;border-radius:999px;font-size:12px;padding:3px 10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+  .texto{font-size:15px;line-height:1.45}
+  .version{text-align:center;font-size:12px;opacity:.5;margin-top:14px}
+  #cargando{position:fixed;inset:0;display:grid;place-items:center;background:#a8dcef;color:#fff;font-weight:900;font-size:22px;text-shadow:0 2px 0 rgba(0,0,0,.25)}
 </style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
 </head>
 <body>
-<div id="app">
-  <div id="stage">
-    <canvas id="game"></canvas>
-    <div id="hud" class="hidden">
-      <div class="hud-pill">🌰 <span id="hudCoins">0</span></div>
-      <div class="hud-pill">🧱 <span id="hudBricks">0</span></div>
-      <div class="hud-pill">📏 <span id="hudDist">0</span> m</div>
+<canvas id="c"></canvas>
+
+<!-- Menú principal -->
+<div id="menu" class="capa">
+  <header class="barra">
+    <button id="btnPerfil" class="chip-perfil" aria-label="Perfil">
+      <span class="avatar">🦊</span>
+      <span><b id="mNombre">Zorrito</b><small>Récord <span id="mRecord">0</span> m</small></span>
+    </button>
+    <div class="der">
+      <div class="pill-monedas"><i class="moneda"></i><span id="mMonedas">0</span></div>
+      <button id="btnAjustes" class="icono" aria-label="Ajustes">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7"/><path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3M4.8 4.8 7 7M17 17l2.2 2.2M4.8 19.2 7 17M17 7l2.2-2.2"/></svg>
+      </button>
     </div>
-    <div id="powerHud"></div>
-    <div id="touchHint" class="hidden">◀ ▶ cambiar carril · ▲ saltar · ▼ agacharse</div>
+  </header>
+  <div class="logo">SENDERO<small>campo y bosque</small></div>
+  <nav class="abajo">
+    <button id="btnApariencia" class="lateral">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M8 3 3 6l2 4 3-1v12h8V9l3 1 2-4-5-3c-1 1.5-2.4 2-4 2S9 4.5 8 3z"/></svg>
+      <span>Apariencia</span>
+    </button>
+    <button id="btnJugar" class="jugar">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      <span>JUGAR</span>
+    </button>
+    <button id="btnEquipo" class="lateral">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.9.3 5 2.6 5 5.8"/></svg>
+      <span>Equipo</span><em>online</em>
+    </button>
+  </nav>
+  <p class="ayuda">Desliza ← → para cambiar de carril · ↑ para saltar · ↓ para bajar</p>
+</div>
 
-    <!-- MENU -->
-    <div id="menuScreen" class="screen">
-      <h1>Sendero</h1>
-      <div class="tagline">una carrera sin fin por el bosque</div>
-      <div class="badge-row">
-        <div class="badge">🌰 <span id="menuCoins">0</span> bellotas</div>
-        <div class="badge">🧱 <span id="menuBricks">0</span> ladrillos</div>
-        <div class="badge">🏆 <span id="menuBest">0</span> m récord</div>
-      </div>
-      <div class="btn-row">
-        <button id="playBtn">Jugar</button>
-      </div>
-      <div class="btn-row">
-        <button id="shopBtn" class="secondary">Tienda</button>
-        <button id="gardenBtn" class="secondary">🌱 Huerto</button>
-      </div>
-      <div class="btn-row">
-        <button id="inventoryBtn" class="secondary">🎒 Inventario</button>
-      </div>
-    </div>
-
-    <!-- SHOP -->
-    <div id="shopScreen" class="screen hidden">
-      <h1 style="font-size:1.8rem;">Tienda</h1>
-      <div class="badge">🌰 <span id="shopCoins">0</span> disponibles</div>
-
-      <div class="panel">
-        <div style="font-weight:800; margin-bottom:8px;">Elige tu zorro</div>
-        <div class="skin-row" id="skinRow"></div>
-      </div>
-
-      <div style="font-weight:800; margin-top:4px;">Potenciadores para tu próxima carrera</div>
-      <div class="shop-grid" id="shopGrid"></div>
-
-      <div style="font-weight:800; margin-top:4px;">Semillas para el huerto</div>
-      <div class="shop-grid" id="seedShopGrid"></div>
-
-      <button class="ghost" id="backToMenuBtn">Volver</button>
-    </div>
-
-    <!-- GARDEN -->
-    <div id="gardenScreen" class="screen hidden">
-      <h1 style="font-size:1.8rem;">🌱 El huerto de Sendero</h1>
-      <div class="badge">🌰 <span id="gardenCoins">0</span> disponibles</div>
-      <div class="badge">🧱 <span id="gardenBricks">0</span> ladrillos</div>
-
-      <div class="panel" id="gardenGrid" style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;"></div>
-
-      <div class="panel">
-        <div style="font-weight:800; margin-bottom:8px;">Tus semillas — toca una y luego un huerto vacío</div>
-        <div class="skin-row" id="seedInventoryRow" style="flex-wrap:wrap; justify-content:center;"></div>
-      </div>
-
-      <button class="ghost" id="backFromGardenBtn">Volver</button>
-    </div>
-
-    <!-- INVENTORY -->
-    <div id="inventoryScreen" class="screen hidden">
-      <h1 style="font-size:1.8rem;">🎒 Inventario</h1>
-
-      <div class="panel">
-        <div style="font-weight:800; margin-bottom:8px;">Recursos</div>
-        <div class="badge-row">
-          <div class="badge">🌰 <span id="invCoins">0</span> bellotas</div>
-          <div class="badge">🧱 <span id="invBricks">0</span> ladrillos</div>
-        </div>
-      </div>
-
-      <div class="panel">
-        <div style="font-weight:800; margin-bottom:8px;">Semillas</div>
-        <div class="shop-grid" id="invSeedGrid"></div>
-      </div>
-
-      <div class="panel">
-        <div style="font-weight:800; margin-bottom:8px;">Potenciadores</div>
-        <div class="shop-grid" id="invPowerGrid"></div>
-      </div>
-
-      <button class="ghost" id="backFromInventoryBtn">Volver</button>
-    </div>
-
-    <!-- GAME OVER -->
-    <div id="overScreen" class="screen hidden">
-      <h1 style="font-size:2rem;">¡Choque!</h1>
-      <div class="panel">
-        <div class="stat-row"><span>Distancia</span><span id="overDist">0 m</span></div>
-        <div class="stat-row"><span>Bellotas conseguidas</span><span id="overCoins">0</span></div>
-        <div class="stat-row"><span>Ladrillos conseguidos</span><span id="overBricks">0</span></div>
-        <div class="stat-row" id="overBestRow"><span>Nuevo récord</span><span>🏆</span></div>
-      </div>
-      <div class="btn-row">
-        <button id="retryBtn">Reintentar</button>
-        <button id="menuBtn" class="secondary">Menú</button>
-      </div>
-    </div>
+<!-- HUD de la carrera -->
+<div id="hud" class="capa oculto">
+  <div class="hud-dist"><span id="hDist">0</span><small>m</small></div>
+  <div class="hud-der">
+    <div class="pill-monedas" id="hMonPill"><i class="moneda"></i><span id="hMon">0</span></div>
+    <button id="btnPausa" class="icono" aria-label="Pausa">
+      <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+    </button>
   </div>
 </div>
 
-<script>
-(function(){
-  "use strict";
+<div id="velo" class="oculto"><div class="panel" id="panel"></div></div>
+<div id="cargando">Cargando el sendero…</div>
 
-  // ---------- Session state (persisted to localStorage as a save file) ----------
-  const SAVE_KEY = 'sendero-save-v1';
-  const session = {
-    totalCoins: 0,
-    bestDistance: 0,
-    unlockedSkins: ['classic'],
-    selectedSkin: 'classic',
-    powerupsInventory: { magnet:0, shield:0, multiplier:0 },
-    seedsInventory: { carrot:0, sunflower:0, pumpkin:0 },
-    totalBricks: 0,
-    plots: Array.from({length:9}, (_,i)=>({ seed:null, plantedAt:0, ready:false, unlocked:i<3 })),
-  };
+<script type="module">
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-  function saveGame(){
-    try{
-      const data = {
-        totalCoins: session.totalCoins,
-        bestDistance: session.bestDistance,
-        unlockedSkins: session.unlockedSkins,
-        selectedSkin: session.selectedSkin,
-        powerupsInventory: session.powerupsInventory,
-        seedsInventory: session.seedsInventory,
-        totalBricks: session.totalBricks,
-        plots: session.plots.map(p => ({ seed:p.seed, plantedAt:p.plantedAt, unlocked:p.unlocked })),
-      };
-      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
-    }catch(e){ /* storage unavailable — game still works, just won't persist */ }
-  }
+const VERSION = '0.1.0';
 
-  function loadGame(){
-    try{
-      const raw = localStorage.getItem(SAVE_KEY);
-      if(!raw) return;
-      const saved = JSON.parse(raw);
-      if(typeof saved.totalCoins === 'number') session.totalCoins = saved.totalCoins;
-      if(typeof saved.totalBricks === 'number') session.totalBricks = saved.totalBricks;
-      if(typeof saved.bestDistance === 'number') session.bestDistance = saved.bestDistance;
-      if(Array.isArray(saved.unlockedSkins)) session.unlockedSkins = saved.unlockedSkins;
-      if(typeof saved.selectedSkin === 'string') session.selectedSkin = saved.selectedSkin;
-      if(saved.powerupsInventory) Object.assign(session.powerupsInventory, saved.powerupsInventory);
-      if(saved.seedsInventory) Object.assign(session.seedsInventory, saved.seedsInventory);
-      if(Array.isArray(saved.plots)){
-        session.plots.forEach((plot, i)=>{
-          const sp = saved.plots[i];
-          if(!sp) return;
-          plot.seed = sp.seed || null;
-          plot.plantedAt = sp.plantedAt || 0;
-          plot.unlocked = !!sp.unlocked || plot.unlocked;
-          plot.ready = false; // recomputed below against the current clock
-        });
-      }
-    }catch(e){ /* corrupt or unavailable save — start fresh */ }
-  }
+/* =========================================================
+   Guardado
+   ========================================================= */
+const SAVE_KEY = 'sendero3d.v1';
+const POR_DEFECTO = { nombre:'Zorrito', monedas:0, record:0, partidas:0, metros:0, skin:'rojo', skins:['rojo'],
+  ajustes:{ sonido:true, vibracion:true, calidad:'alta' } };
+function cargar(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(raw){ const d = JSON.parse(raw); return { ...structuredClone(POR_DEFECTO), ...d, ajustes:{ ...POR_DEFECTO.ajustes, ...(d.ajustes||{}) } }; }
+  }catch(e){}
+  return structuredClone(POR_DEFECTO);
+}
+let save = cargar();
+function guardar(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){} }
 
-  const PLOT_UNLOCK_COST = [0,0,0,3,4,5,6,7,8]; // bricks needed to unlock plot at this index
+const SKINS = [
+  { id:'rojo',     nombre:'Zorro rojo',     precio:0,    main:0xe8742a, light:0xfff1dc, dark:0x3b2418 },
+  { id:'artico',   nombre:'Zorro ártico',   precio:250,  main:0xeef2f7, light:0xffffff, dark:0x93a3b6 },
+  { id:'plateado', nombre:'Zorro plateado', precio:500,  main:0x5b6270, light:0xe9edf2, dark:0x1d2027 },
+  { id:'otono',    nombre:'Zorro otoñal',   precio:900,  main:0xb04e25, light:0xf6d7a7, dark:0x4a2a12 },
+  { id:'dorado',   nombre:'Zorro dorado',   precio:1500, main:0xe9b73c, light:0xfff6d6, dark:0x6b4a12 },
+];
 
-  const SKINS = [
-    { id:'classic', name:'Clásico', cost:0, color:'#E08A3E', accent:'#B5432B' },
-    { id:'moss',    name:'Musgo',   cost:40, color:'#6B9B76', accent:'#2F4E37' },
-    { id:'twilight',name:'Ocaso',   cost:70, color:'#8B7BC0', accent:'#4A3E73' },
-  ];
+/* =========================================================
+   Constantes de juego
+   ========================================================= */
+const CARRIL = 2.0;          // separación entre carriles
+const V0 = 11, VMAX = 28;    // velocidad inicial y máxima (m/s)
+const T_RAMPA = 300;         // 5 minutos de aceleración, luego constante
+const GRAV = 26, SALTO = 9.6;
+const HORIZONTE = 130;
 
-  const POWERUPS = [
-    { id:'magnet',      icon:'🧲', name:'Imán',        cost:50, durationMs:60000, desc:'Actívalo en carrera: atrae bellotas durante 1 min.' },
-    { id:'shield',      icon:'🛡️', name:'Escudo',      cost:80, durationMs:40000, desc:'Actívalo en carrera: absorbe un choque durante 40s.' },
-    { id:'multiplier',  icon:'✨', name:'Doble puntos', cost:60, durationMs:15000, desc:'Actívalo en carrera: duplica bellotas durante 15s.' },
-  ];
-  function powerupInfo(id){ return POWERUPS.find(p=>p.id===id); }
+/* =========================================================
+   Render y escena
+   ========================================================= */
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' });
+const scene = new THREE.Scene();
+const CIELO_CAMPO = new THREE.Color(0xa8dcef), CIELO_BOSQUE = new THREE.Color(0x9dc8b0);
+const HIERBA_CAMPO = new THREE.Color(0x8cc152), HIERBA_BOSQUE = new THREE.Color(0x5c9a3e);
+scene.background = CIELO_CAMPO.clone();
+scene.fog = new THREE.Fog(CIELO_CAMPO.clone(), 35, 125);
+const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 220);
+scene.add(new THREE.HemisphereLight(0xeaf6ff, 0x55733a, 1.25));
+const sol = new THREE.DirectionalLight(0xfff0d0, 2.1);
+sol.position.set(4, 12, -3);
+scene.add(sol);
 
-  const SEEDS = [
-    { id:'carrot',    icon:'🥕', name:'Zanahoria', cost:15, growMs:60000,   yield:20 },
-    { id:'sunflower', icon:'🌻', name:'Girasol',   cost:30, growMs:300000,  yield:50 },
-    { id:'pumpkin',   icon:'🎃', name:'Calabaza',  cost:50, growMs:1800000, yield:80 },
-  ];
-  function seedInfo(id){ return SEEDS.find(s=>s.id===id); }
-  function formatGrowTime(ms){
-    const totalMin = ms/60000;
-    if(totalMin < 1) return Math.round(ms/1000)+'s';
-    if(totalMin < 60) return (totalMin%1===0 ? totalMin : totalMin.toFixed(1))+' min';
-    return (totalMin/60).toFixed(1)+' h';
-  }
-
-  // ---------- Sound ----------
-  let audioCtx = null;
-  function getAudioCtx(){
-    if(!audioCtx){
-      try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
-      catch(e){ return null; }
-    }
-    if(audioCtx.state === 'suspended') audioCtx.resume().catch(()=>{});
-    return audioCtx;
-  }
-  // unlock audio on the first tap/click, since browsers block sound before a user gesture
-  window.addEventListener('pointerdown', ()=> getAudioCtx(), { once:true });
-
-  function playTone(freq, startTime, duration, type, peakVolume){
-    const ctx = getAudioCtx();
-    if(!ctx) return;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, startTime);
-    gain.gain.setValueAtTime(0, startTime);
-    gain.gain.linearRampToValueAtTime(peakVolume, startTime + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(startTime);
-    osc.stop(startTime + duration + 0.02);
-  }
-
-  function playBrickSound(){
-    const ctx = getAudioCtx();
-    if(!ctx) return;
-    const now = ctx.currentTime;
-    playTone(180, now, 0.09, 'square', 0.18);
-    playTone(90, now + 0.05, 0.12, 'square', 0.14);
-  }
-
-  function playCoinSound(){
-    const ctx = getAudioCtx();
-    if(!ctx) return;
-    const now = ctx.currentTime;
-    playTone(880, now, 0.08, 'sine', 0.1);
-    playTone(1320, now + 0.05, 0.09, 'sine', 0.08);
-  }
-
-  function playGemSound(){
-    const ctx = getAudioCtx();
-    if(!ctx) return;
-    const now = ctx.currentTime;
-    playTone(1046, now, 0.07, 'triangle', 0.12);
-    playTone(1568, now + 0.04, 0.1, 'triangle', 0.12);
-  }
-
-  // ---------- Canvas setup ----------
-  const canvas = document.getElementById('game');
-  const ctx = canvas.getContext('2d');
-  const stage = document.getElementById('stage');
-  let W, H;
-  function resize(){
-    W = stage.clientWidth;
-    H = stage.clientHeight;
-    canvas.width = W * devicePixelRatio;
-    canvas.height = H * devicePixelRatio;
-    ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
-  }
-  window.addEventListener('resize', resize);
+function resize(){
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+function aplicarCalidad(){
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, save.ajustes.calidad === 'alta' ? 2 : 1));
   resize();
+}
+addEventListener('resize', resize);
+aplicarCalidad();
 
-  // ---------- Game constants ----------
-  const LANE_COUNT = 3;
-  const PLAYER_Y_RATIO = 0.78;
-  const JUMP_MS = 480;
-  const DUCK_MS = 480;
-  const BASE_SPEED = 260;      // px/sec (scaled to H later)
-  const SPEED_GROWTH = 3.1;    // px/sec per second of play
+/* =========================================================
+   Geometría low-poly con colores por vértice
+   ========================================================= */
+const vcMat = new THREE.MeshStandardMaterial({ vertexColors:true, flatShading:true, roughness:0.95, metalness:0 });
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[(Math.random() * arr.length) | 0];
 
-  function laneX(lane){ return (W/(LANE_COUNT+1)) * (lane+1); }
+function pintar(g, colores, jitter){
+  const pos = g.attributes.position;
+  const col = new Float32Array(pos.count * 3);
+  const grupos = g.groups.length ? g.groups : [{ start:0, count:pos.count, materialIndex:0 }];
+  for(const gr of grupos){
+    const c = new THREE.Color(colores[Math.min(gr.materialIndex, colores.length - 1)]);
+    for(let i = gr.start; i < gr.start + gr.count; i += 3){
+      const k = 1 + (Math.random() * 2 - 1) * jitter;
+      for(let j = 0; j < 3; j++){ const o = (i + j) * 3; col[o] = c.r * k; col[o+1] = c.g * k; col[o+2] = c.b * k; }
+    }
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.clearGroups();
+  return g;
+}
+// Prepara una pieza: escala, rota, coloca y pinta
+function pieza(geo, color, o = {}, jitter = 0.06){
+  let g = geo.index ? geo.toNonIndexed() : geo;
+  g.scale(o.sx ?? o.s ?? 1, o.sy ?? o.s ?? 1, o.sz ?? o.s ?? 1);
+  if(o.rx) g.rotateX(o.rx);
+  if(o.ry) g.rotateY(o.ry);
+  if(o.rz) g.rotateZ(o.rz);
+  g.translate(o.x || 0, o.y || 0, o.z || 0);
+  return pintar(g, Array.isArray(color) ? color : [color], jitter);
+}
+function unir(piezas){ const g = mergeGeometries(piezas, false); g.computeVertexNormals(); g.computeBoundingSphere(); return g; }
 
-  // ---------- Game state ----------
-  let state = 'menu'; // menu | shop | playing | gameover
-  let player, obstacles, pickups, spawnTimer, elapsed, distance, coinsThisRun, bricksThisRun, speed, nextBrickAt;
-  let activePowers = {};
-  let particles = [];
-  let bgOffset = 0;
-  let powerHudTimer = 0;
+const MADERA = 0x7a4a2b, MADERA_CLARA = 0xd7a86e;
+const GEO = {
+  pino: [0,1,2].map(() => {
+    const v = rnd(0.85, 1.2), verdes = [0x2e7d32, 0x357a38, 0x3e8e41, 0x2f6b33];
+    return unir([
+      pieza(new THREE.CylinderGeometry(0.16, 0.24, 1.2, 5), MADERA, { y:0.6 }),
+      pieza(new THREE.ConeGeometry(1.35, 1.9, 6), pick(verdes), { y:1.9*v, sy:v, ry:rnd(0,1) }),
+      pieza(new THREE.ConeGeometry(1.0, 1.6, 6), pick(verdes), { y:2.85*v, sy:v, ry:rnd(0,1) }),
+      pieza(new THREE.ConeGeometry(0.62, 1.3, 6), pick(verdes), { y:3.7*v, sy:v, ry:rnd(0,1) }),
+    ]);
+  }),
+  roble: [0,1].map(() => {
+    const verdes = [0x7cb342, 0x689f38, 0x8bc34a, 0x5f9a3c];
+    return unir([
+      pieza(new THREE.CylinderGeometry(0.2, 0.3, 1.5, 5), MADERA, { y:0.75 }),
+      pieza(new THREE.IcosahedronGeometry(1.4, 0), pick(verdes), { y:2.6, ry:rnd(0,3) }),
+      pieza(new THREE.IcosahedronGeometry(1.0, 0), pick(verdes), { x:0.8, y:2.2, z:0.3 }),
+      pieza(new THREE.IcosahedronGeometry(0.9, 0), pick(verdes), { x:-0.7, y:2.4, z:-0.4 }),
+    ]);
+  }),
+  arbusto: [0,1].map(() => unir([
+    pieza(new THREE.IcosahedronGeometry(0.75, 0), 0x558b2f, { y:0.45, sy:0.75 }),
+    pieza(new THREE.IcosahedronGeometry(0.5, 0), 0x6aa13a, { x:0.55, y:0.35, z:0.2, sy:0.8 }),
+  ])),
+  flores: [0,1,2].map(() => {
+    const ps = [];
+    for(let i = 0; i < 6; i++){
+      const x = rnd(-0.8, 0.8), z = rnd(-0.8, 0.8), h = rnd(0.25, 0.45);
+      ps.push(pieza(new THREE.BoxGeometry(0.05, h, 0.05), 0x4f8a2b, { x, y:h/2, z }, 0));
+      ps.push(pieza(new THREE.OctahedronGeometry(0.11, 0), pick([0xff7eb6, 0xffe14d, 0xffffff, 0xb388ff, 0xff8a65]), { x, y:h, z }, 0.05));
+    }
+    return unir(ps);
+  }),
+  valla: [unir([
+    pieza(new THREE.BoxGeometry(0.16, 1.0, 0.16), 0x9c7a5b, { y:0.5, z:-3 }),
+    pieza(new THREE.BoxGeometry(0.16, 1.0, 0.16), 0x9c7a5b, { y:0.5, z:0 }),
+    pieza(new THREE.BoxGeometry(0.07, 0.13, 6.05), 0xb08d6c, { y:0.42 }),
+    pieza(new THREE.BoxGeometry(0.07, 0.13, 6.05), 0xb08d6c, { y:0.8 }),
+  ])],
+  trigo: [0,1].map(() => {
+    const ps = [pieza(new THREE.BoxGeometry(3.6, 0.55, 5.4), 0xd9b44a, { y:0.27 }, 0.08)];
+    for(let i = 0; i < 10; i++) ps.push(pieza(new THREE.ConeGeometry(0.22, 0.5, 4), pick([0xe6c35c, 0xf0d27a, 0xcfa53c]), { x:rnd(-1.6,1.6), y:0.75, z:rnd(-2.5,2.5) }));
+    return unir(ps);
+  }),
+  seta: [unir([
+    pieza(new THREE.CylinderGeometry(0.1, 0.13, 0.35, 6), 0xf5efe0, { y:0.17 }),
+    pieza(new THREE.ConeGeometry(0.32, 0.28, 7), 0xd63a2f, { y:0.45 }),
+    pieza(new THREE.CylinderGeometry(0.06, 0.08, 0.2, 6), 0xf5efe0, { x:0.3, y:0.1, z:0.15 }),
+    pieza(new THREE.ConeGeometry(0.17, 0.16, 7), 0xd63a2f, { x:0.3, y:0.27, z:0.15 }),
+  ])],
+  helecho: [unir([0,1,2,3,4].map(i => pieza(new THREE.ConeGeometry(0.16, 1.0, 4), 0x3f7f35,
+    { y:0.4, rz:0.7, ry:i * 1.25, sx:1, sz:0.4 })))],
+  pedrusco: [0,1].map(() => unir([
+    pieza(new THREE.DodecahedronGeometry(0.45, 0), 0x9a9c9e, { y:0.2, sy:0.7, ry:rnd(0,3) }, 0.12),
+  ])),
+  piedrita: [unir([pieza(new THREE.DodecahedronGeometry(0.16, 0), 0xa8a29a, { y:0.05, sy:0.6 }, 0.15)])],
+  // obstáculos
+  tronco: [0,1].map(() => unir([
+    pieza(new THREE.CylinderGeometry(0.38, 0.38, 1.75, 8), [MADERA, MADERA_CLARA, MADERA_CLARA], { rz:Math.PI/2, y:0.38 }, 0.08),
+    pieza(new THREE.IcosahedronGeometry(0.2, 0), 0x5f9a3c, { x:rnd(-0.5,0.5), y:0.72, z:0.05, sy:0.5 }),
+  ])),
+  troncoLargo: [unir([
+    pieza(new THREE.CylinderGeometry(0.42, 0.42, 6.3, 9), [MADERA, MADERA_CLARA, MADERA_CLARA], { rz:Math.PI/2, y:0.42 }, 0.08),
+    pieza(new THREE.CylinderGeometry(0.1, 0.12, 0.7, 5), MADERA, { x:1.2, y:0.85, rz:-0.5 }),
+    pieza(new THREE.IcosahedronGeometry(0.22, 0), 0x5f9a3c, { x:1.45, y:1.15, sy:0.7 }),
+    pieza(new THREE.IcosahedronGeometry(0.28, 0), 0x5f9a3c, { x:-1.6, y:0.8, sy:0.5 }),
+  ])],
+  roca: [0,1,2].map(() => unir([
+    pieza(new THREE.DodecahedronGeometry(0.95, 0), 0x8e9295, { y:0.85, sx:1.0, sy:1.05, sz:0.85, ry:rnd(0,3) }, 0.14),
+    pieza(new THREE.DodecahedronGeometry(0.45, 0), 0x7d8184, { x:rnd(-0.6,0.6), y:0.3, z:0.45 }, 0.14),
+    pieza(new THREE.IcosahedronGeometry(0.32, 0), 0x6b9a3c, { x:rnd(-0.3,0.3), y:1.72, sy:0.35 }, 0.1),
+  ])),
+};
 
-  function newRun(){
-    player = {
-      lane: 1,
-      x: laneX(1),
-      jumping:false, jumpT:0,
-      ducking:false, duckT:0,
-      hit:false, hitFlash:0,
-    };
-    obstacles = [];
-    pickups = [];
-    spawnTimer = 0;
-    elapsed = 0;
-    distance = 0;
-    coinsThisRun = 0;
-    bricksThisRun = 0;
-    nextBrickAt = 50;
-    speed = BASE_SPEED;
-    particles = [];
-    powerHudTimer = 0;
-    activePowers = {
-      magnet: 0,
-      shield: 0,
-      multiplier: 0,
-    };
-    renderPowerHud();
+// Reserva de mallas para no crear/destruir sin parar
+const reservas = new Map();
+function sacar(geo){
+  const lista = reservas.get(geo);
+  const m = (lista && lista.pop()) || new THREE.Mesh(geo, vcMat);
+  m.rotation.set(0, 0, 0); m.scale.setScalar(1); m.visible = true;
+  scene.add(m);
+  return m;
+}
+function devolver(m){
+  scene.remove(m);
+  if(!reservas.has(m.geometry)) reservas.set(m.geometry, []);
+  reservas.get(m.geometry).push(m);
+}
+
+/* =========================================================
+   Suelo (hierba + camino) con texturas que "se mueven"
+   ========================================================= */
+function texturaRuido(base, manchas, n, rep){
+  const s = 128, c = document.createElement('canvas'); c.width = c.height = s;
+  const x = c.getContext('2d');
+  x.fillStyle = base; x.fillRect(0, 0, s, s);
+  for(let i = 0; i < n; i++){
+    x.fillStyle = manchas[i % manchas.length];
+    const r = 1 + Math.random() * 3;
+    x.fillRect(Math.random() * s, Math.random() * s, r, r * (1 + Math.random() * 2));
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.repeat.set(rep[0], rep[1]);
+  t.anisotropy = 4;
+  return t;
+}
+const LARGO_SUELO = 260;
+const suelo = new THREE.Group(); scene.add(suelo);
+const texHierba = texturaRuido('#ffffff', ['#d6d6d6', '#c4c4c4', '#ececec', '#b8b8b8'], 500, [16, 30]);
+const matHierba = new THREE.MeshStandardMaterial({ map:texHierba, color:HIERBA_CAMPO.clone(), roughness:1 });
+const hierba = new THREE.Mesh(new THREE.PlaneGeometry(160, LARGO_SUELO), matHierba);
+hierba.rotation.x = -Math.PI / 2; suelo.add(hierba);
+const texCamino = texturaRuido('#c9a06b', ['#b38a57', '#d9b27f', '#a27a4a', '#e0c08f'], 700, [1, 42]);
+const camino = new THREE.Mesh(new THREE.PlaneGeometry(6.6, LARGO_SUELO), new THREE.MeshStandardMaterial({ map:texCamino, roughness:1 }));
+camino.rotation.x = -Math.PI / 2; camino.position.y = 0.01; suelo.add(camino);
+for(const lado of [-1, 1]){
+  const borde = new THREE.Mesh(new THREE.PlaneGeometry(0.4, LARGO_SUELO), new THREE.MeshStandardMaterial({ color:0x8a6a45, roughness:1 }));
+  borde.rotation.x = -Math.PI / 2; borde.position.set(lado * 3.4, 0.015, 0); suelo.add(borde);
+}
+function actualizarSuelo(z){
+  suelo.position.z = z - 90;
+  texHierba.offset.y = -texHierba.repeat.y * suelo.position.z / LARGO_SUELO;
+  texCamino.offset.y = -texCamino.repeat.y * suelo.position.z / LARGO_SUELO;
+}
+
+/* =========================================================
+   El zorro
+   ========================================================= */
+function crearZorro(){
+  const m = c => new THREE.MeshStandardMaterial({ color:c, flatShading:true, roughness:0.85 });
+  const mats = { main:m(0xe8742a), light:m(0xfff1dc), dark:m(0x3b2418), negro:m(0x15110d) };
+  const caja = (w, h, d, mat) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  const raiz = new THREE.Group(), cuerpo = new THREE.Group();
+  raiz.add(cuerpo);
+
+  const torso = caja(0.62, 0.55, 1.05, mats.main); torso.position.y = 0.8; cuerpo.add(torso);
+  const pecho = caja(0.46, 0.4, 0.2, mats.light); pecho.position.set(0, 0.74, -0.5); cuerpo.add(pecho);
+  const panza = caja(0.5, 0.1, 0.8, mats.light); panza.position.set(0, 0.52, 0); cuerpo.add(panza);
+
+  const cabeza = new THREE.Group(); cabeza.position.set(0, 1.15, -0.58); cuerpo.add(cabeza);
+  cabeza.add(caja(0.56, 0.46, 0.5, mats.main));
+  const mejillas = caja(0.62, 0.2, 0.32, mats.light); mejillas.position.set(0, -0.15, -0.1); cabeza.add(mejillas);
+  const hocico = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.42, 4), mats.light);
+  hocico.rotation.set(-Math.PI / 2, Math.PI / 4, 0); hocico.position.set(0, -0.08, -0.42); cabeza.add(hocico);
+  const nariz = caja(0.1, 0.08, 0.08, mats.negro); nariz.position.set(0, -0.05, -0.63); cabeza.add(nariz);
+  for(const s of [-1, 1]){
+    const ojo = caja(0.08, 0.1, 0.04, mats.negro); ojo.position.set(s * 0.15, 0.06, -0.26); cabeza.add(ojo);
+    const oreja = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.34, 4), mats.main);
+    oreja.position.set(s * 0.17, 0.38, 0.04); oreja.rotation.z = -s * 0.15; cabeza.add(oreja);
+    const punta = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.13, 4), mats.dark);
+    punta.position.y = 0.11; oreja.add(punta);
   }
 
-  function activatePower(id){
-    if(state!=='playing') return;
-    if(session.powerupsInventory[id] <= 0) return;
-    session.powerupsInventory[id]--;
-    activePowers[id] = powerupInfo(id).durationMs;
-    renderPowerHud();
-    saveGame();
+  const patas = [];
+  for(const [x, z] of [[-0.2, -0.38], [0.2, -0.38], [-0.2, 0.38], [0.2, 0.38]]){
+    const p = new THREE.Group(); p.position.set(x, 0.62, z);
+    const pm = caja(0.17, 0.62, 0.17, mats.dark); pm.position.y = -0.31; p.add(pm);
+    cuerpo.add(p); patas.push(p);
   }
 
-  function renderPowerHud(){
-    const el = document.getElementById('powerHud');
-    el.innerHTML = '';
-    POWERUPS.forEach(p=>{
-      const remainingMs = activePowers[p.id] || 0;
-      const charges = session.powerupsInventory[p.id] || 0;
-      const isActive = remainingMs > 0;
-      const btn = document.createElement('button');
-      btn.className = 'power-btn' + (isActive ? ' active' : (charges>0 ? '' : ' empty'));
-      btn.innerHTML = isActive
-        ? `<div class="power-icon">${p.icon}</div><div class="power-time">${Math.ceil(remainingMs/1000)}s</div>`
-        : `<div class="power-icon">${p.icon}</div><div class="power-count">x${charges}</div>`;
-      if(!isActive && charges<=0) btn.disabled = true;
-      btn.addEventListener('click', ()=> activatePower(p.id));
-      el.appendChild(btn);
-    });
-  }
+  const cola = new THREE.Group(); cola.position.set(0, 0.92, 0.5); cuerpo.add(cola);
+  const colaM = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), mats.main);
+  colaM.scale.set(0.27, 0.27, 0.58); colaM.position.set(0, 0.05, 0.48); cola.add(colaM);
+  const colaP = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0), mats.light);
+  colaP.scale.set(0.13, 0.13, 0.2); colaP.position.set(0, 0.06, 1.0); cola.add(colaP);
+  cola.rotation.x = -0.35;
 
-  // ---------- Obstacle / pickup spawning ----------
-  const OBSTACLE_TYPES = ['rock','branch','thorn'];
-  function spawnRow(){
-    // pick 1 obstacle in a random lane, plus a chance of a full thorn row
-    const type = OBSTACLE_TYPES[Math.floor(Math.random()*OBSTACLE_TYPES.length)];
-    if(type === 'thorn'){
-      const openLane = Math.floor(Math.random()*LANE_COUNT);
-      for(let l=0;l<LANE_COUNT;l++){
-        if(l!==openLane) obstacles.push({lane:l, type:'thorn', y:-60});
-      }
+  scene.add(raiz);
+  return { raiz, cuerpo, cabeza, patas, cola, mats };
+}
+const zorro = crearZorro();
+const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.65, 18),
+  new THREE.MeshBasicMaterial({ color:0x000000, transparent:true, opacity:0.22, depthWrite:false }));
+sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.03; scene.add(sombra);
+
+function aplicarSkin(id){
+  const s = SKINS.find(k => k.id === id) || SKINS[0];
+  zorro.mats.main.color.setHex(s.main);
+  zorro.mats.light.color.setHex(s.light);
+  zorro.mats.dark.color.setHex(s.dark);
+}
+aplicarSkin(save.skin);
+
+/* =========================================================
+   Estado de partida
+   ========================================================= */
+const P = { carril:0, x:0, y:0, vy:0, z:0, enSuelo:true };
+let estado = 'menu';          // menu | jugando | pausa | choque | fin
+let vel = V0, tJuego = 0, distancia = 0, monedasRun = 0;
+let filaZ = 0, decorZ = 0, fase = 0, tiempo = 0, mezclaCam = 0, tChoque = 0;
+const decor = [], obst = [], monedas = [];
+
+const matMoneda = new THREE.MeshStandardMaterial({ color:0xffc83d, emissive:0x6a4300, metalness:0.55, roughness:0.35, flatShading:true });
+const geoMoneda = new THREE.CylinderGeometry(0.32, 0.32, 0.08, 12); geoMoneda.rotateX(Math.PI / 2);
+const reservaMonedas = [];
+
+/* ---------- Biomas y decorado ---------- */
+const TRAMO_BIOMA = 260;
+function biomaEn(z){ return Math.floor(Math.max(0, -z) / TRAMO_BIOMA) % 2 === 0 ? 'campo' : 'bosque'; }
+function poner(tipo, x, z, ry = rnd(0, 6.28), s = rnd(0.8, 1.25)){
+  const m = sacar(pick(GEO[tipo]));
+  m.position.set(x, 0, z); m.rotation.y = ry; m.scale.setScalar(s);
+  decor.push(m);
+}
+function rodaja(z){   // una franja de 6 m de decorado
+  const b = biomaEn(z), dens = save.ajustes.calidad === 'alta' ? 1 : 0.55;
+  for(const lado of [-1, 1]){
+    if(Math.random() < 0.7) poner('piedrita', lado * rnd(3.55, 3.95), z + rnd(0, 6));
+    if(b === 'campo'){
+      poner('valla', lado * 4.7, z + 3, 0, 1);
+      if(Math.random() < 0.55) poner('flores', lado * rnd(5.5, 9), z + rnd(0, 6));
+      if(Math.random() < 0.35) poner('trigo', lado * rnd(9, 15), z + 3, 0, 1);
+      if(Math.random() < 0.25 * dens + 0.1) poner('arbusto', lado * rnd(6, 12), z + rnd(0, 6));
+      if(Math.random() < 0.5 * dens) poner(Math.random() < 0.75 ? 'roble' : 'pino', lado * rnd(12, 32), z + rnd(0, 6));
+      if(Math.random() < 0.12) poner('pedrusco', lado * rnd(6, 14), z + rnd(0, 6));
     } else {
-      const lane = Math.floor(Math.random()*LANE_COUNT);
-      obstacles.push({lane, type, y:-60});
-      // small chance of a second obstacle in a different lane
-      if(Math.random() < 0.25){
-        let lane2 = Math.floor(Math.random()*LANE_COUNT);
-        if(lane2 !== lane) obstacles.push({lane:lane2, type: OBSTACLE_TYPES[Math.floor(Math.random()*2)], y:-60});
-      }
-    }
-    // pickups scattered in free lanes
-    for(let l=0;l<LANE_COUNT;l++){
-      const blocked = obstacles.some(o=>o.y===-60 && o.lane===l);
-      if(!blocked && Math.random() < 0.55){
-        const isGem = Math.random() < 0.12;
-        pickups.push({lane:l, y:-90, type:isGem?'gem':'coin', taken:false});
-      }
+      const n = Math.round(rnd(2, 4) * dens);
+      for(let i = 0; i < n; i++) poner(Math.random() < 0.7 ? 'pino' : 'roble', lado * rnd(5, 30), z + rnd(0, 6));
+      if(Math.random() < 0.5) poner('helecho', lado * rnd(4.2, 7), z + rnd(0, 6));
+      if(Math.random() < 0.3) poner('seta', lado * rnd(4.2, 8), z + rnd(0, 6));
+      if(Math.random() < 0.35) poner('arbusto', lado * rnd(4.5, 9), z + rnd(0, 6));
+      if(Math.random() < 0.2) poner('pedrusco', lado * rnd(4.5, 10), z + rnd(0, 6));
     }
   }
+}
+function generarDecor(hasta){ while(decorZ > hasta){ decorZ -= 6; rodaja(decorZ); } }
 
-  function spawnBrick(){
-    // spawns a single guaranteed brick pickup, in a lane not blocked by an obstacle right at the spawn line
-    const candidates = [0,1,2].filter(l=>!obstacles.some(o=>o.y===-60 && o.lane===l));
-    const lane = candidates.length ? candidates[Math.floor(Math.random()*candidates.length)] : Math.floor(Math.random()*LANE_COUNT);
-    pickups.push({lane, y:-120, type:'brick', taken:false});
+/* ---------- Obstáculos y monedas ---------- */
+function ponerObst(tipo, carril, z){
+  const m = sacar(pick(GEO[tipo]));
+  const x = tipo === 'troncoLargo' ? 0 : carril * CARRIL;
+  m.position.set(x, 0, z);
+  if(tipo === 'roca') m.rotation.y = rnd(-0.4, 0.4);
+  const datos = {
+    roca:        { alto:1.8,  prof:0.75, ancho:0.95 },
+    tronco:      { alto:0.76, prof:0.38, ancho:0.88 },
+    troncoLargo: { alto:0.84, prof:0.42, ancho:3.2 },
+  }[tipo];
+  obst.push({ m, tipo, x, z, ...datos });
+}
+function ponerMoneda(carril, z, y){
+  const m = reservaMonedas.pop() || new THREE.Mesh(geoMoneda, matMoneda);
+  m.position.set(carril * CARRIL, y, z); scene.add(m);
+  monedas.push(m);
+}
+function huecoFilas(){ return THREE.MathUtils.clamp(vel * 1.3, 15, 36); }
+function elegirPatron(){
+  const r = Math.random();
+  if(tJuego < 20) return r < 0.5 ? 'roca1' : 'tronco1';
+  if(tJuego < 60) return r < 0.3 ? 'roca1' : r < 0.55 ? 'tronco1' : r < 0.8 ? 'roca2' : 'troncoLargo';
+  return r < 0.15 ? 'roca1' : r < 0.3 ? 'tronco1' : r < 0.6 ? 'roca2' : r < 0.75 ? 'troncoLargo' : 'mixto';
+}
+function generarFila(z, hueco){
+  const carriles = [-1, 0, 1].sort(() => Math.random() - 0.5);
+  const ocupado = {};
+  switch(elegirPatron()){
+    case 'roca1': ocupado[carriles[0]] = 'roca'; break;
+    case 'tronco1': ocupado[carriles[0]] = 'tronco'; break;
+    case 'roca2': ocupado[carriles[0]] = 'roca'; ocupado[carriles[1]] = 'roca'; break;
+    case 'troncoLargo': ponerObst('troncoLargo', 0, z); for(const c of carriles) ocupado[c] = 'largo'; break;
+    case 'mixto':
+      ocupado[carriles[0]] = 'roca'; ocupado[carriles[1]] = 'tronco';
+      if(Math.random() < 0.4) ocupado[carriles[2]] = 'tronco';
+      break;
   }
+  for(const c of carriles) if(ocupado[c] === 'roca' || ocupado[c] === 'tronco') ponerObst(ocupado[c], c, z);
 
-  // ---------- Input ----------
-  function doJump(){
-    if(state!=='playing' || player.ducking) return;
-    player.jumping = true; player.jumpT = 0;
+  // Monedas: en un carril que no tenga roca; arco si hay que saltar
+  if(Math.random() < 0.8){
+    const libres = carriles.filter(c => ocupado[c] !== 'roca');
+    const c = pick(libres);
+    if(ocupado[c]) for(let k = -3; k <= 3; k += 1.5) ponerMoneda(c, z + k, 0.9 + 1.0 * (1 - (k / 3) ** 2));
+    const n = THREE.MathUtils.clamp(Math.floor((hueco - 10) / 2.4), 3, 8);
+    for(let i = 0; i < n; i++) ponerMoneda(c, z - 5 - i * 2.4, 0.9);
   }
-  function doDuck(){
-    if(state!=='playing' || player.jumping) return;
-    player.ducking = true; player.duckT = 0;
+}
+
+function limpiarDetras(limite){
+  for(let i = decor.length - 1; i >= 0; i--) if(decor[i].position.z > limite){ devolver(decor[i]); decor[i] = decor[decor.length - 1]; decor.pop(); }
+  for(let i = obst.length - 1; i >= 0; i--) if(obst[i].z > limite){ devolver(obst[i].m); obst[i] = obst[obst.length - 1]; obst.pop(); }
+  for(let i = monedas.length - 1; i >= 0; i--) if(monedas[i].position.z > limite){ quitarMoneda(i); }
+}
+function quitarMoneda(i){
+  const m = monedas[i]; scene.remove(m); reservaMonedas.push(m);
+  monedas[i] = monedas[monedas.length - 1]; monedas.pop();
+}
+
+function reiniciarMundo(){
+  limpiarDetras(-Infinity);
+  Object.assign(P, { carril:0, x:0, y:0, vy:0, z:0, enSuelo:true });
+  vel = V0; tJuego = 0; distancia = 0; monedasRun = 0;
+  decorZ = 14; filaZ = -50;
+  generarDecor(-HORIZONTE);
+  zorro.raiz.rotation.set(0, 0, 0);
+  zorro.cuerpo.rotation.set(0, 0, 0);
+  zorro.cuerpo.position.set(0, 0, 0);
+  actualizarZorro(0);
+}
+
+/* =========================================================
+   Sonido y vibración
+   ========================================================= */
+let actx = null;
+function pitido(f1, f2, dur, tipo = 'sine', vol = 0.12){
+  if(!save.ajustes.sonido) return;
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if(actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = tipo; o.frequency.setValueAtTime(f1, t);
+    if(f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+  }catch(e){}
+}
+const sfx = {
+  moneda: () => { pitido(988, 0, 0.07, 'square', 0.05); setTimeout(() => pitido(1319, 0, 0.1, 'square', 0.05), 60); },
+  salto:  () => pitido(320, 640, 0.16, 'triangle', 0.12),
+  carril: () => pitido(520, 380, 0.06, 'sine', 0.06),
+  choque: () => { pitido(220, 50, 0.45, 'sawtooth', 0.16); pitido(120, 40, 0.5, 'square', 0.08); },
+  boton:  () => pitido(660, 880, 0.06, 'triangle', 0.07),
+};
+function vibrar(ms){ if(save.ajustes.vibracion && navigator.vibrate) try{ navigator.vibrate(ms); }catch(e){} }
+
+/* =========================================================
+   Controles
+   ========================================================= */
+function izquierda(){ if(estado === 'jugando' && P.carril > -1){ P.carril--; sfx.carril(); } }
+function derecha(){ if(estado === 'jugando' && P.carril < 1){ P.carril++; sfx.carril(); } }
+function saltar(){ if(estado === 'jugando' && P.enSuelo){ P.vy = SALTO; P.enSuelo = false; sfx.salto(); } }
+function bajar(){ if(estado === 'jugando' && !P.enSuelo) P.vy = Math.min(P.vy, -20); }
+
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if(k === 'arrowleft' || k === 'a') izquierda();
+  else if(k === 'arrowright' || k === 'd') derecha();
+  else if(k === 'arrowup' || k === 'w' || k === ' ') { saltar(); e.preventDefault(); }
+  else if(k === 'arrowdown' || k === 's') bajar();
+  else if(k === 'escape' || k === 'p') { if(estado === 'jugando') pausar(); else if(estado === 'pausa') reanudar(); }
+  else if(k === 'enter' && estado === 'menu' && document.getElementById('velo').classList.contains('oculto')) empezar();
+});
+let toque = null;
+addEventListener('touchstart', e => {
+  if(e.target.closest('button,.panel,input')) return;
+  const t = e.changedTouches[0]; toque = { x:t.clientX, y:t.clientY, usado:false };
+}, { passive:true });
+addEventListener('touchmove', e => {
+  if(!e.target.closest('.panel')) e.preventDefault();
+  if(!toque || toque.usado) return;
+  const t = e.changedTouches[0], dx = t.clientX - toque.x, dy = t.clientY - toque.y;
+  if(Math.max(Math.abs(dx), Math.abs(dy)) < 26) return;
+  toque.usado = true;
+  if(Math.abs(dx) > Math.abs(dy)) (dx < 0 ? izquierda : derecha)();
+  else (dy < 0 ? saltar : bajar)();
+}, { passive:false });
+addEventListener('touchend', () => { toque = null; });
+document.addEventListener('visibilitychange', () => { if(document.hidden && estado === 'jugando') pausar(); });
+
+/* =========================================================
+   Bucle de juego
+   ========================================================= */
+function actualizarJuego(dt){
+  tJuego += dt;
+  vel = tJuego < T_RAMPA ? V0 + (VMAX - V0) * (tJuego / T_RAMPA) : VMAX;
+  const avance = vel * dt;
+  P.z -= avance; distancia += avance;
+
+  P.x += (P.carril * CARRIL - P.x) * Math.min(1, dt * 15);
+  P.vy -= GRAV * dt; P.y += P.vy * dt;
+  if(P.y <= 0){ P.y = 0; P.vy = 0; P.enSuelo = true; }
+
+  while(filaZ > P.z - HORIZONTE){ const h = huecoFilas(); generarFila(filaZ, h); filaZ -= h; }
+  generarDecor(P.z - HORIZONTE);
+
+  // choques
+  for(const o of obst){
+    if(Math.abs(P.z - o.z) < o.prof + 0.35 && Math.abs(P.x - o.x) < o.ancho + 0.26 && P.y < o.alto - 0.08){ chocar(); return; }
   }
-  function doLane(dir){
-    if(state!=='playing') return;
-    player.lane = Math.max(0, Math.min(LANE_COUNT-1, player.lane+dir));
-  }
-
-  window.addEventListener('keydown', (e)=>{
-    if(state!=='playing') return;
-    if(e.key==='ArrowLeft'||e.key==='a') doLane(-1);
-    else if(e.key==='ArrowRight'||e.key==='d') doLane(1);
-    else if(e.key==='ArrowUp'||e.key===' '||e.key==='w'){ e.preventDefault(); doJump(); }
-    else if(e.key==='ArrowDown'||e.key==='s') doDuck();
-  });
-
-  let touchStart = null;
-  canvas.addEventListener('touchstart', (e)=>{
-    const t = e.changedTouches[0];
-    touchStart = {x:t.clientX, y:t.clientY, time:Date.now()};
-  }, {passive:true});
-  canvas.addEventListener('touchend', (e)=>{
-    if(!touchStart) return;
-    const t = e.changedTouches[0];
-    const dx = t.clientX - touchStart.x;
-    const dy = t.clientY - touchStart.y;
-    if(Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 30){
-      doLane(dx > 0 ? 1 : -1);
-    } else if(Math.abs(dy) > 30){
-      if(dy < 0) doJump(); else doDuck();
-    }
-    touchStart = null;
-  }, {passive:true});
-
-  // ---------- Collision ----------
-  function checkCollisions(){
-    const py = H*PLAYER_Y_RATIO;
-    const hitWindow = 34;
-    for(const o of obstacles){
-      if(o.lane !== player.lane) continue;
-      if(Math.abs(o.y - py) > hitWindow) continue;
-      let dodged = false;
-      if(o.type==='rock' && player.jumping) dodged = true;
-      if(o.type==='branch' && player.ducking) dodged = true;
-      if(!dodged){
-        registerHit();
-        o.y = -9999; // remove
-      }
-    }
-  }
-
-  function registerHit(){
-    if(activePowers.shield > 0){
-      activePowers.shield = 0;
-      player.hitFlash = 20;
-      renderPowerHud();
-      return;
-    }
-    endRun();
-  }
-
-  function checkPickups(){
-    const py = H*PLAYER_Y_RATIO;
-    const magnetOn = activePowers.magnet > 0;
-    const magnetRange = magnetOn ? 70 : 22;
-    for(const p of pickups){
-      if(p.taken) continue;
-      const sameLaneish = Math.abs(laneX(p.lane) - laneX(player.lane)) < (magnetOn ? W : 1);
-      if(!sameLaneish) continue;
-      if(Math.abs(p.y - py) > magnetRange) continue;
-      p.taken = true;
-      if(p.type==='brick'){
-        bricksThisRun += 1;
-        spawnParticle(laneX(p.lane), p.y, '#B5432B');
-        playBrickSound();
-        continue;
-      }
-      const base = p.type==='gem' ? 5 : 1;
-      const gained = activePowers.multiplier > 0 ? base*2 : base;
-      coinsThisRun += gained;
-      spawnParticle(laneX(p.lane), p.y, p.type==='gem' ? '#6B5B95' : '#E08A3E');
-      if(p.type==='gem') playGemSound(); else playCoinSound();
-    }
-  }
-
-  function spawnParticle(x,y,color){
-    particles.push({x,y,color,life:26, vy:-1.4});
-  }
-
-  // ---------- Update ----------
-  function update(dt){
-    elapsed += dt;
-    speed = BASE_SPEED + elapsed*SPEED_GROWTH;
-    distance += (speed*dt)/50;
-    bgOffset = (bgOffset + speed*dt) % 80;
-
-    // brick milestone every 50 meters
-    while(distance >= nextBrickAt){
-      spawnBrick();
-      nextBrickAt += 50;
-    }
-
-    // player animation timers
-    if(player.jumping){ player.jumpT += dt*1000; if(player.jumpT > JUMP_MS){ player.jumping=false; player.jumpT=0; } }
-    if(player.ducking){ player.duckT += dt*1000; if(player.duckT > DUCK_MS){ player.ducking=false; player.duckT=0; } }
-    if(player.hitFlash>0) player.hitFlash--;
-    player.x += (laneX(player.lane) - player.x) * Math.min(1, dt*12);
-
-    // active power-up timers
-    let powerHudDirty = false;
-    for(const id in activePowers){
-      if(activePowers[id] > 0){
-        activePowers[id] = Math.max(0, activePowers[id] - dt*1000);
-        powerHudDirty = true;
-      }
-    }
-    powerHudTimer -= dt;
-    if(powerHudDirty && powerHudTimer <= 0){
-      renderPowerHud();
-      powerHudTimer = 0.2;
-    }
-
-    // spawn
-    spawnTimer -= dt;
-    if(spawnTimer <= 0){
-      spawnRow();
-      const gap = Math.max(0.55, 1.25 - elapsed*0.01);
-      spawnTimer = gap;
-    }
-
-    for(const o of obstacles) o.y += speed*dt;
-    for(const p of pickups) p.y += speed*dt;
-    obstacles = obstacles.filter(o=>o.y < H+80);
-    pickups = pickups.filter(p=>p.y < H+80 && !p.taken);
-
-    checkCollisions();
-    checkPickups();
-
-    for(const pt of particles){ pt.y += pt.vy; pt.life--; }
-    particles = particles.filter(pt=>pt.life>0);
-
-    document.getElementById('hudCoins').textContent = coinsThisRun;
-    document.getElementById('hudBricks').textContent = bricksThisRun;
-    document.getElementById('hudDist').textContent = Math.floor(distance);
-  }
-
-  // ---------- Draw ----------
-  function drawBackground(){
-    ctx.fillStyle = '#1B3B2F';
-    ctx.fillRect(0,0,W,H);
-    // lane path
-    const pathLeft = laneX(0) - 46;
-    const pathRight = laneX(LANE_COUNT-1) + 46;
-    ctx.fillStyle = '#3E6B4C';
-    ctx.fillRect(pathLeft,0,pathRight-pathLeft,H);
-    // lane dashes
-    ctx.strokeStyle = 'rgba(243,233,210,0.25)';
-    ctx.lineWidth = 3;
-    ctx.setLineDash([22,18]);
-    ctx.lineDashOffset = -bgOffset;
-    for(let l=1;l<LANE_COUNT;l++){
-      const x = (laneX(l-1)+laneX(l))/2;
-      ctx.beginPath();
-      ctx.moveTo(x,0); ctx.lineTo(x,H);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-    // side trees (simple triangles), parallax via bgOffset
-    ctx.fillStyle = '#123027';
-    for(let i=-1;i<Math.ceil(H/100)+1;i++){
-      const y = i*100 + (bgOffset%100);
-      drawTree(pathLeft-30, y);
-      drawTree(pathRight+30, y+40);
+  // monedas
+  const cy = P.y + 0.7;
+  for(let i = monedas.length - 1; i >= 0; i--){
+    const m = monedas[i];
+    if(Math.abs(m.position.z - P.z) < 0.9 && Math.abs(m.position.x - P.x) < 0.85 && Math.abs(m.position.y - cy) < 1.05){
+      quitarMoneda(i); monedasRun++; sfx.moneda();
+      hMon.textContent = monedasRun;
+      hMonPill.classList.remove('salta'); void hMonPill.offsetWidth; hMonPill.classList.add('salta');
     }
   }
-  function drawTree(x,y){
-    ctx.beginPath();
-    ctx.moveTo(x, y-24); ctx.lineTo(x-16,y+10); ctx.lineTo(x+16,y+10);
-    ctx.closePath(); ctx.fill();
-    ctx.fillRect(x-3,y+10,6,10);
-  }
+  limpiarDetras(P.z + 14);
+  hDist.textContent = Math.floor(distancia);
+}
 
-  function drawObstacle(o){
-    const x = laneX(o.lane);
-    const y = o.y;
-    if(o.type==='rock'){
-      ctx.fillStyle = '#7A6656';
-      ctx.strokeStyle = '#0E2019'; ctx.lineWidth=3;
-      ctx.beginPath();
-      ctx.ellipse(x,y,26,20,0,0,Math.PI*2);
-      ctx.fill(); ctx.stroke();
-    } else if(o.type==='branch'){
-      ctx.strokeStyle = '#6B4A2E'; ctx.lineWidth=10; ctx.lineCap='round';
-      ctx.beginPath();
-      ctx.moveTo(x-34,y); ctx.lineTo(x+34,y);
-      ctx.stroke();
-      ctx.strokeStyle = '#0E2019'; ctx.lineWidth=13;
-      ctx.beginPath(); ctx.moveTo(x-34,y-16); ctx.lineTo(x-34,y+16); ctx.stroke();
-      ctx.strokeStyle = '#6B4A2E'; ctx.lineWidth=10;
-      ctx.beginPath();ctx.moveTo(x-34,y); ctx.lineTo(x+34,y); ctx.stroke();
-    } else if(o.type==='thorn'){
-      ctx.fillStyle = '#B5432B';
-      ctx.strokeStyle = '#0E2019'; ctx.lineWidth=3;
-      ctx.beginPath();
-      for(let i=-1;i<=1;i++){
-        ctx.moveTo(x+i*20-10, y+16);
-        ctx.lineTo(x+i*20, y-18);
-        ctx.lineTo(x+i*20+10, y+16);
-      }
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-    }
-  }
-
-  function drawPickup(p){
-    const x = laneX(p.lane), y = p.y;
-    if(p.type==='coin'){
-      ctx.fillStyle = '#E08A3E';
-      ctx.strokeStyle = '#0E2019'; ctx.lineWidth=2.5;
-      ctx.beginPath(); ctx.arc(x,y,10,0,Math.PI*2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#0E2019';
-      ctx.beginPath(); ctx.ellipse(x,y-3,3,5,0,0,Math.PI*2); ctx.fill();
-    } else if(p.type==='brick'){
-      ctx.save();
-      ctx.translate(x,y);
-      ctx.rotate(-0.08);
-      ctx.fillStyle = '#B5432B';
-      ctx.strokeStyle = '#0E2019'; ctx.lineWidth=2.5;
-      ctx.beginPath();
-      ctx.rect(-16,-10,32,20);
-      ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = 'rgba(14,32,25,0.6)'; ctx.lineWidth=1.5;
-      ctx.beginPath();
-      ctx.moveTo(-16,0); ctx.lineTo(16,0);
-      ctx.moveTo(-6,-10); ctx.lineTo(-6,0);
-      ctx.moveTo(6,0); ctx.lineTo(6,10);
-      ctx.stroke();
-      ctx.restore();
+function actualizarZorro(dt){
+  const z = zorro;
+  z.raiz.position.set(P.x, P.y, P.z);
+  sombra.position.set(P.x, 0.03, P.z);
+  const s = 1 - Math.min(P.y, 2) * 0.25; sombra.scale.setScalar(s);
+  if(estado === 'jugando'){
+    fase += dt * vel * 0.72;
+    if(P.enSuelo){
+      const a = Math.sin(fase), b = Math.sin(fase + 0.7);
+      z.patas[0].rotation.x = a * 0.95; z.patas[1].rotation.x = b * 0.95;
+      z.patas[2].rotation.x = -a * 0.95; z.patas[3].rotation.x = -b * 0.95;
+      z.cuerpo.position.y = Math.abs(Math.sin(fase)) * 0.09;
+      z.cuerpo.rotation.x = Math.sin(fase) * 0.06;
     } else {
-      ctx.fillStyle = '#8B7BC0';
-      ctx.strokeStyle = '#0E2019'; ctx.lineWidth=2.5;
-      ctx.beginPath();
-      ctx.moveTo(x,y-13); ctx.lineTo(x+11,y); ctx.lineTo(x,y+13); ctx.lineTo(x-11,y);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
+      z.patas[0].rotation.x = z.patas[1].rotation.x = 0.9;
+      z.patas[2].rotation.x = z.patas[3].rotation.x = -0.9;
+      z.cuerpo.position.y = 0; z.cuerpo.rotation.x = THREE.MathUtils.clamp(-P.vy * 0.03, -0.3, 0.3);
+    }
+    z.cola.rotation.y = Math.sin(fase * 0.5) * 0.3;
+    z.cabeza.rotation.y = 0;
+    const giro = (P.carril * CARRIL - P.x);
+    z.raiz.rotation.z = giro * 0.1; z.raiz.rotation.y = -giro * 0.12;
+  } else if(estado === 'menu'){
+    for(const p of z.patas) p.rotation.x = 0;
+    z.cuerpo.position.y = Math.sin(tiempo * 2) * 0.015;
+    z.cuerpo.rotation.x = 0;
+    z.cola.rotation.y = Math.sin(tiempo * 1.6) * 0.45;
+    z.cabeza.rotation.y = Math.sin(tiempo * 0.6) * 0.35;
+    z.cabeza.rotation.x = Math.sin(tiempo * 0.9) * 0.06;
+    z.raiz.rotation.set(0, 0, 0);
+  }
+}
+
+const camPos = new THREE.Vector3(), camMira = new THREE.Vector3();
+const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3(), vD = new THREE.Vector3();
+function actualizarCamara(dt){
+  // cámara del menú: delante del zorro, de lado
+  vA.set(2.3 + Math.sin(tiempo * 0.3) * 0.25, 2.0, P.z - 5.6);
+  vB.set(0, 0.55, P.z - 0.2);
+  // cámara de carrera: detrás y arriba
+  vC.set(P.x * 0.55, 4.0 + P.y * 0.35, P.z + 7.2);
+  vD.set(P.x * 0.35, 1.3 + P.y * 0.3, P.z - 8);
+  const objetivo = estado === 'menu' ? 0 : 1;
+  mezclaCam += (objetivo - mezclaCam) * Math.min(1, dt * 3.2);
+  if(Math.abs(objetivo - mezclaCam) < 0.001) mezclaCam = objetivo;
+  const e = mezclaCam * mezclaCam * (3 - 2 * mezclaCam);
+  camPos.lerpVectors(vA, vC, e); camMira.lerpVectors(vB, vD, e);
+  if(estado === 'choque' || (estado === 'fin' && tChoque < 1)){
+    const k = Math.max(0, 0.5 - tChoque) * 0.6;
+    camPos.x += (Math.random() - 0.5) * k; camPos.y += (Math.random() - 0.5) * k;
+  }
+  camera.position.copy(camPos); camera.lookAt(camMira);
+  const fov = 62 + ((vel - V0) / (VMAX - V0)) * 8 * e;
+  if(Math.abs(camera.fov - fov) > 0.05){ camera.fov = fov; camera.updateProjectionMatrix(); }
+}
+
+let bioActual = 0;
+function actualizarAmbiente(dt){
+  const objetivo = biomaEn(P.z - 40) === 'bosque' ? 1 : 0;
+  bioActual += (objetivo - bioActual) * Math.min(1, dt * 0.8);
+  scene.background.lerpColors(CIELO_CAMPO, CIELO_BOSQUE, bioActual);
+  scene.fog.color.copy(scene.background);
+  scene.fog.far = 125 - bioActual * 25;
+  matHierba.color.lerpColors(HIERBA_CAMPO, HIERBA_BOSQUE, bioActual);
+}
+
+let ultimo = performance.now();
+function bucle(ahora){
+  const dt = Math.min(0.05, (ahora - ultimo) / 1000); ultimo = ahora; tiempo += dt;
+  if(estado === 'jugando') actualizarJuego(dt);
+  if(estado === 'choque' || estado === 'fin'){
+    tChoque += dt;
+    const k = Math.min(1, tChoque * 4);
+    zorro.cuerpo.rotation.z = k * 1.45;
+    zorro.cuerpo.position.y = Math.max(-0.2, 0.25 - tChoque * 0.9) * k;
+    if(P.y > 0){ P.vy -= GRAV * dt; P.y = Math.max(0, P.y + P.vy * dt); }
+    if(estado === 'choque' && tChoque > 0.9) finPartida();
+  }
+  for(const m of monedas) m.rotation.y = tiempo * 3.5;
+  actualizarZorro(dt);
+  actualizarSuelo(P.z);
+  actualizarAmbiente(dt);
+  actualizarCamara(dt);
+  renderer.render(scene, camera);
+  requestAnimationFrame(bucle);
+}
+
+/* =========================================================
+   Flujo: empezar, pausa, choque, fin
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const menuEl = $('menu'), hudEl = $('hud'), velo = $('velo'), panel = $('panel');
+const hDist = $('hDist'), hMon = $('hMon'), hMonPill = $('hMonPill');
+
+function refrescarMenu(){
+  $('mNombre').textContent = save.nombre;
+  $('mRecord').textContent = save.record;
+  $('mMonedas').textContent = save.monedas;
+}
+function empezar(){
+  sfx.boton();
+  cerrarPanel();
+  reiniciarMundo();
+  estado = 'jugando';
+  hDist.textContent = '0'; hMon.textContent = '0';
+  menuEl.classList.add('oculto'); hudEl.classList.remove('oculto');
+}
+function pausar(){ estado = 'pausa'; abrirPanel('pausa'); }
+function reanudar(){ cerrarPanel(); estado = 'jugando'; ultimo = performance.now(); }
+function chocar(){
+  estado = 'choque'; tChoque = 0;
+  sfx.choque(); vibrar([60, 40, 140]);
+}
+function finPartida(){
+  estado = 'fin';
+  const metros = Math.floor(distancia);
+  const nuevoRecord = metros > save.record;
+  save.monedas += monedasRun; save.partidas++; save.metros += metros;
+  if(nuevoRecord) save.record = metros;
+  guardar();
+  abrirPanel('fin', { metros, nuevoRecord });
+}
+function alMenu(){
+  cerrarPanel();
+  reiniciarMundo();
+  estado = 'menu';
+  hudEl.classList.add('oculto'); menuEl.classList.remove('oculto');
+  refrescarMenu();
+}
+
+/* =========================================================
+   Paneles
+   ========================================================= */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const hex = n => '#' + n.toString(16).padStart(6, '0');
+const titulo = (t, cerrable = true) => `<h2>${t}${cerrable ? '<button class="cerrar" data-accion="cerrar" aria-label="Cerrar">×</button>' : ''}</h2>`;
+let panelActual = null, confirmarBorrado = false;
+
+const PANELES = {
+  perfil: () => `${titulo('Perfil')}
+    <label class="campo">Nombre<input id="inNombre" maxlength="14" value="${esc(save.nombre)}" autocomplete="off"></label>
+    <div class="stats">
+      <div class="stat"><b>${save.record} m</b><span>Récord</span></div>
+      <div class="stat"><b>${save.monedas}</b><span>Monedas</span></div>
+      <div class="stat"><b>${save.partidas}</b><span>Partidas</span></div>
+      <div class="stat"><b>${(save.metros / 1000).toFixed(1)} km</b><span>Recorrido</span></div>
+    </div>
+    <button class="btn" data-accion="cerrar">Listo</button>`,
+
+  ajustes: () => `${titulo('Ajustes')}
+    <div class="fila">Sonido<button class="toggle ${save.ajustes.sonido ? 'on' : ''}" data-accion="toggle" data-clave="sonido" aria-label="Sonido"></button></div>
+    <div class="fila">Vibración<button class="toggle ${save.ajustes.vibracion ? 'on' : ''}" data-accion="toggle" data-clave="vibracion" aria-label="Vibración"></button></div>
+    <div class="fila">Gráficos<div class="segmento">
+      <button class="${save.ajustes.calidad === 'alta' ? 'on' : ''}" data-accion="calidad" data-valor="alta">Alta</button>
+      <button class="${save.ajustes.calidad === 'baja' ? 'on' : ''}" data-accion="calidad" data-valor="baja">Baja</button>
+    </div></div>
+    <button class="btn peligro" data-accion="borrar">${confirmarBorrado ? 'Toca otra vez para borrarlo todo' : 'Borrar progreso'}</button>
+    <button class="btn suave" data-accion="cerrar">Volver</button>
+    <div class="version">Sendero v${VERSION}</div>`,
+
+  apariencia: () => `${titulo('Apariencia')}
+    <div class="skins">${SKINS.map(s => {
+      const tiene = save.skins.includes(s.id), equipada = save.skin === s.id;
+      const accion = equipada ? `<button class="accion ya" disabled>Equipado</button>`
+        : tiene ? `<button class="accion equipar" data-accion="equipar" data-id="${s.id}">Equipar</button>`
+        : `<button class="accion" data-accion="comprar" data-id="${s.id}" ${save.monedas < s.precio ? 'disabled' : ''}><i class="moneda"></i>${s.precio}</button>`;
+      return `<div class="skin ${equipada ? 'equipada' : ''}" data-accion="probar" data-id="${s.id}">
+        <div class="muestras"><i style="background:${hex(s.main)}"></i><i style="background:${hex(s.light)}"></i><i style="background:${hex(s.dark)}"></i></div>
+        ${s.nombre}${accion}</div>`;
+    }).join('')}</div>`,
+
+  equipo: () => `${titulo('Equipo <span class="pronto">Próximamente</span>')}
+    <p class="texto">Crea un equipo con tus amigos o únete con un código. Los metros que recorráis se sumarán al marcador del equipo y competiréis en una clasificación semanal.</p>
+    <p class="texto">El modo online necesita un servidor y aún no está conectado.</p>
+    <button class="btn" disabled>Crear equipo</button>
+    <button class="btn suave" disabled>Unirse con código</button>
+    <button class="btn suave" data-accion="cerrar">Volver</button>`,
+
+  pausa: () => `${titulo('Pausa', false)}
+    <div class="resumen"><div class="stat"><b>${Math.floor(distancia)} m</b><span>Distancia</span></div><div class="stat"><b>${monedasRun}</b><span>Monedas</span></div></div>
+    <button class="btn naranja" data-accion="reanudar">Continuar</button>
+    <button class="btn suave" data-accion="menu">Salir al menú</button>`,
+
+  fin: ({ metros, nuevoRecord }) => `${titulo('¡Chocaste!', false)}
+    ${nuevoRecord ? '<div class="record">¡Nuevo récord!</div>' : ''}
+    <div class="resumen"><div class="stat"><b>${metros} m</b><span>Distancia</span></div><div class="stat"><b>+${monedasRun}</b><span>Monedas</span></div></div>
+    <div class="resumen"><div class="stat"><b>${save.record} m</b><span>Récord</span></div><div class="stat"><b>${save.monedas}</b><span>Total monedas</span></div></div>
+    <button class="btn naranja" data-accion="otra">Otra vez</button>
+    <button class="btn suave" data-accion="menu">Menú</button>`,
+};
+
+function abrirPanel(tipo, datos){
+  panelActual = tipo; confirmarBorrado = false;
+  panel.innerHTML = PANELES[tipo](datos);
+  velo.classList.toggle('hoja', tipo === 'apariencia');
+  velo.classList.remove('oculto');
+}
+function repintarPanel(){ panel.innerHTML = PANELES[panelActual](); }
+function cerrarPanel(){
+  if(panelActual === 'perfil'){
+    const v = ($('inNombre')?.value || '').trim();
+    if(v) save.nombre = v.slice(0, 14);
+    guardar();
+  }
+  if(panelActual === 'apariencia') aplicarSkin(save.skin);
+  panelActual = null;
+  velo.classList.add('oculto');
+  refrescarMenu();
+}
+
+panel.addEventListener('click', e => {
+  const b = e.target.closest('[data-accion]'); if(!b) return;
+  const a = b.dataset.accion;
+  if(a !== 'probar') sfx.boton();
+  if(a === 'cerrar') cerrarPanel();
+  else if(a === 'toggle'){ save.ajustes[b.dataset.clave] = !save.ajustes[b.dataset.clave]; guardar(); repintarPanel(); }
+  else if(a === 'calidad'){ save.ajustes.calidad = b.dataset.valor; guardar(); aplicarCalidad(); repintarPanel(); }
+  else if(a === 'borrar'){
+    if(!confirmarBorrado){ confirmarBorrado = true; panel.innerHTML = PANELES.ajustes(); return; }
+    save = structuredClone(POR_DEFECTO); guardar(); aplicarSkin(save.skin); aplicarCalidad(); confirmarBorrado = false; repintarPanel(); refrescarMenu();
+  }
+  else if(a === 'probar') aplicarSkin(b.dataset.id);
+  else if(a === 'equipar'){ e.stopPropagation(); save.skin = b.dataset.id; guardar(); aplicarSkin(save.skin); repintarPanel(); refrescarMenu(); }
+  else if(a === 'comprar'){
+    e.stopPropagation();
+    const s = SKINS.find(k => k.id === b.dataset.id);
+    if(s && save.monedas >= s.precio && !save.skins.includes(s.id)){
+      save.monedas -= s.precio; save.skins.push(s.id); save.skin = s.id; guardar();
+      aplicarSkin(s.id); repintarPanel(); refrescarMenu();
     }
   }
+  else if(a === 'reanudar') reanudar();
+  else if(a === 'menu') alMenu();
+  else if(a === 'otra') empezar();
+});
+velo.addEventListener('click', e => {
+  if(e.target === velo && !['pausa', 'fin'].includes(panelActual)) cerrarPanel();
+});
 
-  function drawPlayer(){
-    const skin = SKINS.find(s=>s.id===session.selectedSkin) || SKINS[0];
-    let y = H*PLAYER_Y_RATIO;
-    let squashY = 1, offY = 0;
-    if(player.jumping){
-      const t = player.jumpT/JUMP_MS;
-      offY = -Math.sin(t*Math.PI) * 60;
-      squashY = 0.92;
-    }
-    if(player.ducking){
-      squashY = 0.55;
-    }
-    ctx.save();
-    ctx.translate(player.x, y+offY);
-    if(player.hitFlash>0 && Math.floor(player.hitFlash/4)%2===0) ctx.globalAlpha = 0.35;
-    ctx.scale(1, squashY);
-    // body
-    ctx.fillStyle = skin.color;
-    ctx.strokeStyle = '#0E2019'; ctx.lineWidth=3;
-    ctx.beginPath();
-    ctx.ellipse(0,0,20,24,0,0,Math.PI*2);
-    ctx.fill(); ctx.stroke();
-    // head
-    ctx.beginPath();
-    ctx.ellipse(0,-28,15,14,0,0,Math.PI*2);
-    ctx.fill(); ctx.stroke();
-    // ears
-    ctx.fillStyle = skin.accent;
-    ctx.beginPath(); ctx.moveTo(-12,-38); ctx.lineTo(-4,-52); ctx.lineTo(2,-36); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(12,-38); ctx.lineTo(4,-52); ctx.lineTo(-2,-36); ctx.closePath(); ctx.fill(); ctx.stroke();
-    // tail
-    ctx.fillStyle = skin.accent;
-    ctx.beginPath();
-    ctx.ellipse(20,10,10,16,0.6,0,Math.PI*2);
-    ctx.fill(); ctx.stroke();
-    ctx.restore();
-    ctx.globalAlpha = 1;
-  }
+$('btnJugar').onclick = empezar;
+$('btnPerfil').onclick = () => { sfx.boton(); abrirPanel('perfil'); };
+$('btnAjustes').onclick = () => { sfx.boton(); abrirPanel('ajustes'); };
+$('btnApariencia').onclick = () => { sfx.boton(); abrirPanel('apariencia'); };
+$('btnEquipo').onclick = () => { sfx.boton(); abrirPanel('equipo'); };
+$('btnPausa').onclick = () => { if(estado === 'jugando'){ sfx.boton(); pausar(); } };
 
-  function drawParticles(){
-    for(const pt of particles){
-      ctx.globalAlpha = Math.max(0, pt.life/26);
-      ctx.fillStyle = pt.color;
-      ctx.beginPath(); ctx.arc(pt.x, pt.y, 4, 0, Math.PI*2); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }
+/* =========================================================
+   Arranque
+   ========================================================= */
+reiniciarMundo();
+refrescarMenu();
+$('cargando').remove();
+requestAnimationFrame(t => { ultimo = t; bucle(t); });
 
-  function draw(){
-    drawBackground();
-    for(const p of pickups) drawPickup(p);
-    for(const o of obstacles) drawObstacle(o);
-    drawPlayer();
-    drawParticles();
-  }
-
-  // ---------- Loop ----------
-  let lastTime = null;
-  function loop(ts){
-    if(state==='playing'){
-      if(lastTime===null) lastTime = ts;
-      let dt = (ts - lastTime)/1000;
-      dt = Math.min(dt, 0.05);
-      lastTime = ts;
-      update(dt);
-      draw();
-    } else {
-      lastTime = null;
-    }
-    requestAnimationFrame(loop);
-  }
-  requestAnimationFrame(loop);
-
-  // ---------- Screens ----------
-  const screens = {
-    menu: document.getElementById('menuScreen'),
-    shop: document.getElementById('shopScreen'),
-    over: document.getElementById('overScreen'),
-    garden: document.getElementById('gardenScreen'),
-    inventory: document.getElementById('inventoryScreen'),
-  };
-  function showScreen(name){
-    for(const k in screens) screens[k].classList.add('hidden');
-    document.getElementById('hud').classList.add('hidden');
-    document.getElementById('touchHint').classList.add('hidden');
-    if(name!=='playing') document.getElementById('powerHud').innerHTML='';
-    if(name==='menu') screens.menu.classList.remove('hidden');
-    if(name==='shop') screens.shop.classList.remove('hidden');
-    if(name==='over') screens.over.classList.remove('hidden');
-    if(name==='garden') screens.garden.classList.remove('hidden');
-    if(name==='inventory') screens.inventory.classList.remove('hidden');
-    if(name==='playing'){
-      document.getElementById('hud').classList.remove('hidden');
-      document.getElementById('touchHint').classList.remove('hidden');
-      renderPowerHud();
-    }
-  }
-
-  function refreshInventory(){
-    document.getElementById('invCoins').textContent = session.totalCoins;
-    document.getElementById('invBricks').textContent = session.totalBricks;
-
-    const seedGrid = document.getElementById('invSeedGrid');
-    seedGrid.innerHTML = '';
-    SEEDS.forEach(s=>{
-      const count = session.seedsInventory[s.id];
-      const div = document.createElement('div');
-      div.className = 'shop-item';
-      div.innerHTML = `
-        <div class="icon">${s.icon}</div>
-        <div class="name">${s.name}</div>
-        <div style="font-size:1.1rem; font-weight:800;">x${count}</div>
-      `;
-      seedGrid.appendChild(div);
-    });
-
-    const powerGrid = document.getElementById('invPowerGrid');
-    powerGrid.innerHTML = '';
-    POWERUPS.forEach(p=>{
-      const count = session.powerupsInventory[p.id];
-      const div = document.createElement('div');
-      div.className = 'shop-item';
-      div.innerHTML = `
-        <div class="icon">${p.icon}</div>
-        <div class="name">${p.name}</div>
-        <div style="font-size:1.1rem; font-weight:800;">x${count}</div>
-      `;
-      powerGrid.appendChild(div);
-    });
-  }
-
-  function refreshMenu(){
-    document.getElementById('menuCoins').textContent = session.totalCoins;
-    document.getElementById('menuBricks').textContent = session.totalBricks;
-    document.getElementById('menuBest').textContent = Math.floor(session.bestDistance);
-  }
-
-  function refreshShop(){
-    document.getElementById('shopCoins').textContent = session.totalCoins;
-    const skinRow = document.getElementById('skinRow');
-    skinRow.innerHTML = '';
-    SKINS.forEach(s=>{
-      const unlocked = session.unlockedSkins.includes(s.id);
-      const dot = document.createElement('div');
-      dot.className = 'skin-dot' + (session.selectedSkin===s.id ? ' selected':'');
-      dot.style.background = s.color;
-      dot.title = s.name + (unlocked ? '' : ` (${s.cost} 🌰)`);
-      dot.textContent = unlocked ? '' : '🔒';
-      dot.addEventListener('click', ()=>{
-        if(unlocked){
-          session.selectedSkin = s.id;
-          refreshShop();
-          saveGame();
-        } else if(session.totalCoins >= s.cost){
-          session.totalCoins -= s.cost;
-          session.unlockedSkins.push(s.id);
-          session.selectedSkin = s.id;
-          refreshShop(); refreshMenu();
-          saveGame();
-        }
-      });
-      skinRow.appendChild(dot);
-    });
-
-    const grid = document.getElementById('shopGrid');
-    grid.innerHTML = '';
-    POWERUPS.forEach(p=>{
-      const count = session.powerupsInventory[p.id];
-      const div = document.createElement('div');
-      div.className = 'shop-item';
-      div.innerHTML = `
-        <div class="icon">${p.icon}</div>
-        <div class="name">${p.name}</div>
-        <div class="desc">${p.desc}</div>
-        <div style="font-size:0.72rem; font-weight:800;">Tienes: ${count}</div>
-        <button>${p.cost} 🌰</button>
-      `;
-      const btn = div.querySelector('button');
-      if(session.totalCoins < p.cost) btn.disabled = true;
-      btn.addEventListener('click', ()=>{
-        if(session.totalCoins >= p.cost){
-          session.totalCoins -= p.cost;
-          session.powerupsInventory[p.id]++;
-          refreshShop(); refreshMenu();
-          saveGame();
-        }
-      });
-      grid.appendChild(div);
-    });
-
-    const seedGrid = document.getElementById('seedShopGrid');
-    seedGrid.innerHTML = '';
-    SEEDS.forEach(s=>{
-      const owned = session.seedsInventory[s.id];
-      const div = document.createElement('div');
-      div.className = 'shop-item';
-      div.innerHTML = `
-        <div class="icon">${s.icon}</div>
-        <div class="name">${s.name}</div>
-        <div class="desc">Tarda ${formatGrowTime(s.growMs)} en crecer · da ${s.yield} 🌰</div>
-        <div style="font-size:0.72rem; font-weight:800;">Tienes: ${owned}</div>
-        <button>${s.cost} 🌰</button>
-      `;
-      const btn = div.querySelector('button');
-      if(session.totalCoins < s.cost) btn.disabled = true;
-      btn.addEventListener('click', ()=>{
-        if(session.totalCoins >= s.cost){
-          session.totalCoins -= s.cost;
-          session.seedsInventory[s.id]++;
-          refreshShop(); refreshMenu();
-          saveGame();
-        }
-      });
-      seedGrid.appendChild(div);
-    });
-  }
-
-  // ---------- Garden ----------
-  let selectedSeed = null;
-
-  function plantSeed(idx){
-    const plot = session.plots[idx];
-    if(plot.seed) return; // occupied
-    if(!selectedSeed || session.seedsInventory[selectedSeed] <= 0) return;
-    session.seedsInventory[selectedSeed]--;
-    plot.seed = selectedSeed;
-    plot.plantedAt = Date.now();
-    plot.ready = false;
-    refreshGarden();
-    saveGame();
-  }
-
-  function harvestPlot(idx){
-    const plot = session.plots[idx];
-    if(!plot.seed || !plot.ready) return;
-    const info = seedInfo(plot.seed);
-    session.totalCoins += info.yield;
-    plot.seed = null; plot.plantedAt = 0; plot.ready = false;
-    refreshGarden(); refreshMenu();
-    saveGame();
-  }
-
-  function updateGardenGrowth(){
-    const now = Date.now();
-    let anyReady = false;
-    session.plots.forEach(plot=>{
-      if(plot.seed && !plot.ready){
-        const info = seedInfo(plot.seed);
-        if(now - plot.plantedAt >= info.growMs){ plot.ready = true; anyReady = true; }
-      }
-    });
-    return anyReady;
-  }
-  setInterval(()=>{
-    const changed = updateGardenGrowth();
-    if(state === 'garden') refreshGarden();
-  }, 500);
-
-  function unlockPlot(idx){
-    const plot = session.plots[idx];
-    if(plot.unlocked) return;
-    const cost = PLOT_UNLOCK_COST[idx] || 0;
-    if(session.totalBricks < cost) return;
-    session.totalBricks -= cost;
-    plot.unlocked = true;
-    refreshGarden(); refreshMenu();
-    saveGame();
-  }
-
-  function refreshGarden(){
-    document.getElementById('gardenCoins').textContent = session.totalCoins;
-    document.getElementById('gardenBricks').textContent = session.totalBricks;
-    const grid = document.getElementById('gardenGrid');
-    grid.innerHTML = '';
-    session.plots.forEach((plot, idx)=>{
-      const div = document.createElement('div');
-      if(!plot.unlocked){
-        const cost = PLOT_UNLOCK_COST[idx] || 0;
-        const affordable = session.totalBricks >= cost;
-        div.className = 'plot locked' + (affordable ? ' affordable' : '');
-        div.innerHTML = `<div>🔒</div><div class="cost">🧱 ${cost}</div>`;
-      } else if(!plot.seed){
-        div.className = 'plot empty';
-      } else if(plot.ready){
-        div.className = 'plot ready';
-        const info = seedInfo(plot.seed);
-        div.innerHTML = `<div>${info.icon}</div><div style="font-size:0.65rem;">¡Listo!</div>`;
-      } else {
-        div.className = 'plot';
-        const info = seedInfo(plot.seed);
-        const remainingMs = Math.max(0, info.growMs - (Date.now()-plot.plantedAt));
-        const pct = Math.min(100, ((Date.now()-plot.plantedAt)/info.growMs)*100);
-        div.innerHTML = `<div>🌱</div><div class="bar"><div class="bar-fill" style="width:${pct}%"></div></div><div style="font-size:0.6rem;">${formatGrowTime(remainingMs)}</div>`;
-      }
-      div.addEventListener('click', ()=>{
-        if(!plot.unlocked){ unlockPlot(idx); return; }
-        if(!plot.seed) plantSeed(idx);
-        else if(plot.ready) harvestPlot(idx);
-      });
-      grid.appendChild(div);
-    });
-
-    const row = document.getElementById('seedInventoryRow');
-    row.innerHTML = '';
-    const anyOwned = SEEDS.some(s=>session.seedsInventory[s.id] > 0);
-    if(!anyOwned){
-      row.innerHTML = `<div style="font-size:0.8rem; color:rgba(243,233,210,0.6);">Compra semillas en la tienda para empezar a plantar.</div>`;
-    }
-    SEEDS.forEach(s=>{
-      const count = session.seedsInventory[s.id];
-      if(count <= 0) return;
-      const chip = document.createElement('div');
-      chip.className = 'seed-chip' + (selectedSeed===s.id ? ' selected':'');
-      chip.innerHTML = `<div>${s.icon}</div><div class="count">${count}</div>`;
-      chip.addEventListener('click', ()=>{
-        selectedSeed = s.id;
-        refreshGarden();
-      });
-      row.appendChild(chip);
-    });
-    if(selectedSeed && session.seedsInventory[selectedSeed] <= 0) selectedSeed = null;
-  }
-
-  function startRun(){
-    newRun();
-    showScreen('playing');
-    state = 'playing';
-  }
-
-  function endRun(){
-    state = 'gameover';
-    session.totalCoins += coinsThisRun;
-    session.totalBricks += bricksThisRun;
-    const isRecord = distance > session.bestDistance;
-    if(isRecord) session.bestDistance = distance;
-    document.getElementById('overDist').textContent = Math.floor(distance) + ' m';
-    document.getElementById('overCoins').textContent = coinsThisRun;
-    document.getElementById('overBricks').textContent = bricksThisRun;
-    document.getElementById('overBestRow').style.display = isRecord ? 'flex' : 'none';
-    showScreen('over');
-    saveGame();
-  }
-
-  document.getElementById('playBtn').addEventListener('click', startRun);
-  document.getElementById('shopBtn').addEventListener('click', ()=>{ state='shop'; refreshShop(); showScreen('shop'); });
-  document.getElementById('backToMenuBtn').addEventListener('click', ()=>{ state='menu'; refreshMenu(); showScreen('menu'); });
-  document.getElementById('gardenBtn').addEventListener('click', ()=>{ state='garden'; updateGardenGrowth(); refreshGarden(); showScreen('garden'); });
-  document.getElementById('backFromGardenBtn').addEventListener('click', ()=>{ state='menu'; refreshMenu(); showScreen('menu'); });
-  document.getElementById('inventoryBtn').addEventListener('click', ()=>{ state='inventory'; refreshInventory(); showScreen('inventory'); });
-  document.getElementById('backFromInventoryBtn').addEventListener('click', ()=>{ state='menu'; refreshMenu(); showScreen('menu'); });
-  document.getElementById('retryBtn').addEventListener('click', startRun);
-  document.getElementById('menuBtn').addEventListener('click', ()=>{ state='menu'; refreshMenu(); showScreen('menu'); });
-
-  loadGame();
-  updateGardenGrowth();
-  refreshMenu();
-  showScreen('menu');
-
-  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') saveGame(); });
-  window.addEventListener('pagehide', saveGame);
-})();
-</script>
-<script>
-  if('serviceWorker' in navigator){
-    window.addEventListener('load', ()=>{
-      navigator.serviceWorker.register('sw.js').catch(()=>{ /* offline caching optional, safe to ignore */ });
-    });
-  }
+if('serviceWorker' in navigator && location.protocol === 'https:' && !location.hostname.endsWith('claudeusercontent.com')){
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+// Para pruebas automáticas
+window.__sendero = { get estado(){ return estado; }, P, get vel(){ return vel; }, set tJuego(v){ tJuego = v; }, get distancia(){ return distancia; }, obst, monedas, saltar, izquierda, derecha,
+  irA(z){ reiniciarMundo(); P.z = z; decorZ = z + 14; filaZ = z - 50; generarDecor(z - HORIZONTE); } };
 </script>
 </body>
 </html>
