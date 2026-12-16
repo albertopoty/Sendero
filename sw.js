@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sendero3d-v2';
+const CACHE_NAME = 'sendero3d-v3';
 const ASSETS = ['./index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
