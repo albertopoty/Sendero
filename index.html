@@ -50,6 +50,21 @@
   .jugar svg{width:42px;height:42px}
   @keyframes latido{50%{transform:scale(1.05)}}
   button:active{transform:translateY(4px)!important;box-shadow:none!important}
+  .mapa-sel{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 172px);display:flex;align-items:center;gap:8px}
+  .mapa-sel button{width:42px;height:42px;border-radius:50%;background:rgba(255,247,230,.95);box-shadow:var(--sombra);font-size:28px;font-weight:900;line-height:1;display:grid;place-items:center;padding-bottom:4px}
+  .mapa-info{background:rgba(255,247,230,.95);border-radius:16px;padding:6px 14px;min-width:200px;white-space:nowrap;text-align:center;box-shadow:var(--sombra)}
+  .mapa-info b{display:block;font-size:19px;line-height:1.2}
+  .mapa-info small{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12.5px;font-weight:700;opacity:.85}
+  .mapa-info.bloqueado b{opacity:.55}
+  .ico-obj{display:inline-block;width:20px;height:20px;flex:none}
+  .ico-obj svg{width:100%;height:100%;display:block}
+  .pill-objeto .ico-obj{width:22px;height:22px}
+  .jugar.bloqueado{filter:grayscale(1);opacity:.55}
+  .coleccion{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
+  .coleccion div{background:#fff;border-radius:14px;padding:8px 4px;text-align:center;font-weight:900;font-size:15px}
+  .coleccion .ico-obj{width:30px;height:30px;display:block;margin:0 auto 2px}
+  .coleccion small{display:block;font-size:10.5px;font-weight:700;opacity:.7}
+  .desbloqueo{background:var(--verde);color:#fff;border-radius:14px;padding:10px;text-align:center;font-weight:900;margin:8px 0}
   .ayuda{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 12px);text-align:center;margin:0;font-size:12px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 
   /* ---------- HUD ---------- */
@@ -160,6 +175,11 @@
   <use href="#sd-t" fill="#3b2418" stroke="#3b2418" stroke-width="16" stroke-linejoin="round"/>
   <g clip-path="url(#sd-c)"><polygon points="0,100 40,100 0,140" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="40,100 40,139 0,140" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="40,100 80,100 93,148" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="40,100 93,148 40,139" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="80,100 120,100 93,148" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="120,100 126,135 93,148" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="120,100 160,100 164,151" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="120,100 164,151 126,135" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="160,100 200,100 164,151" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="200,100 188,137 164,151" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="200,100 240,100 228,133" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="200,100 228,133 188,137" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="240,100 280,100 228,133" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="280,100 266,151 228,133" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="280,100 320,100 311,148" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="280,100 311,148 266,151" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="320,100 360,100 311,148" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="360,100 365,153 311,148" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="360,100 400,100 389,136" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="360,100 389,136 365,153" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="400,100 440,100 389,136" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="440,100 434,142 389,136" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="440,100 480,100 485,147" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="440,100 485,147 434,142" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="480,100 520,100 485,147" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="520,100 534,129 485,147" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="520,100 560,100 558,140" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="520,100 558,140 534,129" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="560,100 600,100 558,140" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="600,100 599,142 558,140" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="600,100 640,100 638,145" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="600,100 638,145 599,142" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="640,100 680,100 638,145" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="680,100 672,153 638,145" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="680,100 720,100 717,142" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="680,100 717,142 672,153" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="720,100 760,100 717,142" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="760,100 772,147 717,142" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="760,100 800,100 800,140" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="760,100 800,140 772,147" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="0,140 40,139 42,174" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="0,140 42,174 0,180" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="40,139 93,148 42,174" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="93,148 88,169 42,174" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="93,148 126,135 111,176" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="93,148 111,176 88,169" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="126,135 164,151 111,176" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="164,151 158,171 111,176" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="164,151 188,137 209,173" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="164,151 209,173 158,171" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="188,137 228,133 209,173" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="228,133 229,187 209,173" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="228,133 266,151 266,167" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="228,133 266,167 229,187" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="266,151 311,148 266,167" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="311,148 321,171 266,167" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="311,148 365,153 351,189" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="311,148 351,189 321,171" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="365,153 389,136 351,189" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="389,136 397,189 351,189" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="389,136 434,142 453,177" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="389,136 453,177 397,189" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="434,142 485,147 453,177" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="485,147 481,194 453,177" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="485,147 534,129 512,189" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="485,147 512,189 481,194" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="534,129 558,140 512,189" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="558,140 573,179 512,189" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="558,140 599,142 586,167" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="558,140 586,167 573,179" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="599,142 638,145 586,167" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="638,145 644,182 586,167" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="638,145 672,153 680,167" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="638,145 680,167 644,182" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="672,153 717,142 680,167" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="717,142 729,192 680,167" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="717,142 772,147 764,187" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="717,142 764,187 729,192" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="772,147 800,140 764,187" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="800,140 800,180 764,187" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="0,180 42,174 0,220" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="42,174 48,231 0,220" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="42,174 88,169 87,221" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="42,174 87,221 48,231" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="88,169 111,176 87,221" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="111,176 108,216 87,221" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="111,176 158,171 159,208" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="111,176 159,208 108,216" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="158,171 209,173 159,208" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="209,173 200,209 159,208" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="209,173 229,187 229,215" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="209,173 229,215 200,209" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="229,187 266,167 229,215" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="266,167 287,213 229,215" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="266,167 321,171 333,208" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="266,167 333,208 287,213" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="321,171 351,189 333,208" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="351,189 369,213 333,208" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="351,189 397,189 400,206" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="351,189 400,206 369,213" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="397,189 453,177 400,206" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="453,177 440,213 400,206" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="453,177 481,194 480,226" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="453,177 480,226 440,213" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="481,194 512,189 480,226" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="512,189 516,213 480,226" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="512,189 573,179 555,207" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="512,189 555,207 516,213" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="573,179 586,167 555,207" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="586,167 607,222 555,207" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="586,167 644,182 632,224" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="586,167 632,224 607,222" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="644,182 680,167 632,224" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="680,167 671,224 632,224" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="680,167 729,192 710,231" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="680,167 710,231 671,224" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="729,192 764,187 710,231" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="764,187 773,210 710,231" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="764,187 800,180 800,220" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="764,187 800,220 773,210" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="0,220 48,231 43,270" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="0,220 43,270 0,260" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="48,231 87,221 43,270" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="87,221 79,249 43,270" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="87,221 108,216 108,272" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="87,221 108,272 79,249" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="108,216 159,208 108,272" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="159,208 147,255 108,272" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="159,208 200,209 202,255" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="159,208 202,255 147,255" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="200,209 229,215 202,255" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="229,215 245,251 202,255" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="229,215 287,213 272,259" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="229,215 272,259 245,251" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="287,213 333,208 272,259" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="333,208 311,271 272,259" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="333,208 369,213 350,258" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="333,208 350,258 311,271" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="369,213 400,206 350,258" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="400,206 396,262 350,258" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="400,206 440,213 436,259" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="400,206 436,259 396,262" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="440,213 480,226 436,259" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="480,226 490,260 436,259" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="480,226 516,213 508,267" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="480,226 508,267 490,260" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="516,213 555,207 508,267" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="555,207 547,274 508,267" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="555,207 607,222 591,273" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="555,207 591,273 547,274" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="607,222 632,224 591,273" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="632,224 644,246 591,273" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="632,224 671,224 682,248" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="632,224 682,248 644,246" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="671,224 710,231 682,248" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="710,231 710,259 682,248" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="710,231 773,210 766,252" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="710,231 766,252 710,259" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="773,210 800,220 766,252" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="800,220 800,260 766,252" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="0,260 43,270 0,300" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="43,270 40,300 0,300" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="43,270 79,249 80,300" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="43,270 80,300 40,300" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="79,249 108,272 80,300" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="108,272 120,300 80,300" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="108,272 147,255 160,300" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="108,272 160,300 120,300" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="147,255 202,255 160,300" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="202,255 200,300 160,300" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="202,255 245,251 240,300" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="202,255 240,300 200,300" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="245,251 272,259 240,300" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="272,259 280,300 240,300" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="272,259 311,271 320,300" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="272,259 320,300 280,300" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="311,271 350,258 320,300" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="350,258 360,300 320,300" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="350,258 396,262 400,300" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="350,258 400,300 360,300" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="396,262 436,259 400,300" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="436,259 440,300 400,300" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="436,259 490,260 480,300" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="436,259 480,300 440,300" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="490,260 508,267 480,300" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="508,267 520,300 480,300" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="508,267 547,274 560,300" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="508,267 560,300 520,300" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="547,274 591,273 560,300" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="591,273 600,300 560,300" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="591,273 644,246 640,300" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="591,273 640,300 600,300" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="644,246 682,248 640,300" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="682,248 680,300 640,300" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="682,248 710,259 720,300" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="682,248 720,300 680,300" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="710,259 766,252 720,300" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="766,252 760,300 720,300" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="766,252 800,260 800,300" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="766,252 800,300 760,300" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/></g>
 </svg></h1>
+  <div class="mapa-sel">
+    <button id="mapaAnt" aria-label="Mapa anterior">‹</button>
+    <div class="mapa-info"><b id="mapaNombre">Campo</b><small id="mapaDetalle"></small></div>
+    <button id="mapaSig" aria-label="Mapa siguiente">›</button>
+  </div>
   <nav class="abajo">
     <button id="btnApariencia" class="lateral">
       <i id="iconoApariencia" class="cabeza"></i>
@@ -181,6 +201,7 @@
 <div id="hud" class="capa oculto">
   <div class="hud-dist"><span id="hDist">0</span><small>m</small></div>
   <div class="hud-der">
+    <div class="pill-monedas pill-objeto oculto" id="hObjPill"><i id="hObjIco" class="ico-obj"></i><span id="hObj">0</span></div>
     <div class="pill-monedas" id="hMonPill"><i class="moneda"></i><span id="hMon">0</span></div>
     <button id="btnPausa" class="icono" aria-label="Pausa">
       <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
@@ -196,18 +217,52 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-const VERSION = '0.9.0';
+const VERSION = '1.0.0';
 
 /* =========================================================
    Guardado
    ========================================================= */
 const SAVE_KEY = 'sendero3d.v1';
+// Mapas: cada uno tiene su objeto único; se desbloquean reuniendo objetos del anterior
+const MAPAS = [
+  { id:'campo',  nombre:'Campo',  obj:'margarita', objNombre:'Margarita',       objPlural:'margaritas',       requiere:null },
+  { id:'bosque', nombre:'Bosque', obj:'pina',      objNombre:'Piña',            objPlural:'piñas',            requiere:{ obj:'margarita', n:10 } },
+  { id:'nieve',  nombre:'Nieve',  obj:'hielo',     objNombre:'Bloque de hielo', objPlural:'bloques de hielo', requiere:{ obj:'pina', n:10 } },
+  { id:'playa',  nombre:'Playa',  obj:'concha',    objNombre:'Concha rosa',     objPlural:'conchas rosas',    requiere:{ obj:'hielo', n:10 } },
+];
+const mapaDe = id => MAPAS.find(m => m.id === id) || MAPAS[0];
+const mapaDeObjeto = obj => MAPAS.find(m => m.obj === obj);
+// false: eliges un mapa y toda la partida es en él. true: zonas al azar entre los mapas desbloqueados.
+const ZONAS_MEZCLADAS = false;
+// Iconos SVG de los objetos (HUD, menú y paneles)
+function iconoObjeto(obj){
+  const svg = c => `<svg viewBox="0 0 32 32" aria-hidden="true">${c}</svg>`;
+  if(obj === 'margarita'){
+    let p = '';
+    for(let i = 0; i < 10; i++){ const a = i * 36; p += `<ellipse cx="16" cy="7.5" rx="3" ry="6.5" fill="#fff" stroke="#c9d2c4" stroke-width=".8" transform="rotate(${a} 16 16)"/>`; }
+    return svg(p + '<circle cx="16" cy="16" r="5" fill="#f6c430" stroke="#c98d0a" stroke-width="1"/>');
+  }
+  if(obj === 'pina'){
+    let p = '<ellipse cx="16" cy="17" rx="9" ry="13" fill="#7a4a24"/>';
+    for(let f = 0; f < 5; f++) for(let c = 0; c < 3; c++){
+      const x = 10 + c * 6 + (f % 2) * 3 - 1.5, y = 7 + f * 5;
+      if(Math.abs(x - 16) < 10 - Math.abs(y - 17) * 0.45) p += `<path d="M${x - 3} ${y} q3 4 6 0 q-3 -2 -6 0z" fill="#b0743c" stroke="#5a3214" stroke-width=".7"/>`;
+    }
+    return svg(p);
+  }
+  if(obj === 'hielo') return svg('<rect x="5" y="5" width="22" height="22" rx="4" fill="#bfe9ff" stroke="#5aa9d6" stroke-width="1.5"/><path d="M9 10 L14 9 M9 14 L11 13" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M27 15 L22 27" stroke="#8fd0f2" stroke-width="1.2"/>');
+  // concha rosa
+  let p = '';
+  for(let i = -4; i <= 4; i++) p += `<path d="M16 28 L${16 + i * 3.2} 6" stroke="#d9607f" stroke-width="1"/>`;
+  return svg(`<path d="M16 28 L3 11 Q16 -1 29 11 Z" fill="#ff9db5" stroke="#d9607f" stroke-width="1.3" stroke-linejoin="round"/>${p}<path d="M12 28 h8 l-2 3 h-4z" fill="#f78aa5"/>`);
+}
 const POR_DEFECTO = { nombre:'Zorrito', monedas:0, record:0, partidas:0, metros:0, skin:'rojo', skins:['rojo'],
+  mapa:'campo', mapas:['campo'], objetos:{ margarita:0, pina:0, hielo:0, concha:0 },
   ajustes:{ sonido:true, musica:true, vibracion:true, calidad:'alta' } };
 function cargar(){
   try{
     const raw = localStorage.getItem(SAVE_KEY);
-    if(raw){ const d = JSON.parse(raw); return { ...structuredClone(POR_DEFECTO), ...d, ajustes:{ ...POR_DEFECTO.ajustes, ...(d.ajustes||{}) } }; }
+    if(raw){ const d = JSON.parse(raw); return { ...structuredClone(POR_DEFECTO), ...d, ajustes:{ ...POR_DEFECTO.ajustes, ...(d.ajustes||{}) }, objetos:{ ...POR_DEFECTO.objetos, ...(d.objetos||{}) } }; }
   }catch(e){}
   return structuredClone(POR_DEFECTO);
 }
@@ -265,6 +320,7 @@ const scene = new THREE.Scene();
 const CIELO_CAMPO = new THREE.Color(0xa8dcef), CIELO_BOSQUE = new THREE.Color(0x9dc8b0);
 const HIERBA_CAMPO = new THREE.Color(0x8cc152), HIERBA_BOSQUE = new THREE.Color(0x5c9a3e);
 const CIELO_NIEVE = new THREE.Color(0xcfe0ee), HIERBA_NIEVE = new THREE.Color(0xf4f7fb);
+const CIELO_PLAYA = new THREE.Color(0x8fd3f2), ARENA_SECA = new THREE.Color(0xf2dca2);
 scene.background = CIELO_CAMPO.clone();
 scene.fog = new THREE.Fog(CIELO_CAMPO.clone(), 35, 125);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 220);
@@ -407,6 +463,35 @@ const GEO = {
     pieza(abollar(new THREE.DodecahedronGeometry(0.5, 1), 0.18), 0x8d949b, { y:0.22, sy:0.7, ry:rnd(0,3) }, 0.1),
     pieza(abollar(new THREE.IcosahedronGeometry(0.42, 1), 0.1), 0xf4f8fc, { y:0.5, sy:0.3 }, 0.03),
   ])),
+  // playa
+  palmera: [0,1,2].map(() => {
+    const ps = [], curva = rnd(0.25, 0.45), h = rnd(3.6, 4.6);
+    for(let i = 0; i < 6; i++){
+      const t = i / 6, y = t * h + h / 12;
+      ps.push(pieza(new THREE.CylinderGeometry(0.16 - t * 0.05, 0.2 - t * 0.05, h / 6 + 0.05, 8), pick([0x9b7448, 0x8a6640]), { x:curva * t * t * 2.2, y, rz:-curva * t * 0.9 }, 0.05));
+    }
+    const tx = curva * 2.2, ty = h;
+    for(let i = 0; i < 7; i++){
+      const a = i / 7 * Math.PI * 2;
+      const hoja = new THREE.ConeGeometry(0.32, 2.4, 4); hoja.scale(1, 1, 0.18);
+      hoja.translate(0, 1.2, 0); hoja.rotateZ(-1.15 - rnd(0, 0.25)); hoja.rotateY(a);
+      ps.push(pieza(hoja, pick([0x3f8f3a, 0x4fa043, 0x37803a]), { x:tx, y:ty }, 0.06));
+    }
+    for(let i = 0; i < 3; i++) ps.push(pieza(new THREE.IcosahedronGeometry(0.16, 1), 0x5a3b1c, { x:tx + Math.cos(i * 2.1) * 0.22, y:ty - 0.2, z:Math.sin(i * 2.1) * 0.22 }));
+    return unir(ps);
+  }),
+  duna: [0,1].map(() => unir([
+    pieza(abollar(new THREE.IcosahedronGeometry(1.4, 1), 0.12), 0xe6cf95, { y:0.05, sy:0.32, sx:1.6 }, 0.03),
+    pieza(new THREE.ConeGeometry(0.04, 0.5, 4), 0x8aa34a, { x:0.4, y:0.55 }), pieza(new THREE.ConeGeometry(0.04, 0.4, 4), 0x8aa34a, { x:0.55, y:0.5, rz:0.3 }),
+  ])),
+  sombrilla: [0xe5484d, 0x2d8cff, 0xffb02e].map(c => unir([
+    pieza(new THREE.CylinderGeometry(0.04, 0.04, 2.3, 6), 0xf2f2f2, { y:1.15, rz:0.12 }),
+    pieza(new THREE.ConeGeometry(1.3, 0.55, 10), c, { x:0.14, y:2.35, rz:0.12 }, 0.02),
+    pieza(new THREE.ConeGeometry(0.18, 0.2, 10), 0xffffff, { x:0.18, y:2.66, rz:0.12 }, 0.02),
+    pieza(new THREE.BoxGeometry(0.7, 0.05, 1.6), pick([0xffffff, 0xffe27a, 0x8fd3ff]), { x:0.9, y:0.03, z:0.4, ry:0.3 }, 0.02),
+  ])),
+  estrella: [unir([0,1,2,3,4].map(i => pieza(new THREE.ConeGeometry(0.07, 0.32, 4), 0xf08a3c, { y:0.03, rx:Math.PI / 2, ry:i * 1.2566, z:0 }, 0.05)))],
+  rocaPlaya: [0,1].map(() => unir([pieza(abollar(new THREE.DodecahedronGeometry(0.8, 1), 0.2), 0x6d7378, { y:0.15, sy:0.6, ry:rnd(0,3) }, 0.12)])),
   // obstáculos
   // tronco tumbado a lo largo del carril (hay que cambiar de carril)
   troncoCarril: [8, 11, 14].map(L => unir([
@@ -522,11 +607,50 @@ const texCaminoNieve = texturaCamino('#d3dde8', ['#bfcbd8', '#e6edf4', '#b3c1cf'
 const caminoNieve = new THREE.Mesh(new THREE.PlaneGeometry(8.4, LARGO_SUELO),
   new THREE.MeshStandardMaterial({ map:texCaminoNieve, roughness:0.9, transparent:true, opacity:0, depthWrite:false }));
 caminoNieve.rotation.x = -Math.PI / 2; caminoNieve.position.y = 0.012; caminoNieve.renderOrder = -1; caminoNieve.visible = false; suelo.add(caminoNieve);
+// Playa: arena mojada en el camino, mar a la izquierda y espuma en la orilla
+const texCaminoPlaya = texturaCamino('#c2a77a', ['#b39669', '#cfb68a', '#a88d62', '#d8c196']);
+const caminoPlaya = new THREE.Mesh(new THREE.PlaneGeometry(8.4, LARGO_SUELO),
+  new THREE.MeshStandardMaterial({ map:texCaminoPlaya, roughness:0.55, transparent:true, opacity:0, depthWrite:false }));
+caminoPlaya.rotation.x = -Math.PI / 2; caminoPlaya.position.y = 0.013; caminoPlaya.renderOrder = -1; caminoPlaya.visible = false; suelo.add(caminoPlaya);
+function texturaMar(){
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d'); x.fillStyle = '#2f9fd3'; x.fillRect(0, 0, 128, 128);
+  for(let i = 0; i < 260; i++){
+    x.fillStyle = pick(['#3fb2e0', '#2690c4', '#57c3ea', '#1f86ba']);
+    x.fillRect(Math.random() * 128, Math.random() * 128, 6 + Math.random() * 16, 1.5 + Math.random() * 1.5);
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(14, 30);
+  return t;
+}
+const texMar = texturaMar();
+const mar = new THREE.Mesh(new THREE.PlaneGeometry(120, LARGO_SUELO),
+  new THREE.MeshStandardMaterial({ map:texMar, roughness:0.25, metalness:0.15, transparent:true, opacity:0 }));
+mar.rotation.x = -Math.PI / 2; mar.position.set(-4.45 - 60, 0.02, 0); mar.visible = false; suelo.add(mar);
+function texturaEspuma(){
+  const W = 64, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), img = x.createImageData(W, H), d = img.data;
+  for(let y = 0; y < H; y++){
+    const borde = 30 + 10 * Math.sin(y / H * 6.2832 * 3) + 5 * Math.sin(y / H * 6.2832 * 7 + 1);
+    for(let px = 0; px < W; px++){
+      const o = (y * W + px) * 4, t = px < borde ? Math.min(1, (borde - px) / 6) : 0;
+      d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = 255 * t * (0.75 + Math.random() * 0.25);
+    }
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 20); return t;
+}
+const texEspuma = texturaEspuma();
+const espuma = new THREE.Mesh(new THREE.PlaneGeometry(1.8, LARGO_SUELO),
+  new THREE.MeshBasicMaterial({ map:texEspuma, transparent:true, opacity:0, depthWrite:false }));
+espuma.rotation.x = -Math.PI / 2; espuma.position.set(-4.4, 0.03, 0); espuma.visible = false; suelo.add(espuma);
 function actualizarSuelo(z){
   suelo.position.z = z - 90;
   texHierba.offset.y = -texHierba.repeat.y * suelo.position.z / LARGO_SUELO;
   texCamino.offset.y = -texCamino.repeat.y * suelo.position.z / LARGO_SUELO;
   texCaminoNieve.offset.y = texCamino.offset.y;
+  texCaminoPlaya.offset.y = texCamino.offset.y;
+  texMar.offset.y = -texMar.repeat.y * suelo.position.z / LARGO_SUELO;
+  texEspuma.offset.y = -texEspuma.repeat.y * suelo.position.z / LARGO_SUELO;
 }
 
 /* =========================================================
@@ -637,16 +761,21 @@ aplicarSkin(save.skin);
    Fondo del menú: arboleda y pájaros detrás del personaje
    ========================================================= */
 const fondoMenu = new THREE.Group(); scene.add(fondoMenu);
-{
-  // La cámara del menú mira hacia +z y algo hacia -x: ahí va la arboleda.
+const arboleda = new THREE.Group(); fondoMenu.add(arboleda);
+// La cámara del menú mira hacia +z y algo hacia -x: ahí va la arboleda (en la playa, palmeras al otro lado del mar)
+function construirFondoMenu(mapa){
+  arboleda.clear();
+  const tipos = { campo:['pino', 'roble', 'roble'], bosque:['pino', 'pino', 'roble'], nieve:['pinoNevado'], playa:['palmera'] }[mapa];
+  const lado = mapa === 'playa' ? -1 : 1;
   let puestos = 0;
-  for(let i = 0; i < 400 && puestos < 70; i++){
-    const d = rnd(9, 75), ang = rnd(-0.35, 1.05);          // ángulo hacia -x
-    const x = -Math.sin(ang) * d + 2, z = Math.cos(ang) * d - 2;
+  for(let i = 0; i < 400 && puestos < (mapa === 'playa' ? 26 : 70); i++){
+    const d = rnd(9, 75), ang = rnd(-0.35, 1.05);
+    const x = lado * (-Math.sin(ang) * d + 2), z = Math.cos(ang) * d - 2;
     if(Math.abs(x) < 5.6 || z < 3) continue;               // fuera del sendero y las vallas
-    const m = new THREE.Mesh(pick(Math.random() < 0.55 ? GEO.pino : GEO.roble), vcMat);
-    m.position.set(x, 0, z); m.rotation.y = rnd(0, 6.28); m.scale.setScalar(rnd(0.9, 1.5) * (d > 40 ? 1.3 : 1));
-    fondoMenu.add(m); puestos++;
+    const m = new THREE.Mesh(pick(GEO[pick(tipos)]), vcMat);
+    m.position.set(x, 0, z); m.rotation.y = mapa === 'playa' ? rnd(-0.5, 0.5) : rnd(0, 6.28);
+    m.scale.setScalar(rnd(0.9, 1.5) * (d > 40 ? 1.3 : 1));
+    arboleda.add(m); puestos++;
   }
 }
 const pajaros = [];
@@ -693,20 +822,22 @@ const reservaMonedas = [];
 
 /* ---------- Biomas y decorado ---------- */
 const TRAMO_BIOMA = 260;
-const BIOMAS = ['campo', 'bosque', 'nieve'];
+let mapaActual = save.mapas.includes(save.mapa) ? save.mapa : 'campo';
 // Las zonas salen al azar (sin repetir la anterior); la primera siempre es campo
 // Cada zona dura al menos ~30 s: su largo se calcula con la velocidad que habrá al recorrerla
 const ZONA_SEGUNDOS = 32;
-const zonas = [{ hasta:400, bioma:'campo' }];
+const zonas = [{ hasta:400, bioma:mapaActual }];
 function largoZona(){
   const vPrevista = Math.min(VMAX, vel + ZONA_SEGUNDOS * (VMAX - V0) / T_RAMPA);
   return Math.max(TRAMO_BIOMA, vPrevista * ZONA_SEGUNDOS);
 }
 function biomaEn(z){
+  if(!ZONAS_MEZCLADAS) return mapaActual;
   const d = Math.max(0, -z);
   while(zonas[zonas.length - 1].hasta <= d){
     const ultima = zonas[zonas.length - 1];
-    zonas.push({ hasta:ultima.hasta + largoZona(), bioma:pick(BIOMAS.filter(b => b !== ultima.bioma)) });
+    const opciones = save.mapas.filter(b => b !== ultima.bioma);
+    zonas.push({ hasta:ultima.hasta + largoZona(), bioma:opciones.length ? pick(opciones) : ultima.bioma });
   }
   for(let i = zonas.length - 1; i >= 0; i--) if(i === 0 || zonas[i - 1].hasta <= d) return zonas[i].bioma;
 }
@@ -718,6 +849,14 @@ function poner(tipo, x, z, ry = rnd(0, 6.28), s = rnd(0.8, 1.25)){
 function rodaja(z){   // una franja de 6 m de decorado
   const b = biomaEn(z), dens = save.ajustes.calidad === 'alta' ? 1 : 0.55;
   for(const lado of [-1, 1]){
+    if(b === 'playa'){
+      if(lado < 0){ if(Math.random() < 0.12) poner('rocaPlaya', -rnd(7, 18), z + rnd(0, 6)); continue; } // el mar
+      if(Math.random() < 0.45 * dens + 0.1) poner('palmera', rnd(6, 26), z + rnd(0, 6), rnd(-0.6, 0.6) + Math.PI, rnd(0.9, 1.2));
+      if(Math.random() < 0.35) poner('duna', rnd(6, 16), z + rnd(0, 6));
+      if(Math.random() < 0.1) poner('sombrilla', rnd(7, 12), z + rnd(0, 6), rnd(0, 6.28), 1);
+      if(Math.random() < 0.25) poner('estrella', rnd(4.3, 7), z + rnd(0, 6));
+      continue;
+    }
     if(b !== 'nieve'){
       if(Math.random() < 0.7) poner('piedrita', lado * rnd(3.55, 3.95), z + rnd(0, 6));
       for(let i = 0; i < 3; i++) if(Math.random() < 0.8) poner('mata', lado * rnd(3.3, 4.4), z + rnd(0, 6));
@@ -781,14 +920,89 @@ function monedaDentro(o, x, y, z){
 // Al poner un obstáculo, retira las monedas que quedarían dentro de él
 function registrarObst(o){
   obst.push(o);
+  for(let i = objetosMapa.length - 1; i >= 0; i--){
+    const p = objetosMapa[i].g.position;
+    if(monedaDentro(o, p.x, p.y, p.z)){ quitarObjeto(i); proxObjetoZ = Math.max(proxObjetoZ, o.z - 40); }
+  }
   for(let i = monedas.length - 1; i >= 0; i--){
     const p = monedas[i].position;
     if(monedaDentro(o, p.x, p.y, p.z)) quitarMoneda(i);
   }
 }
+/* ---------- Objetos únicos de cada mapa ---------- */
+const matHielo = new THREE.MeshStandardMaterial({ color:0xd2f1ff, emissive:0x3f9fd6, emissiveIntensity:0.55, roughness:0.08, metalness:0.1, transparent:true, opacity:0.8 });
+const GEO_OBJ = {
+  margarita: (() => {
+    const ps = [pieza(new THREE.CylinderGeometry(0.03, 0.035, 0.7, 6), 0x4f8a2b, { y:-0.45 })];
+    for(let i = 0; i < 12; i++){
+      const a = i / 12 * Math.PI * 2, g = new THREE.SphereGeometry(0.1, 8, 6); g.scale(1, 2.3, 0.35);
+      g.translate(0, 0.27, 0); g.rotateZ(a);
+      ps.push(pieza(g, 0xffffff, {}, 0.04));
+    }
+    ps.push(pieza(new THREE.SphereGeometry(0.13, 12, 8), 0xf6c430, { sz:0.6, z:0.03 }, 0.05));
+    ps.push(pieza(new THREE.ConeGeometry(0.09, 0.3, 4), 0x5f9a3c, { x:0.12, y:-0.55, rz:-0.8, sz:0.3 }));
+    return unir(ps);
+  })(),
+  pina: (() => {
+    const ps = [];
+    for(let f = 0; f < 7; f++){
+      const t = f / 6, r = 0.1 + Math.sin(Math.PI * (t * 0.85 + 0.12)) * 0.2, y = -0.38 + f * 0.12, n = 8;
+      for(let i = 0; i < n; i++){
+        const a = (i + (f % 2) * 0.5) / n * Math.PI * 2, g = new THREE.ConeGeometry(0.07, 0.16, 4);
+        g.rotateX(Math.PI / 2 + 0.5); g.translate(0, 0, r); g.rotateY(a);
+        ps.push(pieza(g, f % 2 ? 0x8a5428 : 0xa8683a, { y }, 0.08));
+      }
+    }
+    ps.push(pieza(new THREE.CylinderGeometry(0.1, 0.16, 0.8, 8), 0x5f3818, { y:0 }));
+    return unir(ps);
+  })(),
+  hielo: new RoundedBoxGeometry(0.62, 0.62, 0.62, 3, 0.08),
+  concha: (() => {
+    const base = new THREE.CircleGeometry(0.46, 20, Math.PI / 2 - 1.2, 2.4);
+    const ps = [pieza(base, 0xff9db5, { y:-0.3 }, 0.03)];
+    for(let i = 0; i < 11; i++){
+      const a = -1.1 + i * 0.22, g = new THREE.CylinderGeometry(0.075, 0.02, 0.6, 6, 1, false, 0, Math.PI);
+      g.rotateY(Math.PI / 2); g.translate(0, 0.3, 0); g.rotateZ(a);
+      ps.push(pieza(g, i % 2 ? 0xf27a9c : 0xe86a8e, { y:-0.28, z:0.01 }, 0.04));
+    }
+    ps.push(pieza(new THREE.BoxGeometry(0.28, 0.1, 0.06), 0xf07a9a, { y:-0.3 }));
+    return unir(ps);
+  })(),
+};
+const matHalo = new THREE.MeshBasicMaterial({ color:0xfff3b0, transparent:true, opacity:0.35, depthWrite:false });
+const geoHalo = new THREE.RingGeometry(0.42, 0.62, 24);
+const matObjeto = new THREE.MeshStandardMaterial({ vertexColors:true, flatShading:true, roughness:0.7, emissive:0x3a3a3a, side:THREE.DoubleSide });
+const matMargarita = new THREE.MeshStandardMaterial({ vertexColors:true, flatShading:true, roughness:0.8, emissive:0x8c8c8c, side:THREE.DoubleSide });
+const objetosMapa = [];    // { g, obj }
+let objetosRun = {}, proxObjetoZ = -120;
+function crearObjeto(obj){
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(GEO_OBJ[obj], obj === 'hielo' ? matHielo : obj === 'margarita' ? matMargarita : matObjeto);
+  m.scale.setScalar(obj === 'concha' ? 1.45 : 1.2);
+  if(obj === 'hielo') m.rotation.set(0.5, 0.6, 0.2);
+  g.add(m);
+  const halo = new THREE.Mesh(geoHalo, matHalo); halo.position.z = -0.1; g.add(halo);
+  g.userData.pieza = m;
+  return g;
+}
+function ponerObjeto(carril, z){
+  const x = carril * CARRIL, y = 1.15;
+  for(const o of obst) if(monedaDentro(o, x, y, z)) return false;
+  const obj = mapaDe(biomaEn(z)).obj, g = crearObjeto(obj);
+  g.position.set(x, y, z); scene.add(g);
+  objetosMapa.push({ g, obj });
+  // sin monedas pegadas al objeto
+  for(let i = monedas.length - 1; i >= 0; i--){ const p = monedas[i].position; if(Math.abs(p.x - x) < 0.5 && Math.abs(p.z - z) < 1.6) quitarMoneda(i); }
+  return true;
+}
+function quitarObjeto(i){
+  scene.remove(objetosMapa[i].g);
+  objetosMapa[i] = objetosMapa[objetosMapa.length - 1]; objetosMapa.pop();
+}
 function ponerMoneda(carril, z, y){
   const x = carril * CARRIL;
   for(const o of obst) if(monedaDentro(o, x, y, z)) return;
+  for(const ob of objetosMapa){ const p = ob.g.position; if(Math.abs(p.x - x) < 0.5 && Math.abs(p.z - z) < 1.6) return; }
   const m = reservaMonedas.pop() || new THREE.Mesh(geoMoneda, matMoneda);
   m.position.set(x, y, z); scene.add(m);
   monedas.push(m);
@@ -858,6 +1072,11 @@ function generarFila(z, hueco){
     const n = THREE.MathUtils.clamp(Math.floor((hueco - 10) / 3.5), 2, 5);
     for(let i = 0; i < n; i++) ponerMoneda(c, z - 5 - i * 2.4, 0.9);
   }
+  // objeto único del mapa: uno cada 150-260 m, a mitad de hueco y en un carril sin roca
+  if(z < proxObjetoZ){
+    const libres = carriles.filter(c => ocupado[c] !== 'roca');
+    if(libres.length && ponerObjeto(pick(libres), z - hueco * 0.5)) proxObjetoZ = z - rnd(150, 260);
+  }
   return 0;
 }
 
@@ -865,6 +1084,7 @@ function limpiarDetras(limite){
   for(let i = decor.length - 1; i >= 0; i--) if(decor[i].position.z > limite){ devolver(decor[i]); decor[i] = decor[decor.length - 1]; decor.pop(); }
   for(let i = obst.length - 1; i >= 0; i--) if(obst[i].z > limite){ devolver(obst[i].m); obst[i] = obst[obst.length - 1]; obst.pop(); }
   for(let i = monedas.length - 1; i >= 0; i--) if(monedas[i].position.z > limite){ quitarMoneda(i); }
+  for(let i = objetosMapa.length - 1; i >= 0; i--) if(objetosMapa[i].g.position.z > limite) quitarObjeto(i);
 }
 function quitarMoneda(i){
   const m = monedas[i]; scene.remove(m); reservaMonedas.push(m);
@@ -873,7 +1093,8 @@ function quitarMoneda(i){
 
 function reiniciarMundo(){
   limpiarDetras(-Infinity);
-  zonas.length = 1;
+  objetosRun = {}; proxObjetoZ = -120;
+  zonas.length = 1; zonas[0].bioma = mapaActual;
   Object.assign(P, { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9 });
   vel = V0; tJuego = 0; distancia = 0; monedasRun = 0;
   decorZ = 14; filaZ = -50;
@@ -937,9 +1158,10 @@ const sfx = {
   paso: () => {
     if(!save.ajustes.sonido || !audio() || actx.state !== 'running') return;
     const zona = biomaEn(P.z), t = actx.currentTime;
-    const [frec, q, vol] = P.suelo > 0 ? [380, 2.5, 0.13] : zona === 'nieve' ? [2600, 0.9, 0.06] : zona === 'bosque' ? [1300, 1.1, 0.05] : [700, 1.4, 0.06];
+    const [frec, q, vol] = P.suelo > 0 ? [380, 2.5, 0.13] : zona === 'playa' ? [950, 0.7, 0.05] : zona === 'nieve' ? [2600, 0.9, 0.06] : zona === 'bosque' ? [1300, 1.1, 0.05] : [700, 1.4, 0.06];
     golpe(t, frec * (0.9 + Math.random() * 0.2), q, 0.06, vol, actx.destination);
   },
+  objeto: () => { [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => pitido(f, 0, 0.16, 'triangle', 0.08), i * 70)); },
   aterrizaje: () => {
     if(!save.ajustes.sonido || !audio() || actx.state !== 'running') return;
     golpe(actx.currentTime, 260, 1.2, 0.14, 0.16, actx.destination);
@@ -1115,6 +1337,15 @@ function actualizarJuego(dt){
       hMonPill.classList.remove('salta'); void hMonPill.offsetWidth; hMonPill.classList.add('salta');
     }
   }
+  // objetos únicos
+  for(let i = objetosMapa.length - 1; i >= 0; i--){
+    const ob = objetosMapa[i], p = ob.g.position;
+    if(Math.abs(p.z - P.z) < 1.0 && Math.abs(p.x - P.x) < 0.95 && Math.abs(p.y - cy) < 1.25){
+      quitarObjeto(i); objetosRun[ob.obj] = (objetosRun[ob.obj] || 0) + 1; sfx.objeto(); vibrar(30);
+      hObjIco.innerHTML = iconoObjeto(ob.obj); hObj.textContent = objetosRun[ob.obj];
+      hObjPill.classList.remove('oculto', 'salta'); void hObjPill.offsetWidth; hObjPill.classList.add('salta');
+    }
+  }
   limpiarDetras(P.z + 14);
   hDist.textContent = Math.floor(distancia);
 }
@@ -1196,7 +1427,9 @@ const AMBIENTES = {
   campo:  { cielo:CIELO_CAMPO,  hierba:HIERBA_CAMPO,  lejos:125, nieve:0 },
   bosque: { cielo:CIELO_BOSQUE, hierba:HIERBA_BOSQUE, lejos:100, nieve:0 },
   nieve:  { cielo:CIELO_NIEVE,  hierba:HIERBA_NIEVE,  lejos:95,  nieve:1 },
+  playa:  { cielo:CIELO_PLAYA,  hierba:ARENA_SECA,    lejos:140, nieve:0, playa:1 },
 };
+let playaActual = 0;
 let nieveActual = 0;
 // Copos de nieve: una caja de puntos que sigue al jugador
 const copos = (() => {
@@ -1223,8 +1456,8 @@ function actualizarCopos(dt){
   }
   a.needsUpdate = true;
 }
-function actualizarAmbiente(dt){
-  const amb = AMBIENTES[biomaEn(P.z - 40)], k = Math.min(1, dt * 0.8);
+function actualizarAmbiente(dt, deGolpe = false){
+  const amb = AMBIENTES[biomaEn(P.z - 40)], k = deGolpe ? 1 : Math.min(1, dt * 0.8);
   scene.background.lerp(amb.cielo, k);
   scene.fog.color.copy(scene.background);
   scene.fog.far += (amb.lejos - scene.fog.far) * k;
@@ -1232,7 +1465,15 @@ function actualizarAmbiente(dt){
   nieveActual += (amb.nieve - nieveActual) * k;
   caminoNieve.visible = nieveActual > 0.01;
   caminoNieve.material.opacity = nieveActual;
-  camino.material.opacity = 1 - nieveActual;
+  playaActual += ((amb.playa || 0) - playaActual) * k;
+  const vePlaya = playaActual > 0.01;
+  caminoPlaya.visible = mar.visible = espuma.visible = vePlaya;
+  caminoPlaya.material.opacity = playaActual; mar.material.opacity = playaActual; espuma.material.opacity = playaActual * 0.9;
+  if(vePlaya){
+    texMar.offset.x = Math.sin(tiempo * 0.25) * 0.08;
+    espuma.position.x = -4.4 + Math.sin(tiempo * 1.1) * 0.35;  // las olas van y vienen
+  }
+  camino.material.opacity = 1 - Math.max(nieveActual, playaActual);
   actualizarCopos(dt);
 }
 
@@ -1249,6 +1490,11 @@ function bucle(ahora){
     if(estado === 'choque' && tChoque > 0.9) finPartida();
   }
   for(const m of monedas) m.rotation.y = tiempo * 3.5;
+  for(const ob of objetosMapa){
+    ob.g.position.y = 1.15 + Math.sin(tiempo * 3 + ob.g.position.z) * 0.12;
+    ob.g.userData.pieza.rotation.y = Math.sin(tiempo * 2) * 0.6;
+    ob.g.children[1].scale.setScalar(1 + Math.sin(tiempo * 5) * 0.08);
+  }
   actualizarZorro(dt);
   actualizarSuelo(P.z);
   actualizarAmbiente(dt);
@@ -1264,9 +1510,35 @@ function bucle(ahora){
    ========================================================= */
 const $ = id => document.getElementById(id);
 const menuEl = $('menu'), hudEl = $('hud'), velo = $('velo'), panel = $('panel');
-const hDist = $('hDist'), hMon = $('hMon'), hMonPill = $('hMonPill');
+const hDist = $('hDist'), hMon = $('hMon'), hMonPill = $('hMonPill'), hObj = $('hObj'), hObjIco = $('hObjIco'), hObjPill = $('hObjPill');
 
+let mapaVista = MAPAS.findIndex(m => m.id === mapaActual);
+function faltaPara(mapa){ return mapa.requiere ? Math.max(0, mapa.requiere.n - (save.objetos[mapa.requiere.obj] || 0)) : 0; }
+function refrescarMapa(){
+  const m = MAPAS[mapaVista], abierto = save.mapas.includes(m.id);
+  $('mapaNombre').textContent = (abierto ? '' : '🔒 ') + m.nombre;
+  const info = $('mapaNombre').parentElement; info.classList.toggle('bloqueado', !abierto);
+  if(abierto) $('mapaDetalle').innerHTML = `<i class="ico-obj">${iconoObjeto(m.obj)}</i>${save.objetos[m.obj] || 0} ${m.objPlural}`;
+  else {
+    const r = m.requiere, req = mapaDeObjeto(r.obj);
+    $('mapaDetalle').innerHTML = `Reúne ${save.objetos[r.obj] || 0}/${r.n} <i class="ico-obj">${iconoObjeto(r.obj)}</i> ${req.objPlural}`;
+  }
+  $('btnJugar').classList.toggle('bloqueado', !abierto);
+}
+function cambiarMapa(paso){
+  sfx.boton();
+  mapaVista = (mapaVista + paso + MAPAS.length) % MAPAS.length;
+  const m = MAPAS[mapaVista];
+  if(save.mapas.includes(m.id) && m.id !== mapaActual){
+    mapaActual = save.mapa = m.id; guardar();
+    reiniciarMundo(); construirFondoMenu(mapaActual);
+  }
+  refrescarMapa();
+}
+$('mapaAnt').onclick = () => cambiarMapa(-1);
+$('mapaSig').onclick = () => cambiarMapa(1);
 function refrescarMenu(){
+  refrescarMapa();
   $('mNombre').textContent = save.nombre;
   $('mRecord').textContent = save.record;
   $('mMonedas').textContent = save.monedas;
@@ -1275,11 +1547,12 @@ function refrescarMenu(){
   $('mAvatar').textContent = esp === 'oso' ? (save.skin === 'polar' ? '🐻‍❄️' : '🐻') : '🦊';
 }
 function empezar(){
+  if(!save.mapas.includes(MAPAS[mapaVista].id) && estado === 'menu'){ sfx.choque(); return; }
   sfx.boton();
   cerrarPanel();
   reiniciarMundo();
   estado = 'jugando';
-  hDist.textContent = '0'; hMon.textContent = '0';
+  hDist.textContent = '0'; hMon.textContent = '0'; hObjPill.classList.add('oculto');
   menuEl.classList.add('oculto'); hudEl.classList.remove('oculto');
 }
 function pausar(){ estado = 'pausa'; abrirPanel('pausa'); }
@@ -1294,8 +1567,11 @@ function finPartida(){
   const nuevoRecord = metros > save.record;
   save.monedas += monedasRun; save.partidas++; save.metros += metros;
   if(nuevoRecord) save.record = metros;
+  for(const [k, n] of Object.entries(objetosRun)) save.objetos[k] = (save.objetos[k] || 0) + n;
+  const nuevos = [];
+  for(const m of MAPAS) if(!save.mapas.includes(m.id) && faltaPara(m) === 0){ save.mapas.push(m.id); nuevos.push(m); }
   guardar();
-  abrirPanel('fin', { metros, nuevoRecord });
+  abrirPanel('fin', { metros, nuevoRecord, nuevos, objetos:{ ...objetosRun } });
 }
 function alMenu(){
   cerrarPanel();
@@ -1322,6 +1598,7 @@ const PANELES = {
       <div class="stat"><b>${save.partidas}</b><span>Partidas</span></div>
       <div class="stat"><b>${(save.metros / 1000).toFixed(1)} km</b><span>Recorrido</span></div>
     </div>
+    <div class="coleccion">${MAPAS.map(m => `<div><i class="ico-obj">${iconoObjeto(m.obj)}</i>${save.objetos[m.obj] || 0}<small>${m.objNombre}</small></div>`).join('')}</div>
     <button class="btn" data-accion="cerrar">Listo</button>`,
 
   ajustes: () => `${titulo('Ajustes')}
@@ -1360,8 +1637,10 @@ const PANELES = {
     <button class="btn naranja" data-accion="reanudar">Continuar</button>
     <button class="btn suave" data-accion="menu">Salir al menú</button>`,
 
-  fin: ({ metros, nuevoRecord }) => `${titulo('¡Chocaste!', false)}
+  fin: ({ metros, nuevoRecord, nuevos = [], objetos = {} }) => `${titulo('¡Chocaste!', false)}
     ${nuevoRecord ? '<div class="record">¡Nuevo récord!</div>' : ''}
+    ${nuevos.map(m => `<div class="desbloqueo">🔓 ¡Nuevo mapa desbloqueado: ${m.nombre}!</div>`).join('')}
+    ${Object.keys(objetos).length ? `<div class="resumen">${Object.entries(objetos).map(([k, n]) => `<div class="stat"><b><i class="ico-obj">${iconoObjeto(k)}</i> +${n}</b><span>${mapaDeObjeto(k).objPlural}</span></div>`).join('')}</div>` : ''}
     <div class="resumen"><div class="stat"><b>${metros} m</b><span>Distancia</span></div><div class="stat"><b>+${monedasRun}</b><span>Monedas</span></div></div>
     <div class="resumen"><div class="stat"><b>${save.record} m</b><span>Récord</span></div><div class="stat"><b>${save.monedas}</b><span>Total monedas</span></div></div>
     <button class="btn naranja" data-accion="otra">Otra vez</button>
@@ -1426,7 +1705,9 @@ $('btnPausa').onclick = () => { if(estado === 'jugando'){ sfx.boton(); pausar();
 /* =========================================================
    Arranque
    ========================================================= */
+construirFondoMenu(mapaActual);
 reiniciarMundo();
+actualizarAmbiente(0, true);
 refrescarMenu();
 $('cargando').remove();
 requestAnimationFrame(t => { ultimo = t; bucle(t); });
@@ -1437,7 +1718,7 @@ if('serviceWorker' in navigator && !window.Capacitor && location.protocol === 'h
 }
 // Para pruebas automáticas
 window.__sendero = { get estado(){ return estado; }, P, get vel(){ return vel; }, set tJuego(v){ tJuego = v; }, get distancia(){ return distancia; }, obst, monedas, saltar, izquierda, derecha,
-  zonas, biomaEn, get musica(){ return musica.actual; }, get audio(){ return actx && actx.state; },
+  zonas, biomaEn, objetosMapa, get musica(){ return musica.actual; }, get audio(){ return actx && actx.state; },
   irA(z){ reiniciarMundo(); P.z = z; decorZ = z + 14; filaZ = z - 50; generarDecor(z - HORIZONTE); } };
 </script>
 </body>

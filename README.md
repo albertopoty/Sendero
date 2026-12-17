@@ -2,9 +2,11 @@
 
 Runner 3D low-poly (estilo Temple Run / Subway Surfers) hecho con Three.js en un único `index.html`.
 
-- Un zorro corre por un sendero de 3 carriles que pasa por zonas en orden aleatorio: **campo** (vallas, trigo, flores), **bosque** (pinos, setas, helechos) y **zona nevada** (pinos nevados, montones de nieve, copos cayendo).
+- Un zorro corre por un sendero de 3 carriles. Hay cuatro **mapas** que se eligen en el menú: **Campo** (vallas, trigo, flores), **Bosque** (pinos, setas, helechos), **Nieve** (pinos nevados, copos cayendo) y **Playa** (mar a la izquierda, arena mojada en el camino, palmeras en la arena seca).
+- Cada mapa tiene un **objeto único** que aparece cada 150-260 m: margarita (Campo), piña (Bosque), bloque de hielo (Nieve) y concha rosa (Playa). Reunir 10 objetos de un mapa desbloquea el siguiente. La colección se ve en Perfil.
 - Apariencias: cinco zorros, **oso pardo** y **oso polar** (se compran con monedas).
 - **Saltar** troncos (y correr por encima si saltas antes de llegar), **esquivar** rocas y recoger **monedas**. Con el tiempo aparecen troncos tumbados a lo largo del carril, rocas enormes que ocupan dos carriles y tramos en slalom.
+- (Las zonas al azar dentro de una partida siguen disponibles cambiando `ZONAS_MEZCLADAS` a `true`.)
 - La velocidad sube de 10 a 50 m/s durante los primeros **5 minutos** y después se mantiene constante.
 - Menú con **Perfil** y **Ajustes** arriba; **Apariencia**, **Jugar** y **Equipo (online, próximamente)** abajo.
 - Música propia generada con Web Audio (una tranquila para el menú y otra de acción en partida) y sonido de pasos según el terreno. Se puede quitar en Ajustes.
