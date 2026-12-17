@@ -64,6 +64,25 @@
   .coleccion div{background:#fff;border-radius:14px;padding:8px 4px;text-align:center;font-weight:900;font-size:15px}
   .coleccion .ico-obj{width:30px;height:30px;display:block;margin:0 auto 2px}
   .coleccion small{display:block;font-size:10.5px;font-weight:700;opacity:.7}
+  .receta{background:#fff;border-radius:18px;padding:10px 12px;display:grid;grid-template-columns:46px 1fr auto;gap:4px 10px;align-items:center;margin-bottom:10px}
+  .receta .emo{font-size:30px;line-height:46px;text-align:center;grid-row:span 2;background:var(--crema);border-radius:14px}
+  .receta .emo.cabeza{padding:4px}
+  .receta h3{margin:0;font-size:16px;font-weight:900;display:flex;align-items:center;gap:6px}
+  .receta p{margin:0;font-size:12.5px;line-height:1.3;opacity:.8;grid-column:2}
+  .receta .pie{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
+  .receta .accion{padding:8px 14px;border-radius:12px;font-weight:900;background:var(--naranja);color:#fff;white-space:nowrap}
+  .receta .accion.equipar{background:var(--verde)}
+  .receta .accion:disabled{opacity:.45}
+  .receta .accion.ya{background:var(--crema2);color:var(--tinta);opacity:1}
+  .niveles{display:inline-flex;gap:3px}
+  .niveles i{width:9px;height:9px;border-radius:50%;background:var(--crema2)}
+  .niveles i.on{background:var(--oro)}
+  .costes{display:flex;flex-wrap:wrap;gap:5px}
+  .coste{display:inline-flex;align-items:center;gap:3px;background:var(--crema);border-radius:999px;padding:3px 8px 3px 4px;font-weight:900;font-size:13px}
+  .coste.falta{color:#c0392b}
+  .coste .ico-obj{width:18px;height:18px}
+  .skin .costes{justify-content:center}
+  .pill-escudo{padding:7px 11px 7px 9px}
   .desbloqueo{background:var(--verde);color:#fff;border-radius:14px;padding:10px;text-align:center;font-weight:900;margin:8px 0}
   .ayuda{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 12px);text-align:center;margin:0;font-size:12px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
 
@@ -143,6 +162,9 @@
     </button>
     <div class="der">
       <div class="pill-monedas"><i class="moneda"></i><span id="mMonedas">0</span></div>
+      <button id="btnEquipo" class="icono" aria-label="Equipo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.9.3 5 2.6 5 5.8"/></svg>
+      </button>
       <button id="btnAjustes" class="icono" aria-label="Ajustes">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7"/><path d="M12 1.8v3M12 19.2v3M1.8 12h3M19.2 12h3M4.8 4.8 7 7M17 17l2.2 2.2M4.8 19.2 7 17M17 7l2.2-2.2"/></svg>
       </button>
@@ -189,9 +211,9 @@
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
       <span>JUGAR</span>
     </button>
-    <button id="btnEquipo" class="lateral">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.9.3 5 2.6 5 5.8"/></svg>
-      <span>Equipo</span><em>online</em>
+    <button id="btnTaller" class="lateral">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 11.5 4 20"/><path d="M9.5 5.5 13 2l3 1.5 5 5-3 3-3.5-3.5-2.5 2.5-2.5-2.5z"/></svg>
+      <span>Taller</span><em id="tallerAviso" class="oculto">¡listo!</em>
     </button>
   </nav>
   <p class="ayuda">Desliza ← → para cambiar de carril · ↑ para saltar · ↓ para bajar</p>
@@ -202,6 +224,7 @@
   <div class="hud-dist"><span id="hDist">0</span><small>m</small></div>
   <div class="hud-der">
     <div class="pill-monedas pill-objeto oculto" id="hObjPill"><i id="hObjIco" class="ico-obj"></i><span id="hObj">0</span></div>
+    <div class="pill-monedas pill-escudo oculto" id="hEscPill">🛡️<span id="hEsc">0</span></div>
     <div class="pill-monedas" id="hMonPill"><i class="moneda"></i><span id="hMon">0</span></div>
     <button id="btnPausa" class="icono" aria-label="Pausa">
       <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
@@ -217,7 +240,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 
 /* =========================================================
    Guardado
@@ -258,11 +281,17 @@ function iconoObjeto(obj){
 }
 const POR_DEFECTO = { nombre:'Zorrito', monedas:0, record:0, partidas:0, metros:0, skin:'rojo', skins:['rojo'],
   mapa:'campo', mapas:['campo'], objetos:{ margarita:0, pina:0, hielo:0, concha:0 },
+  recogidos:{ margarita:0, pina:0, hielo:0, concha:0 }, // total histórico (para desbloquear mapas aunque gastes objetos)
+  habilidades:{ hucha:0, iman:0, doble:0, escudo:0, buscador:0 },
   ajustes:{ sonido:true, musica:true, vibracion:true, calidad:'alta' } };
 function cargar(){
   try{
     const raw = localStorage.getItem(SAVE_KEY);
-    if(raw){ const d = JSON.parse(raw); return { ...structuredClone(POR_DEFECTO), ...d, ajustes:{ ...POR_DEFECTO.ajustes, ...(d.ajustes||{}) }, objetos:{ ...POR_DEFECTO.objetos, ...(d.objetos||{}) } }; }
+    if(raw){
+      const d = JSON.parse(raw), objetos = { ...POR_DEFECTO.objetos, ...(d.objetos||{}) };
+      return { ...structuredClone(POR_DEFECTO), ...d, ajustes:{ ...POR_DEFECTO.ajustes, ...(d.ajustes||{}) }, objetos,
+        recogidos:{ ...objetos, ...(d.recogidos||{}) }, habilidades:{ ...POR_DEFECTO.habilidades, ...(d.habilidades||{}) } };
+    }
   }catch(e){}
   return structuredClone(POR_DEFECTO);
 }
@@ -277,7 +306,39 @@ const SKINS = [
   { id:'dorado',   nombre:'Zorro dorado',   variante:'Dorado',   precio:800,  main:0xe9b73c, light:0xfff6d6, dark:0x6b4a12 },
   { id:'oso',      nombre:'Oso pardo',      variante:'Pardo',    precio:400,  main:0x7a4a2a, light:0xc99d70, dark:0x452a17, especie:'oso' },
   { id:'polar',    nombre:'Oso polar',      variante:'Polar',    precio:650,  main:0xf2f1ea, light:0xfdfcf7, dark:0xc9cdc6, especie:'oso' },
+  // Apariencias del Taller: se fabrican con objetos de los mapas
+  { id:'primavera', nombre:'Zorro primavera', variante:'Primavera', coste:{ margarita:15 },        main:0xf7f4ea, light:0xffd84a, dark:0x7d9a3c },
+  { id:'musgo',     nombre:'Oso musgo',       variante:'Musgo',     coste:{ pina:15 },             main:0x5f7a3a, light:0xbccb8c, dark:0x33401f, especie:'oso' },
+  { id:'glaciar',   nombre:'Zorro glaciar',   variante:'Glaciar',   coste:{ hielo:15 },            main:0x8fd0f0, light:0xf0faff, dark:0x2c6a94 },
+  { id:'coral',     nombre:'Oso coral',       variante:'Coral',     coste:{ concha:15 },           main:0xf29ab0, light:0xffe1e9, dark:0xa94a66, especie:'oso' },
+  { id:'arcoiris',  nombre:'Zorro arcoíris',  variante:'Arcoíris',  coste:{ margarita:10, pina:10, hielo:10, concha:10 }, main:0xa55cf0, light:0xffe46b, dark:0x2fb6d8 },
 ];
+// Habilidades del Taller: cada nivel tiene su receta de objetos
+const HABILIDADES = [
+  { id:'hucha', nombre:'Hucha', emo:'🐷', niveles:[{ margarita:5 }, { margarita:10 }, { margarita:20 }],
+    desc: n => `Al acabar la carrera ganas +${n * 15}% de las monedas recogidas.` },
+  { id:'iman', nombre:'Imán', emo:'🧲', niveles:[{ margarita:6, pina:4 }, { margarita:10, pina:8 }, { margarita:16, pina:14 }],
+    desc: n => `Atrae las monedas cercanas (${['', 'tu carril', 'carriles de al lado', 'los tres carriles'][n]}).` },
+  { id:'doble', nombre:'Doble salto', emo:'🪶', niveles:[{ pina:12 }],
+    desc: () => 'Pulsa saltar otra vez en el aire para dar un segundo salto.' },
+  { id:'escudo', nombre:'Escudo de hielo', emo:'🛡️', niveles:[{ hielo:6, margarita:6 }, { hielo:12, pina:6 }, { hielo:20, concha:4 }],
+    desc: n => `Empiezas cada carrera con ${n} escudo${n > 1 ? 's' : ''}: cada uno rompe un obstáculo en vez de chocar.` },
+  { id:'buscador', nombre:'Buscador', emo:'🔍', niveles:[{ concha:6 }, { concha:12 }, { concha:20 }],
+    desc: n => `Los objetos de los mapas salen un ${n * 15}% más a menudo.` },
+];
+const nivel = id => save.habilidades[id] || 0;
+const IMAN_RADIO = [0, 1.2, 3.2, 5.2];
+const tiene = coste => Object.entries(coste).every(([k, n]) => (save.objetos[k] || 0) >= n);
+function pagar(coste){
+  if(!tiene(coste)) return false;
+  for(const [k, n] of Object.entries(coste)) save.objetos[k] -= n;
+  return true;
+}
+const costeHTML = coste => `<span class="costes">${Object.entries(coste).map(([k, n]) =>
+  `<span class="coste ${(save.objetos[k] || 0) >= n ? '' : 'falta'}"><i class="ico-obj">${iconoObjeto(k)}</i>${n}</span>`).join('')}</span>`;
+// ¿hay algo que se pueda fabricar ya? (aviso en el botón Taller)
+const hayFabricable = () => HABILIDADES.some(h => nivel(h.id) < h.niveles.length && tiene(h.niveles[nivel(h.id)]))
+  || SKINS.some(k => k.coste && !save.skins.includes(k.id) && tiene(k.coste));
 // Animales en el orden en que salen en Apariencia
 const ESPECIES = [{ id:'zorro', nombre:'Zorro' }, { id:'oso', nombre:'Oso' }];
 // Cabeza del personaje en SVG con los colores de su apariencia (botón Apariencia y tarjetas)
@@ -810,7 +871,7 @@ function actualizarFondoMenu(){
 /* =========================================================
    Estado de partida
    ========================================================= */
-const P = { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9 };
+const P = { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, escudos:0, tInvul:0, dobleUsado:false };
 let estado = 'menu';          // menu | jugando | pausa | choque | fin
 let vel = V0, tJuego = 0, distancia = 0, monedasRun = 0;
 let filaZ = 0, decorZ = 0, fase = 0, tiempo = 0, mezclaCam = 0, tChoque = 0;
@@ -1075,7 +1136,7 @@ function generarFila(z, hueco){
   // objeto único del mapa: uno cada 150-260 m, a mitad de hueco y en un carril sin roca
   if(z < proxObjetoZ){
     const libres = carriles.filter(c => ocupado[c] !== 'roca');
-    if(libres.length && ponerObjeto(pick(libres), z - hueco * 0.5)) proxObjetoZ = z - rnd(150, 260);
+    if(libres.length && ponerObjeto(pick(libres), z - hueco * 0.5)) proxObjetoZ = z - rnd(150, 260) * (1 - 0.15 * nivel('buscador'));
   }
   return 0;
 }
@@ -1087,7 +1148,7 @@ function limpiarDetras(limite){
   for(let i = objetosMapa.length - 1; i >= 0; i--) if(objetosMapa[i].g.position.z > limite) quitarObjeto(i);
 }
 function quitarMoneda(i){
-  const m = monedas[i]; scene.remove(m); reservaMonedas.push(m);
+  const m = monedas[i]; scene.remove(m); reservaMonedas.push(m); m.userData.atraida = false;
   monedas[i] = monedas[monedas.length - 1]; monedas.pop();
 }
 
@@ -1095,7 +1156,7 @@ function reiniciarMundo(){
   limpiarDetras(-Infinity);
   objetosRun = {}; proxObjetoZ = -120;
   zonas.length = 1; zonas[0].bioma = mapaActual;
-  Object.assign(P, { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9 });
+  Object.assign(P, { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, escudos:nivel('escudo'), tInvul:0, dobleUsado:false });
   vel = V0; tJuego = 0; distancia = 0; monedasRun = 0;
   decorZ = 14; filaZ = -50;
   generarDecor(-HORIZONTE);
@@ -1161,6 +1222,9 @@ const sfx = {
     const [frec, q, vol] = P.suelo > 0 ? [380, 2.5, 0.13] : zona === 'playa' ? [950, 0.7, 0.05] : zona === 'nieve' ? [2600, 0.9, 0.06] : zona === 'bosque' ? [1300, 1.1, 0.05] : [700, 1.4, 0.06];
     golpe(t, frec * (0.9 + Math.random() * 0.2), q, 0.06, vol, actx.destination);
   },
+  dobleSalto: () => { pitido(480, 960, 0.14, 'triangle', 0.1); setTimeout(() => pitido(720, 1300, 0.1, 'sine', 0.06), 50); },
+  escudo: () => { pitido(1800, 600, 0.3, 'square', 0.07); pitido(900, 200, 0.35, 'triangle', 0.1); },
+  fabricar: () => { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => pitido(f, 0, 0.14, 'square', 0.05), i * 60)); },
   objeto: () => { [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => pitido(f, 0, 0.16, 'triangle', 0.08), i * 70)); },
   aterrizaje: () => {
     if(!save.ajustes.sonido || !audio() || actx.state !== 'running') return;
@@ -1255,6 +1319,10 @@ function derecha(){ if(estado === 'jugando' && P.carril < 1){ P.carril++; sfx.ca
 function saltar(){
   if(estado !== 'jugando') return;
   if(P.enSuelo){ P.vy = SALTO; P.enSuelo = false; P.tSalto = 0; sfx.salto(); }
+  // doble salto (Taller): en el aire, salvo si ya vas a tocar el suelo (entonces cuenta como salto anticipado)
+  else if(nivel('doble') && !P.dobleUsado && !(P.vy < 0 && P.y - P.suelo < 0.7)){
+    P.vy = SALTO * 0.92; P.dobleUsado = true; P.tSalto = 0; sfx.dobleSalto();
+  }
   else P.bufSalto = 0.15; // si se pulsa justo antes de aterrizar, salta al tocar el suelo
 }
 function bajar(){ if(estado === 'jugando' && !P.enSuelo) P.vy = Math.min(P.vy, -20); }
@@ -1294,6 +1362,20 @@ function sueloBajo(yAntes){
   for(const o of obst) if(o.plataforma && yAntes >= o.alto - 0.1 && encima(o)) suelo = Math.max(suelo, o.alto);
   return suelo;
 }
+// Escudo de hielo (Taller): burbuja alrededor del personaje mientras quedan escudos
+const burbuja = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 1),
+  new THREE.MeshBasicMaterial({ color:0x7fd6ff, transparent:true, opacity:0.3, depthWrite:false, fog:false }));
+burbuja.add(new THREE.LineSegments(new THREE.WireframeGeometry(burbuja.geometry),
+  new THREE.LineBasicMaterial({ color:0xe6f8ff, transparent:true, opacity:0.55, depthWrite:false, fog:false })));
+burbuja.visible = false; scene.add(burbuja);
+function romperObstaculo(i){
+  const o = obst[i];
+  devolver(o.m); obst[i] = obst[obst.length - 1]; obst.pop();
+  P.escudos--; P.tInvul = 0.6;
+  sfx.escudo(); vibrar([30, 30, 30]);
+  hEsc.textContent = P.escudos; hEscPill.classList.toggle('oculto', P.escudos <= 0);
+  hEscPill.classList.remove('salta'); void hEscPill.offsetWidth; hEscPill.classList.add('salta');
+}
 function actualizarJuego(dt){
   tJuego += dt;
   vel = tJuego < T_RAMPA ? V0 + (VMAX - V0) * (tJuego / T_RAMPA) : VMAX;
@@ -1314,7 +1396,7 @@ function actualizarJuego(dt){
   P.suelo = sueloBajo(yAntes);
   if(P.y <= P.suelo){
     if(!P.enSuelo){ P.tAterrizaje = 0; sfx.aterrizaje(); }
-    P.y = P.suelo; P.vy = 0; P.enSuelo = true;
+    P.y = P.suelo; P.vy = 0; P.enSuelo = true; P.dobleUsado = false;
     if(P.bufSalto > 0){ P.bufSalto = 0; saltar(); }
   } else if(P.enSuelo && P.vy <= 0){
     P.enSuelo = false; // se acabó el tronco: cae
@@ -1324,13 +1406,27 @@ function actualizarJuego(dt){
   generarDecor(P.z - HORIZONTE);
 
   // choques
-  for(const o of obst){
-    if(encima(o) && P.y < o.alto - 0.08){ chocar(); return; }
+  if(P.tInvul > 0) P.tInvul -= dt;
+  for(let i = obst.length - 1; i >= 0; i--){
+    const o = obst[i];
+    if(encima(o) && P.y < o.alto - 0.08){
+      if(P.tInvul > 0) continue;
+      if(P.escudos > 0){ romperObstaculo(i); continue; }
+      chocar(); return;
+    }
   }
   // monedas
-  const cy = P.y + 0.7;
+  const cy = P.y + 0.7, radioIman = IMAN_RADIO[nivel('iman')];
   for(let i = monedas.length - 1; i >= 0; i--){
     const m = monedas[i];
+    if(radioIman){
+      const dz = m.position.z - P.z;
+      if(m.userData.atraida || (dz < 1 && dz > -9 && Math.abs(m.position.x - P.x) < radioIman)){
+        m.userData.atraida = true;
+        const k = Math.min(1, dt * 14);
+        m.position.x += (P.x - m.position.x) * k; m.position.y += (cy - m.position.y) * k; m.position.z += (P.z - m.position.z) * k;
+      }
+    }
     if(Math.abs(m.position.z - P.z) < 0.9 && Math.abs(m.position.x - P.x) < 0.85 && Math.abs(m.position.y - cy) < 1.05){
       quitarMoneda(i); monedasRun++; sfx.moneda();
       hMon.textContent = monedasRun;
@@ -1496,6 +1592,14 @@ function bucle(ahora){
     ob.g.children[1].scale.setScalar(1 + Math.sin(tiempo * 5) * 0.08);
   }
   actualizarZorro(dt);
+  burbuja.visible = estado === 'jugando' && (P.escudos > 0 || P.tInvul > 0);
+  if(burbuja.visible){
+    burbuja.position.set(P.x, P.y + 0.75, P.z);
+    burbuja.rotation.y = tiempo; burbuja.scale.setScalar(1 + Math.sin(tiempo * 4) * 0.04 + Math.max(0, P.tInvul) * 0.6);
+    const op = P.escudos > 0 ? 1 : P.tInvul / 0.6;
+    burbuja.material.opacity = 0.3 * op; burbuja.children[0].material.opacity = 0.55 * op;
+  }
+  zorro.raiz.visible = !(estado === 'jugando' && P.tInvul > 0 && Math.sin(tiempo * 40) > 0);
   actualizarSuelo(P.z);
   actualizarAmbiente(dt);
   actualizarCamara(dt);
@@ -1511,9 +1615,10 @@ function bucle(ahora){
 const $ = id => document.getElementById(id);
 const menuEl = $('menu'), hudEl = $('hud'), velo = $('velo'), panel = $('panel');
 const hDist = $('hDist'), hMon = $('hMon'), hMonPill = $('hMonPill'), hObj = $('hObj'), hObjIco = $('hObjIco'), hObjPill = $('hObjPill');
+const hEsc = $('hEsc'), hEscPill = $('hEscPill');
 
 let mapaVista = MAPAS.findIndex(m => m.id === mapaActual);
-function faltaPara(mapa){ return mapa.requiere ? Math.max(0, mapa.requiere.n - (save.objetos[mapa.requiere.obj] || 0)) : 0; }
+function faltaPara(mapa){ return mapa.requiere ? Math.max(0, mapa.requiere.n - (save.recogidos[mapa.requiere.obj] || 0)) : 0; }
 function refrescarMapa(){
   const m = MAPAS[mapaVista], abierto = save.mapas.includes(m.id);
   $('mapaNombre').textContent = (abierto ? '' : '🔒 ') + m.nombre;
@@ -1521,7 +1626,7 @@ function refrescarMapa(){
   if(abierto) $('mapaDetalle').innerHTML = `<i class="ico-obj">${iconoObjeto(m.obj)}</i>${save.objetos[m.obj] || 0} ${m.objPlural}`;
   else {
     const r = m.requiere, req = mapaDeObjeto(r.obj);
-    $('mapaDetalle').innerHTML = `Reúne ${save.objetos[r.obj] || 0}/${r.n} <i class="ico-obj">${iconoObjeto(r.obj)}</i> ${req.objPlural}`;
+    $('mapaDetalle').innerHTML = `Reúne ${save.recogidos[r.obj] || 0}/${r.n} <i class="ico-obj">${iconoObjeto(r.obj)}</i> ${req.objPlural}`;
   }
   $('btnJugar').classList.toggle('bloqueado', !abierto);
 }
@@ -1542,6 +1647,7 @@ function refrescarMenu(){
   $('mNombre').textContent = save.nombre;
   $('mRecord').textContent = save.record;
   $('mMonedas').textContent = save.monedas;
+  $('tallerAviso').classList.toggle('oculto', !hayFabricable());
   const esp = (SKINS.find(k => k.id === save.skin) || SKINS[0]).especie;
   $('iconoApariencia').innerHTML = cabezaSVG(SKINS.find(k => k.id === save.skin) || SKINS[0]);
   $('mAvatar').textContent = esp === 'oso' ? (save.skin === 'polar' ? '🐻‍❄️' : '🐻') : '🦊';
@@ -1553,6 +1659,7 @@ function empezar(){
   reiniciarMundo();
   estado = 'jugando';
   hDist.textContent = '0'; hMon.textContent = '0'; hObjPill.classList.add('oculto');
+  hEsc.textContent = P.escudos; hEscPill.classList.toggle('oculto', P.escudos <= 0);
   menuEl.classList.add('oculto'); hudEl.classList.remove('oculto');
 }
 function pausar(){ estado = 'pausa'; abrirPanel('pausa'); }
@@ -1565,13 +1672,17 @@ function finPartida(){
   estado = 'fin';
   const metros = Math.floor(distancia);
   const nuevoRecord = metros > save.record;
-  save.monedas += monedasRun; save.partidas++; save.metros += metros;
+  const extraHucha = Math.round(monedasRun * 0.15 * nivel('hucha'));
+  save.monedas += monedasRun + extraHucha; save.partidas++; save.metros += metros;
   if(nuevoRecord) save.record = metros;
-  for(const [k, n] of Object.entries(objetosRun)) save.objetos[k] = (save.objetos[k] || 0) + n;
+  for(const [k, n] of Object.entries(objetosRun)){
+    save.objetos[k] = (save.objetos[k] || 0) + n;
+    save.recogidos[k] = (save.recogidos[k] || 0) + n;
+  }
   const nuevos = [];
   for(const m of MAPAS) if(!save.mapas.includes(m.id) && faltaPara(m) === 0){ save.mapas.push(m.id); nuevos.push(m); }
   guardar();
-  abrirPanel('fin', { metros, nuevoRecord, nuevos, objetos:{ ...objetosRun } });
+  abrirPanel('fin', { metros, nuevoRecord, nuevos, objetos:{ ...objetosRun }, extraHucha });
 }
 function alMenu(){
   cerrarPanel();
@@ -1615,15 +1726,38 @@ const PANELES = {
 
   apariencia: () => `${titulo('Apariencia')}
     ${ESPECIES.map(e => `<div class="especie">${e.nombre}</div>
-    <div class="skins">${SKINS.filter(s => (s.especie || 'zorro') === e.id).sort((a, b) => a.precio - b.precio).map(s => {
-      const tiene = save.skins.includes(s.id), equipada = save.skin === s.id;
+    <div class="skins">${SKINS.filter(s => (s.especie || 'zorro') === e.id).sort((a, b) => (a.coste ? 1e4 : a.precio) - (b.coste ? 1e4 : b.precio)).map(s => {
+      const suya = save.skins.includes(s.id), equipada = save.skin === s.id;
       const accion = equipada ? `<button class="accion ya" disabled>Equipado</button>`
-        : tiene ? `<button class="accion equipar" data-accion="equipar" data-id="${s.id}">Equipar</button>`
+        : suya ? `<button class="accion equipar" data-accion="equipar" data-id="${s.id}">Equipar</button>`
+        : s.coste ? `${costeHTML(s.coste)}<button class="accion" data-accion="comprar" data-id="${s.id}" ${tiene(s.coste) ? '' : 'disabled'}>🔨 Fabricar</button>`
         : `<button class="accion" data-accion="comprar" data-id="${s.id}" ${save.monedas < s.precio ? 'disabled' : ''}><i class="moneda"></i>${s.precio}</button>`;
       return `<div class="skin ${equipada ? 'equipada' : ''}" data-accion="probar" data-id="${s.id}">
         <i class="cabeza">${cabezaSVG(s)}</i>
         ${s.variante}${accion}</div>`;
     }).join('')}</div>`).join('')}`,
+
+  taller: () => `${titulo('Taller')}
+    <div class="coleccion">${MAPAS.map(m => `<div><i class="ico-obj">${iconoObjeto(m.obj)}</i>${save.objetos[m.obj] || 0}<small>${m.objNombre}</small></div>`).join('')}</div>
+    <div class="especie">Habilidades</div>
+    ${HABILIDADES.map(h => {
+      const n = nivel(h.id), max = h.niveles.length, coste = h.niveles[n];
+      const pips = max > 1 ? `<span class="niveles">${h.niveles.map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>` : '';
+      const pie = n >= max ? `<span></span><button class="accion ya" disabled>${max > 1 ? 'Nivel máximo' : 'Fabricada'}</button>`
+        : `${costeHTML(coste)}<button class="accion" data-accion="fabricar" data-id="${h.id}" ${tiene(coste) ? '' : 'disabled'}>🔨 ${n ? 'Mejorar' : 'Fabricar'}</button>`;
+      return `<div class="receta"><span class="emo">${h.emo}</span><h3>${h.nombre}${pips}</h3>
+        <p>${h.desc(Math.min(max, n + (n < max ? 1 : 0)))}${n && n < max ? ' <b>(siguiente nivel)</b>' : ''}</p>
+        <div class="pie">${pie}</div></div>`;
+    }).join('')}
+    <div class="especie">Apariencias</div>
+    ${SKINS.filter(s => s.coste).map(s => {
+      const suya = save.skins.includes(s.id), equipada = save.skin === s.id;
+      const pie = equipada ? `<span></span><button class="accion ya" disabled>Equipado</button>`
+        : suya ? `<span></span><button class="accion equipar" data-accion="equipar" data-id="${s.id}">Equipar</button>`
+        : `${costeHTML(s.coste)}<button class="accion" data-accion="comprar" data-id="${s.id}" ${tiene(s.coste) ? '' : 'disabled'}>🔨 Fabricar</button>`;
+      return `<div class="receta"><span class="emo cabeza">${cabezaSVG(s)}</span><h3>${s.nombre}</h3>
+        <p>Apariencia exclusiva del Taller.</p><div class="pie">${pie}</div></div>`;
+    }).join('')}`,
 
   equipo: () => `${titulo('Equipo <span class="pronto">Próximamente</span>')}
     <p class="texto">Crea un equipo con tus amigos o únete con un código. Los metros que recorráis se sumarán al marcador del equipo y competiréis en una clasificación semanal.</p>
@@ -1637,11 +1771,11 @@ const PANELES = {
     <button class="btn naranja" data-accion="reanudar">Continuar</button>
     <button class="btn suave" data-accion="menu">Salir al menú</button>`,
 
-  fin: ({ metros, nuevoRecord, nuevos = [], objetos = {} }) => `${titulo('¡Chocaste!', false)}
+  fin: ({ metros, nuevoRecord, nuevos = [], objetos = {}, extraHucha = 0 }) => `${titulo('¡Chocaste!', false)}
     ${nuevoRecord ? '<div class="record">¡Nuevo récord!</div>' : ''}
     ${nuevos.map(m => `<div class="desbloqueo">🔓 ¡Nuevo mapa desbloqueado: ${m.nombre}!</div>`).join('')}
     ${Object.keys(objetos).length ? `<div class="resumen">${Object.entries(objetos).map(([k, n]) => `<div class="stat"><b><i class="ico-obj">${iconoObjeto(k)}</i> +${n}</b><span>${mapaDeObjeto(k).objPlural}</span></div>`).join('')}</div>` : ''}
-    <div class="resumen"><div class="stat"><b>${metros} m</b><span>Distancia</span></div><div class="stat"><b>+${monedasRun}</b><span>Monedas</span></div></div>
+    <div class="resumen"><div class="stat"><b>${metros} m</b><span>Distancia</span></div><div class="stat"><b>+${monedasRun}${extraHucha ? ` <small>+${extraHucha} 🐷</small>` : ''}</b><span>Monedas</span></div></div>
     <div class="resumen"><div class="stat"><b>${save.record} m</b><span>Récord</span></div><div class="stat"><b>${save.monedas}</b><span>Total monedas</span></div></div>
     <button class="btn naranja" data-accion="otra">Otra vez</button>
     <button class="btn suave" data-accion="menu">Menú</button>`,
@@ -1650,7 +1784,7 @@ const PANELES = {
 function abrirPanel(tipo, datos){
   panelActual = tipo; confirmarBorrado = false;
   panel.innerHTML = PANELES[tipo](datos);
-  velo.classList.toggle('hoja', tipo === 'apariencia');
+  velo.classList.toggle('hoja', tipo === 'apariencia' || tipo === 'taller');
   velo.classList.remove('oculto');
 }
 function repintarPanel(){ panel.innerHTML = PANELES[panelActual](); }
@@ -1660,7 +1794,7 @@ function cerrarPanel(){
     if(v) save.nombre = v.slice(0, 14);
     guardar();
   }
-  if(panelActual === 'apariencia') aplicarSkin(save.skin);
+  if(panelActual === 'apariencia' || panelActual === 'taller') aplicarSkin(save.skin);
   panelActual = null;
   velo.classList.add('oculto');
   refrescarMenu();
@@ -1682,9 +1816,19 @@ panel.addEventListener('click', e => {
   else if(a === 'comprar'){
     e.stopPropagation();
     const s = SKINS.find(k => k.id === b.dataset.id);
-    if(s && save.monedas >= s.precio && !save.skins.includes(s.id)){
-      save.monedas -= s.precio; save.skins.push(s.id); save.skin = s.id; guardar();
+    if(!s || save.skins.includes(s.id)) return;
+    const pagado = s.coste ? pagar(s.coste) : save.monedas >= s.precio && ((save.monedas -= s.precio), true);
+    if(pagado){
+      if(s.coste) sfx.fabricar();
+      save.skins.push(s.id); save.skin = s.id; guardar();
       aplicarSkin(s.id); repintarPanel(); refrescarMenu();
+    }
+  }
+  else if(a === 'fabricar'){
+    const h = HABILIDADES.find(k => k.id === b.dataset.id), n = nivel(h.id);
+    if(h && n < h.niveles.length && pagar(h.niveles[n])){
+      save.habilidades[h.id] = n + 1; guardar(); sfx.fabricar(); vibrar(40);
+      repintarPanel(); refrescarMenu();
     }
   }
   else if(a === 'reanudar') reanudar();
@@ -1700,6 +1844,7 @@ $('btnPerfil').onclick = () => { sfx.boton(); abrirPanel('perfil'); };
 $('btnAjustes').onclick = () => { sfx.boton(); abrirPanel('ajustes'); };
 $('btnApariencia').onclick = () => { sfx.boton(); abrirPanel('apariencia'); };
 $('btnEquipo').onclick = () => { sfx.boton(); abrirPanel('equipo'); };
+$('btnTaller').onclick = () => { sfx.boton(); abrirPanel('taller'); };
 $('btnPausa').onclick = () => { if(estado === 'jugando'){ sfx.boton(); pausar(); } };
 
 /* =========================================================
@@ -1718,7 +1863,7 @@ if('serviceWorker' in navigator && !window.Capacitor && location.protocol === 'h
 }
 // Para pruebas automáticas
 window.__sendero = { get estado(){ return estado; }, P, get vel(){ return vel; }, set tJuego(v){ tJuego = v; }, get distancia(){ return distancia; }, obst, monedas, saltar, izquierda, derecha,
-  zonas, biomaEn, objetosMapa, get musica(){ return musica.actual; }, get audio(){ return actx && actx.state; },
+  zonas, biomaEn, objetosMapa, get save(){ return save; }, guardar, get musica(){ return musica.actual; }, get audio(){ return actx && actx.state; },
   irA(z){ reiniciarMundo(); P.z = z; decorZ = z + 14; filaZ = z - 50; generarDecor(z - HORIZONTE); } };
 </script>
 </body>
