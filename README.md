@@ -3,7 +3,11 @@
 Runner 3D low-poly (estilo Temple Run / Subway Surfers) hecho con Three.js en un único `index.html`.
 
 - Un zorro corre por un sendero de 3 carriles. Hay cuatro **mapas** que se eligen en el menú: **Campo** (vallas, trigo, flores), **Bosque** (pinos, setas, helechos), **Nieve** (pinos nevados, copos cayendo) y **Playa** (mar a la izquierda, arena mojada en el camino, palmeras en la arena seca).
-- Cada mapa tiene un **objeto único** que aparece cada 150-260 m: margarita (Campo), piña (Bosque), bloque de hielo (Nieve) y concha rosa (Playa). Reunir 10 objetos de un mapa desbloquea el siguiente. La colección se ve en Perfil.
+- Cada mapa tiene un **objeto único** que aparece cada 150-260 m: margarita (Campo), piña (Bosque), bloque de hielo (Nieve) y concha rosa (Playa). Reunir 10 objetos (en total, aunque luego los gastes) de un mapa desbloquea el siguiente. La colección se ve en Perfil.
+- **Taller** (botón abajo a la derecha): los objetos se gastan en habilidades y apariencias exclusivas.
+  - Habilidades: Hucha (+15% de monedas por nivel), Imán (atrae monedas, 3 niveles), Doble salto, Escudo de hielo (1-3 escudos por carrera; cada uno rompe un obstáculo) y Buscador (objetos un 15% más a menudo por nivel).
+  - Apariencias: Zorro primavera, Oso musgo, Zorro glaciar, Oso coral y Zorro arcoíris.
+  - Las recetas están en `HABILIDADES` y en las entradas de `SKINS` con `coste` (index.html).
 - Apariencias: cinco zorros, **oso pardo** y **oso polar** (se compran con monedas).
 - **Saltar** troncos (y correr por encima si saltas antes de llegar), **esquivar** rocas y recoger **monedas**. Con el tiempo aparecen troncos tumbados a lo largo del carril, rocas enormes que ocupan dos carriles y tramos en slalom.
 - (Las zonas al azar dentro de una partida siguen disponibles cambiando `ZONAS_MEZCLADAS` a `true`.)
