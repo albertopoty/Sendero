@@ -969,42 +969,54 @@ function crearVaca(){
   return A.fin();
 }
 function crearCerdo(){
-  const A = baseAnimal(), { mats, caja, cuerpo, cabeza, cola } = A;
-  const torso = A.bola(1, mats.main); torso.scale.set(0.42, 0.38, 0.62); torso.position.y = 0.76; cuerpo.add(torso);
-  const panza = caja(0.46, 0.1, 0.7, mats.light); panza.position.set(0, 0.44, 0); cuerpo.add(panza);
-  cabeza.position.set(0, 0.92, -0.6);
-  cabeza.add(caja(0.5, 0.46, 0.4, mats.main));
-  const morro = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, 0.14, 14), mats.light); morro.rotation.x = Math.PI / 2; morro.position.set(0, -0.06, -0.25); cabeza.add(morro);
+  const A = baseAnimal(), { mats, caja, bola, cuerpo, cabeza, cola } = A;
+  // cuerpo rechoncho: un barril redondo con lomo y papada que se funden con la cabeza
+  const torso = bola(1, mats.main); torso.scale.set(0.56, 0.5, 0.74); torso.position.set(0, 0.78, 0.02); cuerpo.add(torso);
+  const lomo = bola(1, mats.main); lomo.scale.set(0.5, 0.42, 0.5); lomo.position.set(0, 0.86, 0.28); cuerpo.add(lomo);
+  const pecho = bola(1, mats.main); pecho.scale.set(0.48, 0.44, 0.42); pecho.position.set(0, 0.8, -0.36); cuerpo.add(pecho);
+  cabeza.position.set(0, 0.92, -0.66);
+  const craneo = bola(1, mats.main); craneo.scale.set(0.34, 0.31, 0.3); cabeza.add(craneo);
+  for(const s of [-1, 1]){ const moflete = bola(1, mats.main); moflete.scale.set(0.15, 0.14, 0.15); moflete.position.set(s * 0.18, -0.12, -0.12); cabeza.add(moflete); }
+  const morro = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.2, 16), mats.light); morro.rotation.x = Math.PI / 2; morro.position.set(0, -0.06, -0.3); cabeza.add(morro);
+  const disco = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.02, 16), mats.light); disco.rotation.x = Math.PI / 2; disco.position.set(0, -0.06, -0.41); cabeza.add(disco);
   for(const s of [-1, 1]){
-    const ventana = caja(0.04, 0.07, 0.03, mats.dark); ventana.position.set(s * 0.05, -0.06, -0.325); cabeza.add(ventana);
-    const oreja = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.22, 4), mats.dark); oreja.rotation.set(-0.7, Math.PI / 4, -s * 0.35);
-    oreja.position.set(s * 0.17, 0.27, -0.04); cabeza.add(oreja);
+    const ventana = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 8), mats.dark); ventana.rotation.x = Math.PI / 2; ventana.position.set(s * 0.06, -0.06, -0.422); cabeza.add(ventana);
+    // orejas caídas hacia delante, triangulares y algo gruesas
+    const oreja = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.32, 3), mats.dark); oreja.scale.z = 0.4;
+    oreja.rotation.set(-0.8, 0, -s * 0.5); oreja.position.set(s * 0.21, 0.3, -0.06); cabeza.add(oreja);
   }
-  A.ojos(0.14, 0.09, -0.205);
-  A.ponerPatas(0.42, 0.16, 0.2, 0.34, mats.main, mats.dark);
-  cola.position.set(0, 0.86, 0.6);
-  const rizo = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.025, 6, 12, Math.PI * 1.6), mats.dark); rizo.rotation.y = Math.PI / 2; rizo.position.set(0, 0.04, 0.05); cola.add(rizo);
+  A.ojos(0.13, 0.1, -0.27);
+  A.ponerPatas(0.38, 0.19, 0.27, 0.4, mats.main, mats.dark);
+  cola.position.set(0, 0.88, 0.74);
+  const rizo = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.028, 8, 16, Math.PI * 1.7), mats.dark); rizo.rotation.y = Math.PI / 2; rizo.position.set(0, 0.05, 0.04); cola.add(rizo);
   return A.fin();
 }
 function crearOveja(){
   const A = baseAnimal(), { mats, caja, bola, cuerpo, cabeza, cola } = A;
-  // lana: un montón de bolas alrededor del cuerpo
-  const lana = bola(1, mats.main); lana.scale.set(0.46, 0.4, 0.62); lana.position.y = 0.92; cuerpo.add(lana);
-  for(const [x, y, z, r] of [[0.28, 1.08, -0.3, 0.24], [-0.28, 1.08, -0.3, 0.24], [0.3, 1.1, 0.12, 0.25], [-0.3, 1.1, 0.12, 0.25], [0, 1.24, -0.1, 0.25],
-    [0, 1.22, 0.3, 0.24], [0.34, 0.86, 0.36, 0.22], [-0.34, 0.86, 0.36, 0.22], [0.36, 0.84, -0.2, 0.22], [-0.36, 0.84, -0.2, 0.22], [0, 0.98, -0.52, 0.27]]){
-    const b = bola(r, mats.main); b.position.set(x, y, z); cuerpo.add(b);
+  // lana: núcleo grande y vellones repartidos de forma uniforme sobre un elipsoide (espiral de Fibonacci)
+  const RX = 0.56, RY = 0.48, RZ = 0.74, CY = 0.92;
+  const nucleo = bola(1, mats.main); nucleo.scale.set(RX, RY, RZ); nucleo.position.y = CY; cuerpo.add(nucleo);
+  const N = 46, oro = Math.PI * (3 - Math.sqrt(5));
+  for(let i = 0; i < N; i++){
+    const y = 1 - (i + 0.5) / N * 2, r = Math.sqrt(1 - y * y), a = i * oro;
+    if(y < -0.55) continue; // por debajo no hace falta (no se ve y deja sitio a las patas)
+    const b = bola(0.17 + (i % 3) * 0.025, mats.main);
+    b.position.set(Math.cos(a) * r * RX * 0.92, CY + y * RY * 0.92, Math.sin(a) * r * RZ * 0.92); cuerpo.add(b);
   }
-  cabeza.position.set(0, 1.18, -0.68);
-  const cara = caja(0.32, 0.36, 0.42, mats.light); cara.position.set(0, -0.04, -0.06); cara.rotation.x = 0.25; cabeza.add(cara);
-  const flequillo = bola(0.17, mats.main); flequillo.position.set(0, 0.17, 0.02); cabeza.add(flequillo);
+  cabeza.position.set(0, 1.14, -0.74);
+  const cara = bola(1, mats.light); cara.scale.set(0.2, 0.25, 0.3); cara.position.set(0, -0.06, -0.08); cara.rotation.x = 0.35; cabeza.add(cara);
+  const morro = bola(1, mats.light); morro.scale.set(0.16, 0.14, 0.14); morro.position.set(0, -0.2, -0.26); cabeza.add(morro);
+  for(const [x, y, z, r] of [[0, 0.17, 0.02, 0.15], [-0.1, 0.12, 0.08, 0.12], [0.1, 0.12, 0.08, 0.12], [0, 0.1, -0.1, 0.11]]){
+    const v = bola(r, mats.main); v.position.set(x, y, z); cabeza.add(v);
+  }
   for(const s of [-1, 1]){
-    const oreja = caja(0.22, 0.07, 0.12, mats.light); oreja.position.set(s * 0.22, 0.06, 0.04); oreja.rotation.z = -s * 0.3; cabeza.add(oreja);
-    const ojo = caja(0.07, 0.08, 0.04, mats.negro); ojo.position.set(s * 0.1, 0.04, -0.25); cabeza.add(ojo);
+    const oreja = bola(1, mats.light); oreja.scale.set(0.13, 0.045, 0.07); oreja.position.set(s * 0.24, 0.04, 0.02); oreja.rotation.z = -s * 0.35; cabeza.add(oreja);
+    const ojo = caja(0.06, 0.075, 0.04, mats.negro); ojo.position.set(s * 0.1, 0.0, -0.27); ojo.rotation.y = s * 0.35; cabeza.add(ojo);
   }
-  const nariz = caja(0.1, 0.05, 0.04, mats.dark); nariz.position.set(0, -0.15, -0.3); cabeza.add(nariz);
-  A.ponerPatas(0.62, 0.12, 0.2, 0.36, mats.light, mats.dark);
-  cola.position.set(0, 1.0, 0.6);
-  const pompon = bola(0.13, mats.main); pompon.position.set(0, 0, 0.06); cola.add(pompon);
+  const nariz = caja(0.09, 0.04, 0.03, mats.dark); nariz.position.set(0, -0.19, -0.4); cabeza.add(nariz);
+  A.ponerPatas(0.52, 0.15, 0.24, 0.4, mats.light, mats.dark);
+  cola.position.set(0, 0.94, 0.76);
+  const pompon = bola(0.15, mats.main); pompon.position.set(0, -0.02, 0.04); cola.add(pompon);
   return A.fin();
 }
 function crearCaballo(){
@@ -1030,8 +1042,9 @@ function crearCaballo(){
 }
 function crearArdilla(){
   const A = baseAnimal(), { mats, caja, bola, cuerpo, cabeza, cola } = A;
-  const torso = bola(1, mats.main); torso.scale.set(0.27, 0.27, 0.42); torso.position.y = 0.55; cuerpo.add(torso);
-  const panza = caja(0.3, 0.3, 0.12, mats.light); panza.position.set(0, 0.55, -0.32); panza.rotation.x = 0.3; cuerpo.add(panza);
+  const torso = bola(1, mats.main); torso.scale.set(0.31, 0.32, 0.42); torso.position.y = 0.56;
+  for(const s of [-1, 1]){ const anca = bola(1, mats.main); anca.scale.set(0.12, 0.2, 0.2); anca.position.set(s * 0.2, 0.5, 0.18); cuerpo.add(anca); } cuerpo.add(torso);
+  const panza = bola(1, mats.light); panza.scale.set(0.2, 0.22, 0.1); panza.position.set(0, 0.56, -0.34); panza.rotation.x = 0.3; cuerpo.add(panza);
   cabeza.position.set(0, 0.84, -0.4);
   cabeza.add(caja(0.38, 0.34, 0.36, mats.main));
   const mof = caja(0.3, 0.14, 0.14, mats.light); mof.position.set(0, -0.09, -0.15); cabeza.add(mof);
@@ -1041,15 +1054,23 @@ function crearArdilla(){
     const oreja = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 6), mats.main); oreja.position.set(s * 0.12, 0.23, 0.04); oreja.rotation.z = -s * 0.15; cabeza.add(oreja);
     const pincel = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.08, 6), mats.dark); pincel.position.y = 0.09; oreja.add(pincel);
   }
-  A.ponerPatas(0.34, 0.11, 0.15, 0.28, mats.main, mats.dark, -0.22);
-  // cola enorme y peluda que sube por la espalda y se riza hacia delante
-  cola.position.set(0, 0.6, 0.38);
-  for(let i = 0; i <= 10; i++){
-    const t = i / 10, ang = t * 2.6; // arco desde atrás hacia arriba y adelante
-    const r = 0.2 + Math.sin(t * Math.PI) * 0.11;
-    const b = bola(r, mats.main); b.position.set(((i % 3) - 1) * 0.03, 0.05 + Math.sin(ang * 0.75) * 0.95, 0.12 + Math.sin(ang) * 0.32 - t * 0.28); cola.add(b);
+  A.ponerPatas(0.34, 0.12, 0.16, 0.28, mats.main, mats.dark, -0.22);
+  // cola: un penacho continuo (tubo con radio variable) que sube por la espalda y se riza hacia delante
+  cola.position.set(0, 0.56, 0.36);
+  const curva = new THREE.CatmullRomCurve3([[0, 0, 0], [0, 0.18, 0.2], [0, 0.5, 0.3], [0, 0.82, 0.22], [0, 1.02, 0.02], [0, 1.04, -0.2], [0, 0.92, -0.32]].map(p => new THREE.Vector3(...p)));
+  const SEG = 48, RAD = 14, tubo = new THREE.TubeGeometry(curva, SEG, 1, RAD, false);
+  const pos = tubo.attributes.position, centro = new THREE.Vector3(), v = new THREE.Vector3();
+  for(let i = 0; i <= SEG; i++){
+    const t = i / SEG, radio = 0.07 + 0.24 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.08)), 0.7) + 0.02;
+    curva.getPointAt(t, centro);
+    for(let j = 0; j <= RAD; j++){
+      const k = i * (RAD + 1) + j; v.fromBufferAttribute(pos, k).sub(centro);
+      const pelo = 1 + 0.07 * Math.sin(j / RAD * Math.PI * 2 * 5); // borde algo irregular, como pelo
+      v.multiplyScalar(radio * pelo).add(centro); pos.setXYZ(k, v.x, v.y, v.z);
+    }
   }
-  const punta = bola(0.17, mats.light); punta.position.set(0, 0.98, -0.22); cola.add(punta);
+  tubo.computeVertexNormals();
+  const penacho = new THREE.Mesh(tubo, mats.main); penacho.scale.x = 0.8; cola.add(penacho);
   return A.fin();
 }
 const modelos = { zorro:crearZorro(), oso:crearOso(), perro:crearPerro(), gato:crearGato(), vaca:crearVaca(),
