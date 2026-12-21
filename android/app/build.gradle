@@ -13,7 +13,8 @@ android {
     defaultConfig {
         applicationId "io.github.albertopoty.sendero"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
+        // En CI el número de ejecución sube en cada build, así cada APK es una actualización.
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as Integer)
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -22,8 +23,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Clave de firma fija (commiteada a propósito): todas las APK, se compilen donde
+    // se compilen, llevan la misma firma y se instalan encima de la anterior sin
+    // tener que desinstalar. Es una clave de pruebas, no la de una tienda.
+    signingConfigs {
+        sendero {
+            storeFile file('sendero.keystore')
+            storePassword 'sendero'
+            keyAlias 'sendero'
+            keyPassword 'sendero'
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig signingConfigs.sendero
+        }
         release {
+            signingConfig signingConfigs.sendero
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
