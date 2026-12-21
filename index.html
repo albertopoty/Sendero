@@ -64,19 +64,109 @@
   .coleccion div{background:#fff;border-radius:14px;padding:8px 4px;text-align:center;font-weight:900;font-size:15px}
   .coleccion .ico-obj{width:30px;height:30px;display:block;margin:0 auto 2px}
   .coleccion small{display:block;font-size:10.5px;font-weight:700;opacity:.7}
-  .receta{background:#fff;border-radius:18px;padding:10px 12px;display:grid;grid-template-columns:46px 1fr auto;gap:4px 10px;align-items:center;margin-bottom:10px}
-  .receta .emo{font-size:30px;line-height:46px;text-align:center;grid-row:span 2;background:var(--crema);border-radius:14px}
-  .receta .emo.cabeza{padding:4px}
-  .receta h3{margin:0;font-size:16px;font-weight:900;display:flex;align-items:center;gap:6px}
-  .receta p{margin:0;font-size:12.5px;line-height:1.3;opacity:.8;grid-column:2}
-  .receta .pie{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
-  .receta .accion{padding:8px 14px;border-radius:12px;font-weight:900;background:var(--naranja);color:#fff;white-space:nowrap}
-  .receta .accion.equipar{background:var(--verde)}
-  .receta .accion:disabled{opacity:.45}
-  .receta .accion.ya{background:var(--crema2);color:var(--tinta);opacity:1}
-  .niveles{display:inline-flex;gap:3px}
-  .niveles i{width:9px;height:9px;border-radius:50%;background:var(--crema2)}
-  .niveles i.on{background:var(--oro)}
+  /* ---------- Taller: mesa rúnica ---------- */
+  #velo.taller{padding:0;align-items:stretch;background:#4a2e1a}
+  #velo.taller .panel{max-width:none;max-height:none;border-radius:0;box-shadow:none;padding:0;display:flex;flex-direction:column;
+    background:repeating-linear-gradient(90deg,#0000 0 86px,rgba(30,15,5,.45) 86px 89px,rgba(255,220,170,.07) 89px 91px),linear-gradient(#77502f,#563620)}
+  .t-cab{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 14px) 18px 0;color:var(--crema)}
+  .t-cab h2{margin:0;text-shadow:0 2px 0 rgba(0,0,0,.35)}
+  .t-cab .cerrar{color:var(--tinta);width:44px;height:44px}
+  .mesa{position:relative;width:min(94vw,44vh,440px);min-width:270px;aspect-ratio:1;margin:0 auto;flex:none;--luz:#ffd36b}
+  .mesa>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .talla{fill:none;stroke:#4d5548;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+  .runa .talla{stroke-width:2.3}
+  .canal .surco{stroke-width:5}
+  .canal .flujo{fill:none;stroke:var(--c);stroke-width:4;stroke-linecap:round;opacity:0}
+  .canal.on .flujo{opacity:1}
+  .mesa.lista .runa .talla{stroke:var(--luz)}
+  .mesa.lista .anillo{stroke:var(--luz)}
+  .anillo{fill:none;stroke:#4d5548;stroke-width:3}
+  .halo{position:absolute;inset:-6%;border-radius:50%;background:radial-gradient(circle,rgba(255,211,107,.55),rgba(255,190,80,.22) 45%,transparent 68%);opacity:0;pointer-events:none;transition:opacity .3s}
+  .mesa.lista .halo{opacity:.7;animation:respira 1.6s ease-in-out infinite}
+  @keyframes respira{50%{opacity:.35}}
+  .hueco{position:absolute;width:18.5%;height:18.5%;transform:translate(-50%,-50%);border-radius:50%;background:none;padding:0;display:grid;place-items:center}
+  .hueco:active{transform:translate(-50%,-50%) scale(.94)!important}
+  .hueco i{display:block;width:74%;height:74%;filter:drop-shadow(0 3px 2px rgba(0,0,0,.4))}
+  .hueco svg,.centro svg,.ficha svg,.poder svg,.uso svg{width:100%;height:100%;display:block}
+  .hueco.nueva i{animation:posar .28s cubic-bezier(.3,1.6,.6,1)}
+  @keyframes posar{from{transform:translateY(60%) scale(1.5);opacity:0}}
+  .centro{position:absolute;left:50%;top:50%;width:25%;height:25%;transform:translate(-50%,-50%);display:grid;place-items:center;pointer-events:none}
+  .centro i{display:block;width:78%;height:78%;grid-area:1/1;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}
+  .centro.boceto i{opacity:.32;filter:grayscale(1)}
+  .centro .rango{right:0;bottom:0}
+  .rango{position:absolute;right:-4px;bottom:-4px;min-width:20px;padding:1px 5px;border-radius:7px;background:var(--oro);color:#4a2c00;font-size:12px;font-weight:900;font-style:normal;text-align:center;line-height:1.35;box-shadow:0 1px 0 rgba(0,0,0,.3)}
+  .rayos{position:absolute;left:50%;top:50%;width:120%;height:120%;margin:-60%;border-radius:50%;opacity:0;pointer-events:none;
+    background:repeating-conic-gradient(rgba(255,232,160,.75) 0 8deg,transparent 8deg 24deg);-webkit-mask:radial-gradient(circle,#000 8%,transparent 62%);mask:radial-gradient(circle,#000 8%,transparent 62%)}
+  .destello{position:absolute;left:50%;top:50%;width:100%;height:100%;margin:-50%;border-radius:50%;background:radial-gradient(circle,#fff 0,#fff3c4 22%,rgba(255,200,90,.7) 42%,transparent 68%);opacity:0;pointer-events:none}
+  .chispa{position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4px;background:#ffe9a8;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);opacity:0;pointer-events:none}
+  /* al forjar: la energía corre por los canales, los objetos van al centro y estalla la luz */
+  .mesa.forjando .halo{opacity:1;animation:carga .95s ease-in forwards}
+  @keyframes carga{from{transform:scale(.7);opacity:.4}to{transform:scale(1.15);opacity:1}}
+  .mesa.forjando .runa .talla{animation:prender .3s calc(var(--i) * 38ms) both}
+  @keyframes prender{from{stroke:#4d5548}40%{stroke:#fff}to{stroke:var(--luz)}}
+  .mesa.forjando .anillo{stroke:#fff3c4}
+  .mesa.forjando .canal.on .flujo{stroke:#fffbe6;stroke-dasharray:9 7;animation:correr .32s linear infinite}
+  @keyframes correr{to{stroke-dashoffset:-16}}
+  .mesa.forjando .hueco i{animation:fundir .55s .4s cubic-bezier(.6,0,.9,.4) forwards}
+  @keyframes fundir{to{transform:translate(var(--dx),var(--dy)) scale(.3);opacity:0;filter:brightness(4)}}
+  .mesa.forjando .centro i{opacity:0;filter:none;animation:nacer .5s .95s cubic-bezier(.3,1.7,.5,1) forwards}
+  @keyframes nacer{from{transform:scale(.2);opacity:0;filter:brightness(5)}to{transform:none;opacity:1;filter:brightness(1)}}
+  .mesa.forjando .centro .rango{opacity:0}
+  .mesa.forjando .destello{animation:estallar .75s .88s ease-out both}
+  @keyframes estallar{0%{transform:scale(.1);opacity:0}25%{opacity:1}100%{transform:scale(1.7);opacity:0}}
+  .mesa.forjando .rayos{animation:girar 1.2s .95s ease-out both}
+  @keyframes girar{0%{transform:scale(.3);opacity:0}30%{opacity:1}100%{transform:scale(1.15) rotate(50deg);opacity:0}}
+  .mesa.forjando .chispa{animation:volar .8s .95s cubic-bezier(.1,.7,.4,1) both}
+  @keyframes volar{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(180deg) scale(.4)}}
+  .t-info{min-height:76px;padding:10px 22px 0;text-align:center;color:var(--crema);display:flex;flex-direction:column;justify-content:center;max-width:460px;margin:0 auto}
+  .t-info b{font-size:18px;line-height:1.2}
+  .t-info span{font-size:14px;line-height:1.3}
+  .btn.t-btn{width:min(76%,320px);margin:8px auto 18px;flex:none}
+  .btn.t-btn:disabled{opacity:1;background:#8a6a4c;color:#dcc7ac;box-shadow:0 5px 0 #6b4f36}
+  .bandeja{flex:1;background:var(--crema);border-radius:24px 24px 0 0;padding:12px 14px calc(env(safe-area-inset-bottom) + 14px)}
+  .bandeja>div{max-width:520px;margin:0 auto}
+  .bandeja .segmento{margin-bottom:12px}
+  .bandeja .segmento button{flex:1;padding:10px}
+  .bandeja p{margin:12px 2px 8px;font-size:13px;font-weight:800;color:#6b6047}
+  .fichas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .ficha{position:relative;background:#fff;border-radius:16px;padding:8px 4px 6px;display:flex;flex-direction:column;align-items:center;font-weight:900;font-size:17px;line-height:1.2;box-shadow:0 3px 0 var(--crema2)}
+  .ficha i{width:36px;height:36px}
+  .ficha.vacia i,.poder.vacia i{opacity:.35;filter:grayscale(1)}
+  .ficha.vacia,.poder.vacia{color:#8a7f64}
+  .poderes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .poder{position:relative;background:#fff;border-radius:14px;padding:8px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:800;box-shadow:0 3px 0 var(--crema2);border:2px solid transparent}
+  .poder.elegido{border-color:var(--naranja)}
+  .poder>i{width:34px;height:34px}
+  .poder .ingredientes{display:flex;gap:3px;font-weight:900}
+  .poder .ingredientes span{display:flex;align-items:center}
+  .poder .ingredientes .falta{color:#c0392b}
+  .poder .ico-obj{width:15px;height:15px}
+  .poder .rangos{display:flex;gap:5px;font-weight:900}
+  .poder .rangos em{font-style:normal;color:#8a5a00}
+  .poder .tengo{position:absolute;top:-5px;right:-3px;min-width:20px;padding:1px 5px;border-radius:999px;background:var(--verde);color:#fff;font-size:12px;font-weight:900;font-style:normal;line-height:1.4}
+  #velo.taller button:focus-visible,.uso:focus-visible{outline:3px solid #2d8cff;outline-offset:2px}
+  @media (max-height:760px){
+    .mesa{width:min(94vw,37vh);min-width:220px;margin-top:-22px}
+    .t-info{min-height:60px;padding-top:4px}
+    .btn.t-btn{margin:4px auto 12px;padding:11px}
+    .bandeja{padding-top:9px}
+    .bandeja .segmento{margin-bottom:8px}
+    .bandeja .segmento button{padding:7px}
+    .bandeja p{margin:8px 2px 6px}
+    .ficha{padding:5px 4px 4px}
+    .ficha i{width:30px;height:30px}
+  }
+  /* Consumibles durante la carrera */
+  #hUsos{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 18px);display:flex;justify-content:center;gap:10px}
+  .uso{position:relative;width:58px;height:58px;border-radius:50%;padding:5px;background:conic-gradient(var(--oro) calc(var(--p,0) * 1%),rgba(43,38,24,.72) 0)}
+  .uso>i{display:block;width:100%;height:100%;border-radius:50%;background:var(--crema);padding:7px}
+  .uso .cuantos{position:absolute;top:-4px;right:-4px;min-width:22px;padding:1px 5px;border-radius:999px;background:var(--verde);color:#fff;font-size:13px;font-weight:900;font-style:normal;line-height:1.5}
+  .uso.agotado .cuantos{display:none}
+  .uso .rango{right:auto;left:-4px}
+  @media (prefers-reduced-motion:reduce){
+    .mesa.lista .halo,.hueco.nueva i,.mesa.forjando .rayos,.mesa.forjando .chispa,.mesa.forjando .canal.on .flujo{animation:none}
+    .mesa.forjando .destello{animation-name:nada}
+  }
   .costes{display:flex;flex-wrap:wrap;gap:5px}
   .coste{display:inline-flex;align-items:center;gap:3px;background:var(--crema);border-radius:999px;padding:3px 8px 3px 4px;font-weight:900;font-size:13px}
   .coste.falta{color:#c0392b}
@@ -205,7 +295,7 @@
   <nav class="abajo">
     <button id="btnApariencia" class="lateral">
       <i id="iconoApariencia" class="cabeza"></i>
-      <span>Apariencia</span>
+      <span>Apariencia</span><em id="aparienciaAviso" class="oculto">¡nuevo!</em>
     </button>
     <button id="btnJugar" class="jugar">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
@@ -230,6 +320,7 @@
       <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
     </button>
   </div>
+  <div id="hUsos"></div>
 </div>
 
 <div id="velo" class="oculto"><div class="panel" id="panel"></div></div>
@@ -282,15 +373,18 @@ function iconoObjeto(obj){
 const POR_DEFECTO = { nombre:'Zorrito', monedas:0, record:0, partidas:0, metros:0, skin:'rojo', skins:['rojo'],
   mapa:'campo', mapas:['campo'], objetos:{ margarita:0, pina:0, hielo:0, concha:0 },
   recogidos:{ margarita:0, pina:0, hielo:0, concha:0 }, // total histórico (para desbloquear mapas aunque gastes objetos)
-  habilidades:{ hucha:0, iman:0, doble:0, escudo:0, buscador:0 },
+  consumibles:{ hucha:[0,0], iman:[0,0], doble:[0,0], escudo:[0,0], buscador:[0,0] }, // unidades de rango I y II
   ajustes:{ sonido:true, musica:true, vibracion:true, calidad:'alta' } };
 function cargar(){
   try{
     const raw = localStorage.getItem(SAVE_KEY);
     if(raw){
       const d = JSON.parse(raw), objetos = { ...POR_DEFECTO.objetos, ...(d.objetos||{}) };
-      return { ...structuredClone(POR_DEFECTO), ...d, ajustes:{ ...POR_DEFECTO.ajustes, ...(d.ajustes||{}) }, objetos,
-        recogidos:{ ...objetos, ...(d.recogidos||{}) }, habilidades:{ ...POR_DEFECTO.habilidades, ...(d.habilidades||{}) } };
+      const { habilidades, ...resto } = d, consumibles = { ...structuredClone(POR_DEFECTO.consumibles), ...(d.consumibles||{}) };
+      // antes las habilidades eran permanentes: cada nivel comprado se cambia por 3 consumibles
+      for(const [k, n] of Object.entries(habilidades||{})) if(consumibles[k]) consumibles[k][0] += n * 3;
+      return { ...structuredClone(POR_DEFECTO), ...resto, consumibles, ajustes:{ ...POR_DEFECTO.ajustes, ...(d.ajustes||{}) }, objetos,
+        recogidos:{ ...objetos, ...(d.recogidos||{}) } };
     }
   }catch(e){}
   return structuredClone(POR_DEFECTO);
@@ -306,28 +400,41 @@ const SKINS = [
   { id:'dorado',   nombre:'Zorro dorado',   variante:'Dorado',   precio:800,  main:0xe9b73c, light:0xfff6d6, dark:0x6b4a12 },
   { id:'oso',      nombre:'Oso pardo',      variante:'Pardo',    precio:400,  main:0x7a4a2a, light:0xc99d70, dark:0x452a17, especie:'oso' },
   { id:'polar',    nombre:'Oso polar',      variante:'Polar',    precio:650,  main:0xf2f1ea, light:0xfdfcf7, dark:0xc9cdc6, especie:'oso' },
-  // Apariencias del Taller: se fabrican con objetos de los mapas
+  // Apariencias que se desbloquean con objetos de los mapas
   { id:'primavera', nombre:'Zorro primavera', variante:'Primavera', coste:{ margarita:15 },        main:0xf7f4ea, light:0xffd84a, dark:0x7d9a3c },
   { id:'musgo',     nombre:'Oso musgo',       variante:'Musgo',     coste:{ pina:15 },             main:0x5f7a3a, light:0xbccb8c, dark:0x33401f, especie:'oso' },
   { id:'glaciar',   nombre:'Zorro glaciar',   variante:'Glaciar',   coste:{ hielo:15 },            main:0x8fd0f0, light:0xf0faff, dark:0x2c6a94 },
   { id:'coral',     nombre:'Oso coral',       variante:'Coral',     coste:{ concha:15 },           main:0xf29ab0, light:0xffe1e9, dark:0xa94a66, especie:'oso' },
   { id:'arcoiris',  nombre:'Zorro arcoíris',  variante:'Arcoíris',  coste:{ margarita:10, pina:10, hielo:10, concha:10 }, main:0xa55cf0, light:0xffe46b, dark:0x2fb6d8 },
 ];
-// Habilidades del Taller: cada nivel tiene su receta de objetos
-const HABILIDADES = [
-  { id:'hucha', nombre:'Hucha', emo:'🐷', niveles:[{ margarita:5 }, { margarita:10 }, { margarita:20 }],
-    desc: n => `Al acabar la carrera ganas +${n * 15}% de las monedas recogidas.` },
-  { id:'iman', nombre:'Imán', emo:'🧲', niveles:[{ margarita:6, pina:4 }, { margarita:10, pina:8 }, { margarita:16, pina:14 }],
-    desc: n => `Atrae las monedas cercanas (${['', 'tu carril', 'carriles de al lado', 'los tres carriles'][n]}).` },
-  { id:'doble', nombre:'Doble salto', emo:'🪶', niveles:[{ pina:12 }],
-    desc: () => 'Pulsa saltar otra vez en el aire para dar un segundo salto.' },
-  { id:'escudo', nombre:'Escudo de hielo', emo:'🛡️', niveles:[{ hielo:6, margarita:6 }, { hielo:12, pina:6 }, { hielo:20, concha:4 }],
-    desc: n => `Empiezas cada carrera con ${n} escudo${n > 1 ? 's' : ''}: cada uno rompe un obstáculo en vez de chocar.` },
-  { id:'buscador', nombre:'Buscador', emo:'🔍', niveles:[{ concha:6 }, { concha:12 }, { concha:20 }],
-    desc: n => `Los objetos de los mapas salen un ${n * 15}% más a menudo.` },
+// Consumibles del Taller: se forjan con objetos, se fusionan (dos de rango I dan uno de rango II) y se gastan en la carrera
+const CONSUMIBLES = [
+  { id:'hucha', nombre:'Hucha', receta:{ margarita:3 }, segundos:[15, 20], mult:[2, 3],
+    desc: r => `Las monedas valen ${r ? 'el triple durante 20' : 'el doble durante 15'} segundos.` },
+  { id:'iman', nombre:'Imán', receta:{ margarita:2, pina:2 }, segundos:[15, 35], radio:[3.2, 5.2],
+    desc: r => r ? 'Atrae las monedas de los tres carriles durante 35 segundos.' : 'Atrae las monedas cercanas durante 15 segundos.' },
+  { id:'doble', nombre:'Pluma', receta:{ pina:4 }, segundos:[20, 50],
+    desc: r => `Puedes saltar otra vez en el aire durante ${r ? 50 : 20} segundos.` },
+  { id:'escudo', nombre:'Escudo', receta:{ hielo:3, margarita:2 }, golpes:[1, 3],
+    desc: r => r ? 'Aguanta tres golpes sin chocar.' : 'Aguanta un golpe sin chocar.' },
+  { id:'buscador', nombre:'Lupa', receta:{ concha:2, hielo:1 }, hallazgos:[3, 8],
+    desc: r => `Hace aparecer ${r ? 8 : 3} objetos del mapa más adelante.` },
 ];
-const nivel = id => save.habilidades[id] || 0;
-const IMAN_RADIO = [0, 1.2, 3.2, 5.2];
+const consumible = id => CONSUMIBLES.find(c => c.id === id);
+function iconoConsumible(id){
+  const svg = c => `<svg viewBox="0 0 64 64" aria-hidden="true">${c}</svg>`;
+  if(id === 'hucha') return svg(`<path d="M17 44h9v12h-9zM39 44h9v12h-9z" fill="#c9607a"/><path d="M8 30 20 18h24l12 12v10L46 50H18L8 40z" fill="#f59ab0"/><path d="M8 40 18 50h28l10-10-24-2z" fill="#e27e98"/>
+    <path d="M20 18h24l-12 8z" fill="#ffc0cf"/><path d="M14 24 12 11l12 7z" fill="#e27e98"/><path d="M3 30h10v11H3z" fill="#e27e98"/><circle cx="19" cy="29" r="2.6" fill="#3b1820"/>
+    <path d="M29 18h14" stroke="#8c3a50" stroke-width="3.5" stroke-linecap="round"/><circle cx="36" cy="9" r="7" fill="#ffc83d" stroke="#c98a06" stroke-width="2"/>`);
+  if(id === 'iman') return svg(`<path d="M8 42V28C8 14 19 6 32 6s24 8 24 22v14H42V29c0-6-4-10-10-10s-10 4-10 10v13z" fill="#e2483d"/><path d="M32 6c13 0 24 8 24 22v14H42V29c0-6-4-10-10-10z" fill="#bd3229"/>
+    <path d="M8 42h14v14H8z" fill="#f2f4ee"/><path d="M42 42h14v14H42z" fill="#cfd5cc"/>`);
+  if(id === 'doble') return svg(`<path d="M12 58 22 42 24 24 40 10 57 5 55 24 44 38 26 46z" fill="#59b8a5"/><path d="M57 5 55 24 44 38 26 46 22 42z" fill="#3d9484"/><path d="M24 24 40 10 57 5 30 34z" fill="#8edccb"/>
+    <path d="M11 59 47 15" stroke="#fff7e6" stroke-width="3" stroke-linecap="round"/><path d="m36 40-7-3M47 29l-9-3" stroke="#fff7e6" stroke-width="2.5" stroke-linecap="round"/>`);
+  if(id === 'escudo') return svg(`<path d="M32 4 56 12v20c0 14-10 23-24 28C18 55 8 46 8 32V12z" fill="#2f7fb0"/><path d="M32 10 50 16v16c0 10-7 17-18 22z" fill="#6fc0ea"/><path d="M32 10 14 16v16c0 10 7 17 18 22z" fill="#b4e5fb"/>
+    <path d="M14 16 32 10v18z" fill="#e6f8ff"/><path d="m50 32-18-4v26c11-5 18-12 18-22z" fill="#4aa3d4"/>`);
+  return svg(`<path d="m38 38 18 18" stroke="#6b3f1d" stroke-width="10" stroke-linecap="round"/><path d="m40 38 15 15" stroke="#a5682f" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="26" cy="26" r="21" fill="#e9a72c"/><circle cx="26" cy="26" r="15.5" fill="#ffd0dc"/><path d="M26 10.5A15.5 15.5 0 0 0 10.5 26L26 26z" fill="#ffeef3"/><path d="m26 34-7-8q7-8 14 0z" fill="#e2708d"/>`);
+}
 const tiene = coste => Object.entries(coste).every(([k, n]) => (save.objetos[k] || 0) >= n);
 function pagar(coste){
   if(!tiene(coste)) return false;
@@ -336,9 +443,9 @@ function pagar(coste){
 }
 const costeHTML = coste => `<span class="costes">${Object.entries(coste).map(([k, n]) =>
   `<span class="coste ${(save.objetos[k] || 0) >= n ? '' : 'falta'}"><i class="ico-obj">${iconoObjeto(k)}</i>${n}</span>`).join('')}</span>`;
-// ¿hay algo que se pueda fabricar ya? (aviso en el botón Taller)
-const hayFabricable = () => HABILIDADES.some(h => nivel(h.id) < h.niveles.length && tiene(h.niveles[nivel(h.id)]))
-  || SKINS.some(k => k.coste && !save.skins.includes(k.id) && tiene(k.coste));
+// Avisos del menú: algo que forjar y que no tengas, o una apariencia que ya puedas desbloquear con objetos
+const hayForjable = () => CONSUMIBLES.some(c => save.consumibles[c.id][0] + save.consumibles[c.id][1] === 0 && tiene(c.receta));
+const hayDesbloqueable = () => SKINS.some(k => k.coste && !save.skins.includes(k.id) && tiene(k.coste));
 // Animales en el orden en que salen en Apariencia
 const ESPECIES = [{ id:'zorro', nombre:'Zorro' }, { id:'oso', nombre:'Oso' }];
 // Cabeza del personaje en SVG con los colores de su apariencia (botón Apariencia y tarjetas)
@@ -990,7 +1097,7 @@ function actualizarFondoMenu(){
 /* =========================================================
    Estado de partida
    ========================================================= */
-const P = { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, escudos:0, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, hundido:false };
+const P = { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, escudos:0, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, hundido:false, efectos:{}, buscar:0 };
 let estado = 'menu';          // menu | jugando | pausa | choque | fin
 let vel = V0, velMult = 1, tJuego = 0, distancia = 0, monedasRun = 0;
 let filaZ = 0, decorZ = 0, fase = 0, tiempo = 0, mezclaCam = 0, tChoque = 0;
@@ -1401,10 +1508,13 @@ function generarFila(z, hueco){
     const n = THREE.MathUtils.clamp(Math.floor((hueco - 10) / 3.5), 2, 5);
     for(let i = 0; i < n; i++) ponerMoneda(c, z - 5 - i * 2.4, 0.9);
   }
-  // objeto único del mapa: uno cada 150-260 m, a mitad de hueco y en un carril sin roca
-  if(z < proxObjetoZ){
+  // objeto único del mapa: uno cada 150-260 m (o en cada fila con la Lupa), a mitad de hueco y en un carril sin roca
+  if(z < proxObjetoZ || P.buscar > 0){
     const libres = carriles.filter(c => ocupado[c] !== 'roca');
-    if(libres.length && ponerObjeto(pick(libres), z - hueco * 0.5)) proxObjetoZ = z - rnd(150, 260) * (1 - 0.15 * nivel('buscador'));
+    if(libres.length && ponerObjeto(pick(libres), z - hueco * 0.5)) {
+      if(P.buscar > 0) P.buscar--;
+      if(z < proxObjetoZ) proxObjetoZ = z - rnd(150, 260);
+    }
   }
   return 0;
 }
@@ -1425,7 +1535,7 @@ function reiniciarMundo(){
   limpiarDetras(-Infinity);
   objetosRun = {}; proxObjetoZ = -120;
   zonas.length = 1; zonas[0].bioma = mapaActual;
-  Object.assign(P, { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, escudos:nivel('escudo'), tInvul:0, dobleUsado:false, terreno:null, enHielo:0, hundido:false });
+  Object.assign(P, { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, escudos:0, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, hundido:false, efectos:{}, buscar:0 });
   velMult = 1;
   vel = V0; tJuego = 0; distancia = 0; monedasRun = 0;
   decorZ = 14; filaZ = -50;
@@ -1495,6 +1605,11 @@ const sfx = {
   dobleSalto: () => { pitido(480, 960, 0.14, 'triangle', 0.1); setTimeout(() => pitido(720, 1300, 0.1, 'sine', 0.06), 50); },
   escudo: () => { pitido(1800, 600, 0.3, 'square', 0.07); pitido(900, 200, 0.35, 'triangle', 0.1); },
   fabricar: () => { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => pitido(f, 0, 0.14, 'square', 0.05), i * 60)); },
+  // carga que sube, golpe de martillo y acorde al nacer el consumible
+  forjar: () => { pitido(110, 700, 0.95, 'triangle', 0.1); pitido(220, 1400, 0.95, 'sine', 0.05);
+    setTimeout(() => { pitido(1900, 500, 0.25, 'square', 0.06); pitido(140, 50, 0.35, 'triangle', 0.18); sfx.fabricar(); }, 930); },
+  posar: () => { pitido(240, 150, 0.09, 'triangle', 0.14); pitido(900, 1200, 0.12, 'sine', 0.04); },
+  usar: () => { pitido(440, 1320, 0.22, 'triangle', 0.11); setTimeout(() => pitido(1760, 0, 0.16, 'sine', 0.06), 120); },
   objeto: () => { [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => pitido(f, 0, 0.16, 'triangle', 0.08), i * 70)); },
   hielo: () => {
     if(!save.ajustes.sonido || !audio() || actx.state !== 'running') return;
@@ -1597,8 +1712,8 @@ function saltar(){
   if(estado !== 'jugando') return;
   if(terrenoBajo() === 'hielo'){ sfx.resbalon(); return; } // sobre el hielo no hay apoyo para saltar
   if(P.enSuelo){ P.vy = SALTO; P.enSuelo = false; P.tSalto = 0; sfx.salto(); }
-  // doble salto (Taller): en el aire, salvo si ya vas a tocar el suelo (entonces cuenta como salto anticipado)
-  else if(nivel('doble') && !P.dobleUsado && !(P.vy < 0 && P.y - P.suelo < 0.7)){
+  // doble salto (Pluma): en el aire, salvo si ya vas a tocar el suelo (entonces cuenta como salto anticipado)
+  else if(P.efectos.doble && !P.dobleUsado && !(P.vy < 0 && P.y - P.suelo < 0.7)){
     P.vy = SALTO * 0.92; P.dobleUsado = true; P.tSalto = 0; sfx.dobleSalto();
   }
   else P.bufSalto = 0.15; // si se pulsa justo antes de aterrizar, salta al tocar el suelo
@@ -1612,11 +1727,12 @@ addEventListener('keydown', e => {
   else if(k === 'arrowup' || k === 'w' || k === ' ') { saltar(); e.preventDefault(); }
   else if(k === 'arrowdown' || k === 's') bajar();
   else if(k === 'escape' || k === 'p') { if(estado === 'jugando') pausar(); else if(estado === 'pausa') reanudar(); }
+  else if(estado === 'jugando' && k >= '1' && k <= '5') usarConsumible(CONSUMIBLES[k - 1].id);
   else if(k === 'enter' && estado === 'menu' && document.getElementById('velo').classList.contains('oculto')) empezar();
 });
-let toque = null;
+let toque = null, tDesliz = 0;
 addEventListener('touchstart', e => {
-  if(e.target.closest('button,.panel,input')) return;
+  if(e.target.closest('button:not(.uso),.panel,input')) return; // sobre un consumible también se puede empezar a deslizar
   const t = e.changedTouches[0]; toque = { x:t.clientX, y:t.clientY, usado:false };
 }, { passive:true });
 addEventListener('touchmove', e => {
@@ -1624,7 +1740,7 @@ addEventListener('touchmove', e => {
   if(!toque || toque.usado) return;
   const t = e.changedTouches[0], dx = t.clientX - toque.x, dy = t.clientY - toque.y;
   if(Math.max(Math.abs(dx), Math.abs(dy)) < 26) return;
-  toque.usado = true;
+  toque.usado = true; tDesliz = performance.now();
   if(Math.abs(dx) > Math.abs(dy)) (dx < 0 ? izquierda : derecha)();
   else (dy < 0 ? saltar : bajar)();
 }, { passive:false });
@@ -1640,7 +1756,7 @@ function sueloBajo(yAntes){
   for(const o of obst) if(o.plataforma && yAntes >= o.alto - 0.1 && encima(o)) suelo = Math.max(suelo, o.alto);
   return suelo;
 }
-// Escudo de hielo (Taller): burbuja alrededor del personaje mientras quedan escudos
+// Escudo: burbuja alrededor del personaje mientras quedan escudos
 const burbuja = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 1),
   new THREE.MeshBasicMaterial({ color:0x7fd6ff, transparent:true, opacity:0.3, depthWrite:false, fog:false }));
 burbuja.add(new THREE.LineSegments(new THREE.WireframeGeometry(burbuja.geometry),
@@ -1695,6 +1811,9 @@ function actualizarJuego(dt){
     else { hundirse(); return; }
   }
 
+  for(const [id, ef] of Object.entries(P.efectos)) if((ef.t -= dt) <= 0) delete P.efectos[id];
+  pintarEfectos();
+
   while(filaZ > P.z - HORIZONTE){ const h = huecoFilas(); filaZ -= generarFila(filaZ, h) + h; }
   generarDecor(P.z - HORIZONTE);
 
@@ -1709,7 +1828,7 @@ function actualizarJuego(dt){
     }
   }
   // monedas
-  const cy = P.y + 0.7, radioIman = IMAN_RADIO[nivel('iman')];
+  const cy = P.y + 0.7, radioIman = P.efectos.iman ? consumible('iman').radio[P.efectos.iman.rango] : 0;
   for(let i = monedas.length - 1; i >= 0; i--){
     const m = monedas[i];
     if(radioIman){
@@ -1721,7 +1840,7 @@ function actualizarJuego(dt){
       }
     }
     if(Math.abs(m.position.z - P.z) < 0.9 && Math.abs(m.position.x - P.x) < 0.85 && Math.abs(m.position.y - cy) < 1.05){
-      quitarMoneda(i); monedasRun++; sfx.moneda();
+      quitarMoneda(i); monedasRun += P.efectos.hucha ? consumible('hucha').mult[P.efectos.hucha.rango] : 1; sfx.moneda();
       hMon.textContent = monedasRun;
       hMonPill.classList.remove('salta'); void hMonPill.offsetWidth; hMonPill.classList.add('salta');
     }
@@ -1959,7 +2078,8 @@ function refrescarMenu(){
   $('mNombre').textContent = save.nombre;
   $('mRecord').textContent = save.record;
   $('mMonedas').textContent = save.monedas;
-  $('tallerAviso').classList.toggle('oculto', !hayFabricable());
+  $('tallerAviso').classList.toggle('oculto', !hayForjable());
+  $('aparienciaAviso').classList.toggle('oculto', !hayDesbloqueable());
   const esp = (SKINS.find(k => k.id === save.skin) || SKINS[0]).especie;
   $('iconoApariencia').innerHTML = cabezaSVG(SKINS.find(k => k.id === save.skin) || SKINS[0]);
   $('mAvatar').textContent = esp === 'oso' ? (save.skin === 'polar' ? '🐻‍❄️' : '🐻') : '🦊';
@@ -1972,8 +2092,42 @@ function empezar(){
   estado = 'jugando';
   hDist.textContent = '0'; hMon.textContent = '0'; hObjPill.classList.add('oculto');
   hEsc.textContent = P.escudos; hEscPill.classList.toggle('oculto', P.escudos <= 0);
+  pintarUsos();
   menuEl.classList.add('oculto'); hudEl.classList.remove('oculto');
 }
+// ---------- Consumibles en la carrera ----------
+// Un botón por tipo; se gasta primero el de rango más alto
+const hUsos = $('hUsos');
+const usoActivo = id => id === 'escudo' ? P.escudos > 0 : id === 'buscador' ? P.buscar > 0 : !!P.efectos[id];
+function pintarUsos(){
+  hUsos.innerHTML = CONSUMIBLES.map(c => {
+    const [n1, n2] = save.consumibles[c.id], total = n1 + n2;
+    if(!total && !usoActivo(c.id)) return '';
+    return `<button class="uso ${total ? '' : 'agotado'}" data-id="${c.id}" aria-label="Usar ${c.nombre}${n2 ? ' II' : ''}, tienes ${total}"><i>${iconoConsumible(c.id)}</i>${n2 ? '<em class="rango">II</em>' : ''}<em class="cuantos">${total}</em></button>`;
+  }).join('');
+  pintarEfectos();
+}
+function pintarEfectos(){
+  for(const b of hUsos.children){
+    const id = b.dataset.id, ef = P.efectos[id], activo = usoActivo(id);
+    b.style.setProperty('--p', ef ? Math.ceil(ef.t / ef.total * 100) : activo ? 100 : 0);
+    if(b.classList.contains('agotado') && !activo) b.remove();
+  }
+}
+function usarConsumible(id){
+  const c = consumible(id), n = save.consumibles[id];
+  if(estado !== 'jugando' || usoActivo(id) || n[0] + n[1] === 0) return; // con uno en marcha no se gasta otro sin querer
+  const rango = n[1] ? 1 : 0;
+  n[rango]--; guardar();
+  if(c.segundos) P.efectos[id] = { t:c.segundos[rango], total:c.segundos[rango], rango };
+  else if(id === 'escudo'){ P.escudos = c.golpes[rango]; hEsc.textContent = P.escudos; hEscPill.classList.remove('oculto'); }
+  else P.buscar = c.hallazgos[rango];
+  sfx.usar(); vibrar(25); pintarUsos();
+}
+hUsos.addEventListener('click', e => {
+  const b = e.target.closest('.uso');
+  if(b && performance.now() - tDesliz > 300) usarConsumible(b.dataset.id);
+});
 function pausar(){ estado = 'pausa'; abrirPanel('pausa'); }
 function reanudar(){ cerrarPanel(); estado = 'jugando'; ultimo = performance.now(); }
 function hundirse(){
@@ -1988,8 +2142,7 @@ function finPartida(){
   estado = 'fin';
   const metros = Math.floor(distancia);
   const nuevoRecord = metros > save.record;
-  const extraHucha = Math.round(monedasRun * 0.15 * nivel('hucha'));
-  save.monedas += monedasRun + extraHucha; save.partidas++; save.metros += metros;
+  save.monedas += monedasRun; save.partidas++; save.metros += metros;
   if(nuevoRecord) save.record = metros;
   for(const [k, n] of Object.entries(objetosRun)){
     save.objetos[k] = (save.objetos[k] || 0) + n;
@@ -1998,7 +2151,7 @@ function finPartida(){
   const nuevos = [];
   for(const m of MAPAS) if(!save.mapas.includes(m.id) && faltaPara(m) === 0){ save.mapas.push(m.id); nuevos.push(m); }
   guardar();
-  abrirPanel('fin', { metros, nuevoRecord, nuevos, objetos:{ ...objetosRun }, extraHucha });
+  abrirPanel('fin', { metros, nuevoRecord, nuevos, objetos:{ ...objetosRun } });
 }
 function alMenu(){
   cerrarPanel();
@@ -2046,34 +2199,14 @@ const PANELES = {
       const suya = save.skins.includes(s.id), equipada = save.skin === s.id;
       const accion = equipada ? `<button class="accion ya" disabled>Equipado</button>`
         : suya ? `<button class="accion equipar" data-accion="equipar" data-id="${s.id}">Equipar</button>`
-        : s.coste ? `${costeHTML(s.coste)}<button class="accion" data-accion="comprar" data-id="${s.id}" ${tiene(s.coste) ? '' : 'disabled'}>🔨 Fabricar</button>`
+        : s.coste ? `${costeHTML(s.coste)}<button class="accion" data-accion="comprar" data-id="${s.id}" ${tiene(s.coste) ? '' : 'disabled'}>Desbloquear</button>`
         : `<button class="accion" data-accion="comprar" data-id="${s.id}" ${save.monedas < s.precio ? 'disabled' : ''}><i class="moneda"></i>${s.precio}</button>`;
       return `<div class="skin ${equipada ? 'equipada' : ''}" data-accion="probar" data-id="${s.id}">
         <i class="cabeza">${cabezaSVG(s)}</i>
         ${s.variante}${accion}</div>`;
     }).join('')}</div>`).join('')}`,
 
-  taller: () => `${titulo('Taller')}
-    <div class="coleccion">${MAPAS.map(m => `<div><i class="ico-obj">${iconoObjeto(m.obj)}</i>${save.objetos[m.obj] || 0}<small>${m.objNombre}</small></div>`).join('')}</div>
-    <div class="especie">Habilidades</div>
-    ${HABILIDADES.map(h => {
-      const n = nivel(h.id), max = h.niveles.length, coste = h.niveles[n];
-      const pips = max > 1 ? `<span class="niveles">${h.niveles.map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>` : '';
-      const pie = n >= max ? `<span></span><button class="accion ya" disabled>${max > 1 ? 'Nivel máximo' : 'Fabricada'}</button>`
-        : `${costeHTML(coste)}<button class="accion" data-accion="fabricar" data-id="${h.id}" ${tiene(coste) ? '' : 'disabled'}>🔨 ${n ? 'Mejorar' : 'Fabricar'}</button>`;
-      return `<div class="receta"><span class="emo">${h.emo}</span><h3>${h.nombre}${pips}</h3>
-        <p>${h.desc(Math.min(max, n + (n < max ? 1 : 0)))}${n && n < max ? ' <b>(siguiente nivel)</b>' : ''}</p>
-        <div class="pie">${pie}</div></div>`;
-    }).join('')}
-    <div class="especie">Apariencias</div>
-    ${SKINS.filter(s => s.coste).map(s => {
-      const suya = save.skins.includes(s.id), equipada = save.skin === s.id;
-      const pie = equipada ? `<span></span><button class="accion ya" disabled>Equipado</button>`
-        : suya ? `<span></span><button class="accion equipar" data-accion="equipar" data-id="${s.id}">Equipar</button>`
-        : `${costeHTML(s.coste)}<button class="accion" data-accion="comprar" data-id="${s.id}" ${tiene(s.coste) ? '' : 'disabled'}>🔨 Fabricar</button>`;
-      return `<div class="receta"><span class="emo cabeza">${cabezaSVG(s)}</span><h3>${s.nombre}</h3>
-        <p>Apariencia exclusiva del Taller.</p><div class="pie">${pie}</div></div>`;
-    }).join('')}`,
+  taller: () => tallerHTML(),
 
   equipo: () => `${titulo('Equipo <span class="pronto">Próximamente</span>')}
     <p class="texto">Crea un equipo con tus amigos o únete con un código. Los metros que recorráis se sumarán al marcador del equipo y competiréis en una clasificación semanal.</p>
@@ -2087,20 +2220,159 @@ const PANELES = {
     <button class="btn naranja" data-accion="reanudar">Continuar</button>
     <button class="btn suave" data-accion="menu">Salir al menú</button>`,
 
-  fin: ({ metros, nuevoRecord, nuevos = [], objetos = {}, extraHucha = 0 }) => `${titulo('¡Chocaste!', false)}
+  fin: ({ metros, nuevoRecord, nuevos = [], objetos = {} }) => `${titulo('¡Chocaste!', false)}
     ${nuevoRecord ? '<div class="record">¡Nuevo récord!</div>' : ''}
     ${nuevos.map(m => `<div class="desbloqueo">🔓 ¡Nuevo mapa desbloqueado: ${m.nombre}!</div>`).join('')}
     ${Object.keys(objetos).length ? `<div class="resumen">${Object.entries(objetos).map(([k, n]) => `<div class="stat"><b><i class="ico-obj">${iconoObjeto(k)}</i> +${n}</b><span>${mapaDeObjeto(k).objPlural}</span></div>`).join('')}</div>` : ''}
-    <div class="resumen"><div class="stat"><b>${metros} m</b><span>Distancia</span></div><div class="stat"><b>+${monedasRun}${extraHucha ? ` <small>+${extraHucha} 🐷</small>` : ''}</b><span>Monedas</span></div></div>
+    <div class="resumen"><div class="stat"><b>${metros} m</b><span>Distancia</span></div><div class="stat"><b>+${monedasRun}</b><span>Monedas</span></div></div>
     <div class="resumen"><div class="stat"><b>${save.record} m</b><span>Récord</span></div><div class="stat"><b>${save.monedas}</b><span>Total monedas</span></div></div>
     <button class="btn naranja" data-accion="otra">Otra vez</button>
     <button class="btn suave" data-accion="menu">Menú</button>`,
 };
 
+/* ---------- Taller: mesa rúnica ---------- */
+// Los objetos se posan en los huecos de la mesa sin gastarse; solo se pagan al forjar o fusionar.
+const ANGULOS = [-120, -60, 0, 60, 120, 180], HUECOS_FUSION = [5, 2];
+const COLOR_OBJ = { margarita:'#ffd84a', pina:'#ffab5c', hielo:'#a8e8ff', concha:'#ffa3bb' };
+const RUNAS = ['M10 2 4 10l6 8 6-8zM10 7v6', 'M4 3l6 7 6-7M10 10v8', 'M6 2v16M6 4l9 4-9 4', 'M4 4l12 12M16 4 4 16', 'M4 18V8l6-6 6 6v10', 'M10 2v16M4 6l12 8', 'M3 10l7-6 7 6M3 17l7-6 7 6', 'M6 3v14M14 3v14M6 6l8 4M6 10l8 4'];
+const mesa = { modo:'forjar', huecos:Array(6).fill(null), nueva:-1, objetivo:null, forjando:false, hecho:null, turno:0 };
+function vaciarMesa(){ mesa.huecos.fill(null); mesa.nueva = -1; mesa.objetivo = mesa.hecho = null; mesa.forjando = false; mesa.turno++; }
+const enMesa = id => mesa.huecos.filter(h => h === id).length;
+const polar = (grados, radio) => [180 + Math.cos(grados * Math.PI / 180) * radio, 180 + Math.sin(grados * Math.PI / 180) * radio];
+// Losa de piedra tallada en facetas, como el logo (se calcula una vez)
+const LOSA = (() => {
+  const n = 14, azar = i => { const v = Math.sin(i * 91.7 + 3.1) * 4375.5; return v - Math.floor(v); };
+  const fuera = [], dentro = [];
+  for(let i = 0; i < n; i++){ const a = i * 360 / n + azar(i) * 9; fuera.push(polar(a, 170 + azar(i + 40) * 9)); dentro.push(polar(a + 2, 157 + azar(i + 80) * 4)); }
+  const pts = l => l.map(p => p.map(v => v.toFixed(1)).join()).join(' ');
+  const gris = l => `rgb(${Math.round(142 * l)},${Math.round(150 * l)},${Math.round(130 * l)})`;
+  let g = `<polygon points="${pts(fuera.map(([x, y]) => [x, y + 20]))}" fill="rgba(30,14,4,.4)"/><polygon points="${pts(fuera.map(([x, y]) => [x, y + 11]))}" fill="#4f584a"/>`;
+  for(let i = 0; i < n; i++){
+    const j = (i + 1) % n, a = (i + 0.5) * 2 * Math.PI / n, luz = 1 - 0.24 * Math.sin(a + 0.6);
+    g += `<polygon points="${pts([fuera[i], fuera[j], dentro[j], dentro[i]])}" fill="${gris(luz)}"/>`;
+    g += `<polygon points="${pts([dentro[i], dentro[j], [180, 180]])}" fill="${gris(0.97 + azar(i + 7) * 0.09)}" stroke="${gris(1)}" stroke-width=".6"/>`;
+  }
+  // musgo en dos esquinas del canto
+  for(const [k, m] of [[4, 3], [10, 2]]) for(let i = k; i < k + m; i++) g += `<polygon points="${pts([fuera[i % n], fuera[(i + 1) % n], dentro[(i + 1) % n].map(v => v + (180 - v) * 0.05 * azar(i + 20)), dentro[i % n]])}" fill="${i % 2 ? '#6f9440' : '#5d8136'}"/>`;
+  return g;
+})();
+const ANILLO_RUNAS = Array.from({ length:24 }, (_, i) => {
+  const a = i * 15 - 90, [x, y] = polar(a, 148);
+  return `<g class="runa" style="--i:${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a + 90}) scale(.88) translate(-10 -10)"><path class="talla" d="${RUNAS[i * 5 % 8]}"/></g>`;
+}).join('');
+
+// Qué saldría con lo que hay en la mesa: { c, rango, falta } (falta vacío = ya se puede)
+function resultadoMesa(){
+  const puestos = mesa.huecos.filter(Boolean);
+  if(mesa.modo === 'fusionar'){
+    if(!puestos.length || puestos.some(p => p !== puestos[0])) return null;
+    return { c:consumible(puestos[0]), rango:1, falta:puestos.length < 2 ? { [puestos[0]]:1 } : {} };
+  }
+  if(!puestos.length && !mesa.objetivo) return null;
+  const cabe = c => puestos.every(p => enMesa(p) <= (c.receta[p] || 0));
+  const opciones = CONSUMIBLES.filter(cabe).map(c => ({ c, rango:0,
+    falta:Object.fromEntries(Object.entries(c.receta).map(([k, n]) => [k, n - enMesa(k)]).filter(([, n]) => n > 0)) }));
+  const faltan = o => Object.values(o.falta).reduce((a, b) => a + b, 0);
+  return opciones.find(o => o.c.id === mesa.objetivo) || opciones.sort((a, b) => faltan(a) - faltan(b))[0] || null;
+}
+const listaObjetos = lista => Object.entries(lista).map(([k, n]) => { const m = mapaDeObjeto(k); return `${n} ${n === 1 ? m.objNombre.toLowerCase() : m.objPlural}`; }).join(' y ');
+function tallerHTML(){
+  const fus = mesa.modo === 'fusionar', res = resultadoMesa(), lista = !!res && !Object.keys(res.falta).length, hecho = mesa.hecho;
+  const activos = fus ? HUECOS_FUSION : ANGULOS.map((_, i) => i), vacia = !mesa.huecos.some(Boolean);
+  let canales = '', botones = '';
+  ANGULOS.forEach((a, i) => {
+    const id = mesa.huecos[i], [x, y] = polar(a, 101), [x1, y1] = polar(a, 67), [x2, y2] = polar(a, 47), usable = activos.includes(i);
+    const linea = `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
+    canales += `<g class="canal ${id ? 'on' : ''}" style="--c:${COLOR_OBJ[id] || '#ffd36b'}" ${usable ? '' : 'opacity=".35"'}>
+      <circle cx="${x.toFixed(1)}" cy="${(y + 1.5).toFixed(1)}" r="32" fill="#b3baa4"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="31" fill="${id ? '#5b6455' : '#69725f'}" stroke="${id ? 'var(--c)' : '#4d5548'}" stroke-width="3"/>
+      ${id ? '' : `<path class="talla" transform="translate(${(x - 13).toFixed(1)} ${(y - 13).toFixed(1)}) scale(1.3)" d="${RUNAS[i]}"/>`}
+      <path class="talla surco" d="${linea}"/><path class="flujo" d="${linea}"/></g>`;
+    if(!id) return;
+    const nombre = fus ? consumible(id).nombre : mapaDeObjeto(id).objNombre;
+    botones += `<button class="hueco ${mesa.nueva === i ? 'nueva' : ''}" style="left:${(x / 3.6).toFixed(2)}%;top:${(y / 3.6).toFixed(2)}%;--dx:${((180 - x) / 49.3 * 100).toFixed(0)}%;--dy:${((180 - y) / 49.3 * 100).toFixed(0)}%"
+      data-accion="mesa-quitar" data-i="${i}" aria-label="Quitar ${nombre}"><i>${fus ? iconoConsumible(id) : iconoObjeto(id)}</i></button>`;
+  });
+  const centro = hecho || res;
+  const chispas = Array.from({ length:16 }, (_, i) => { const a = i * 22.5 * Math.PI / 180, d = 90 + (i * 37 % 60); return `<b class="chispa" style="--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d).toFixed(0)}px"></b>`; }).join('');
+  // texto bajo la mesa
+  let tit, txt;
+  if(hecho){ tit = `¡${hecho.c.nombre}${hecho.rango ? ' II' : ''} ${hecho.rango ? 'fusionad' : 'forjad'}${hecho.c.nombre.endsWith('a') ? 'a' : 'o'}!`; txt = 'Tócalo durante la carrera para usarlo.'; }
+  else if(lista){ tit = res.c.nombre + (res.rango ? ' II' : ''); txt = res.c.desc(res.rango); }
+  else if(res && fus){ tit = `${res.c.nombre} II`; txt = `Falta otro igual. ${res.c.desc(1)}`; }
+  else if(res){
+    const k = Object.keys(res.falta).find(k => (save.objetos[k] || 0) - enMesa(k) < res.falta[k]);
+    tit = res.c.nombre; txt = `Falta${Object.values(res.falta).reduce((a, b) => a + b, 0) > 1 ? 'n' : ''} ${listaObjetos(res.falta)}.${k ? ` Busca en el mapa ${mapaDeObjeto(k).nombre}.` : ` ${res.c.desc(0)}`}`;
+  }
+  else if(vacia){ tit = fus ? 'Junta dos iguales' : 'Pon objetos en la mesa'; txt = fus ? 'Dos del mismo tipo se funden en uno de rango II, más potente.' : 'Toca los que quieras juntar, o elige qué forjar.'; }
+  else { tit = 'Esto no encaja'; txt = fus ? 'Solo se fusionan dos iguales. Toca uno para quitarlo.' : 'Ninguna receta lleva esta mezcla. Toca un objeto de la mesa para quitarlo.'; }
+  const bandeja = fus ? `<p>Tus consumibles</p>
+      <div class="poderes">${CONSUMIBLES.map(c => { const [n1, n2] = save.consumibles[c.id], q = n1 - enMesa(c.id);
+        return `<button class="poder ${q > 0 ? '' : 'vacia'}" data-accion="mesa-poner" data-id="${c.id}" aria-label="Poner ${c.nombre}, quedan ${q}"><i>${iconoConsumible(c.id)}</i>${c.nombre}<span class="rangos"><span>I: ${q}</span><em>II: ${n2}</em></span></button>`; }).join('')}</div>`
+    : `<div class="fichas">${MAPAS.map(m => { const q = (save.objetos[m.obj] || 0) - enMesa(m.obj);
+        return `<button class="ficha ${q > 0 ? '' : 'vacia'}" data-accion="mesa-poner" data-id="${m.obj}" aria-label="Poner ${m.objNombre}, quedan ${q}"><i>${iconoObjeto(m.obj)}</i>${q}</button>`; }).join('')}</div>
+      <p>Qué puedes forjar</p>
+      <div class="poderes">${CONSUMIBLES.map(c => { const n = save.consumibles[c.id][0] + save.consumibles[c.id][1];
+        return `<button class="poder ${res && res.c === c ? 'elegido' : ''}" data-accion="mesa-receta" data-id="${c.id}" aria-label="${c.nombre}: ${listaObjetos(c.receta)}"><i>${iconoConsumible(c.id)}</i>${c.nombre}
+          <span class="ingredientes">${Object.entries(c.receta).map(([k, q]) => `<span class="${(save.objetos[k] || 0) >= q ? '' : 'falta'}">${q}<i class="ico-obj">${iconoObjeto(k)}</i></span>`).join('')}</span>${n ? `<em class="tengo">${n}</em>` : ''}</button>`; }).join('')}</div>`;
+  return `<div class="t-cab"><h2>Taller</h2><button class="cerrar" data-accion="cerrar" aria-label="Cerrar">×</button></div>
+    <div class="mesa ${lista && !hecho ? 'lista' : ''}" id="mesa">
+      <svg viewBox="0 0 360 360" aria-hidden="true">${LOSA}${ANILLO_RUNAS}</svg><div class="halo"></div>
+      <svg viewBox="0 0 360 360" aria-hidden="true">${canales}<circle cx="180" cy="180" r="43" fill="#69725f"/><circle class="anillo" cx="180" cy="180" r="43"/><circle class="anillo" cx="180" cy="180" r="37" style="stroke-width:1.5"/></svg>
+      <div class="rayos"></div>${botones}
+      <div class="centro ${hecho || lista ? '' : 'boceto'}">${centro ? `<i>${iconoConsumible(centro.c.id)}</i>${centro.rango ? '<em class="rango">II</em>' : ''}` : ''}</div>
+      <div class="destello"></div>${chispas}
+    </div>
+    <div class="t-info" aria-live="polite"><b>${tit}</b><span>${txt}</span></div>
+    <button class="btn naranja t-btn" data-accion="mesa-crear" ${lista && !hecho ? '' : 'disabled'}>${fus ? 'Fusionar' : 'Forjar'}</button>
+    <div class="bandeja"><div>
+      <div class="segmento"><button class="${fus ? '' : 'on'}" data-accion="mesa-modo" data-modo="forjar">Forjar</button><button class="${fus ? 'on' : ''}" data-accion="mesa-modo" data-modo="fusionar">Fusionar</button></div>
+      ${bandeja}</div></div>`;
+}
+function posar(id){
+  const libre = (mesa.modo === 'fusionar' ? HUECOS_FUSION : [0, 1, 2, 3, 4, 5]).find(i => !mesa.huecos[i]);
+  const hay = mesa.modo === 'fusionar' ? save.consumibles[id][0] : save.objetos[id] || 0;
+  if(libre === undefined || hay - enMesa(id) <= 0) return false;
+  mesa.huecos[libre] = id; mesa.nueva = libre;
+  return true;
+}
+function accionMesa(a, d){
+  if(mesa.forjando) return;
+  if(a === 'mesa-crear'){ crearEnMesa(); return; }
+  mesa.hecho = null; mesa.nueva = -1;
+  if(a === 'mesa-modo'){ vaciarMesa(); mesa.modo = d.modo; sfx.boton(); }
+  else if(a === 'mesa-poner'){ if(posar(d.id)){ sfx.posar(); vibrar(10); } else sfx.resbalon(); }
+  else if(a === 'mesa-quitar'){ mesa.huecos[d.i] = null; mesa.objetivo = null; sfx.carril(); }
+  else if(a === 'mesa-receta'){
+    mesa.huecos.fill(null); mesa.objetivo = d.id;
+    for(const [k, n] of Object.entries(consumible(d.id).receta)) for(let i = 0; i < n; i++) posar(k);
+    mesa.nueva = -1; sfx.posar();
+  }
+  repintarPanel();
+}
+function crearEnMesa(){
+  const res = resultadoMesa();
+  if(!res || Object.keys(res.falta).length) return;
+  const n = save.consumibles[res.c.id];
+  if(res.rango){ if(n[0] < 2) return; n[0] -= 2; } else if(!pagar(res.c.receta)) return;
+  n[res.rango]++; guardar();            // se guarda ya: cerrar a mitad de la animación no pierde nada
+  mesa.forjando = true;
+  const turno = mesa.turno;
+  $('mesa').classList.remove('lista'); void $('mesa').offsetWidth; $('mesa').classList.add('forjando');
+  panel.querySelector('.t-btn').disabled = true;
+  sfx.forjar(); vibrar([15, 60, 15, 60, 15, 700, 60]);
+  setTimeout(() => {
+    if(mesa.turno !== turno) return;
+    vaciarMesa(); mesa.hecho = { c:res.c, rango:res.rango };
+    repintarPanel();
+  }, 2100);
+}
+
 function abrirPanel(tipo, datos){
   panelActual = tipo; confirmarBorrado = false;
   panel.innerHTML = PANELES[tipo](datos);
-  velo.classList.toggle('hoja', tipo === 'apariencia' || tipo === 'taller');
+  velo.classList.toggle('hoja', tipo === 'apariencia');
+  velo.classList.toggle('taller', tipo === 'taller');
+  panel.scrollTop = 0;
   velo.classList.remove('oculto');
 }
 function repintarPanel(){ panel.innerHTML = PANELES[panelActual](); }
@@ -2110,7 +2382,8 @@ function cerrarPanel(){
     if(v) save.nombre = v.slice(0, 14);
     guardar();
   }
-  if(panelActual === 'apariencia' || panelActual === 'taller') aplicarSkin(save.skin);
+  if(panelActual === 'apariencia') aplicarSkin(save.skin);
+  if(panelActual === 'taller') vaciarMesa();
   panelActual = null;
   velo.classList.add('oculto');
   refrescarMenu();
@@ -2119,7 +2392,7 @@ function cerrarPanel(){
 panel.addEventListener('click', e => {
   const b = e.target.closest('[data-accion]'); if(!b) return;
   const a = b.dataset.accion;
-  if(a !== 'probar') sfx.boton();
+  if(a !== 'probar' && !a.startsWith('mesa-')) sfx.boton();
   if(a === 'cerrar') cerrarPanel();
   else if(a === 'toggle'){ save.ajustes[b.dataset.clave] = !save.ajustes[b.dataset.clave]; guardar(); repintarPanel(); }
   else if(a === 'calidad'){ save.ajustes.calidad = b.dataset.valor; guardar(); aplicarCalidad(); repintarPanel(); }
@@ -2140,13 +2413,7 @@ panel.addEventListener('click', e => {
       aplicarSkin(s.id); repintarPanel(); refrescarMenu();
     }
   }
-  else if(a === 'fabricar'){
-    const h = HABILIDADES.find(k => k.id === b.dataset.id), n = nivel(h.id);
-    if(h && n < h.niveles.length && pagar(h.niveles[n])){
-      save.habilidades[h.id] = n + 1; guardar(); sfx.fabricar(); vibrar(40);
-      repintarPanel(); refrescarMenu();
-    }
-  }
+  else if(a.startsWith('mesa-')) accionMesa(a, b.dataset);
   else if(a === 'reanudar') reanudar();
   else if(a === 'menu') alMenu();
   else if(a === 'otra') empezar();
@@ -2160,7 +2427,7 @@ $('btnPerfil').onclick = () => { sfx.boton(); abrirPanel('perfil'); };
 $('btnAjustes').onclick = () => { sfx.boton(); abrirPanel('ajustes'); };
 $('btnApariencia').onclick = () => { sfx.boton(); abrirPanel('apariencia'); };
 $('btnEquipo').onclick = () => { sfx.boton(); abrirPanel('equipo'); };
-$('btnTaller').onclick = () => { sfx.boton(); abrirPanel('taller'); };
+$('btnTaller').onclick = () => { sfx.boton(); vaciarMesa(); abrirPanel('taller'); };
 $('btnPausa').onclick = () => { if(estado === 'jugando'){ sfx.boton(); pausar(); } };
 
 /* =========================================================
@@ -2180,7 +2447,7 @@ if('serviceWorker' in navigator && !window.Capacitor && location.protocol === 'h
 // Para pruebas automáticas
 window.__sendero = { get estado(){ return estado; }, P, get vel(){ return vel; }, set tJuego(v){ tJuego = v; }, get distancia(){ return distancia; }, obst, monedas, saltar, izquierda, derecha,
   zonas, biomaEn, objetosMapa, get save(){ return save; }, guardar, get musica(){ return musica.actual; }, get audio(){ return actx && actx.state; },
-  irA(z){ reiniciarMundo(); P.z = z; decorZ = z + 14; filaZ = z - 50; generarDecor(z - HORIZONTE); } };
+  usarConsumible, irA(z){ reiniciarMundo(); P.z = z; decorZ = z + 14; filaZ = z - 50; generarDecor(z - HORIZONTE); } };
 </script>
 </body>
 </html>

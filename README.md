@@ -5,7 +5,9 @@ Runner 3D low-poly (estilo Temple Run / Subway Surfers) hecho con Three.js en un
 - Un zorro corre por un sendero de 3 carriles. Hay cuatro **mapas** que se eligen en el menú: **Campo** (vallas, trigo, flores), **Bosque** (pinos, setas, helechos), **Nieve** (pinos nevados, copos cayendo) y **Playa** (mar a la izquierda, arena mojada en el camino, palmeras en la arena seca).
 - Cada mapa tiene un **objeto único** que aparece cada 150-260 m: margarita (Campo), piña (Bosque), bloque de hielo (Nieve) y concha rosa (Playa). Reunir 10 objetos (en total, aunque luego los gastes) de un mapa desbloquea el siguiente. La colección se ve en Perfil.
 - Cada mapa tiene su **terreno**: en **Nieve** hay placas de hielo de lado a lado (no se puede saltar, se corre un 35 % más rápido y el cambio de carril es un deslizamiento) y las rocas están nevadas o son montículos de nieve; en **Playa** hay arenas movedizas que te hunden si las pisas (se saltan o se esquivan; el escudo te saca de un bote); en **Bosque** el camino es de tierra húmeda con gravilla y las rocas y troncos tienen musgo.
-- **Taller** (botón abajo a la derecha): los objetos se gastan en habilidades y apariencias exclusivas.
+- **Taller** (botón abajo a la derecha): una mesa rúnica donde juntas objetos para forjar consumibles (hucha, imán, pluma, escudo y lupa). Dos iguales se fusionan en uno de rango II.
+- **Consumibles**: durante la carrera se usan con los botones de abajo (o las teclas 1 a 5) y se gastan.
+- **Apariencia**: aquí se desbloquean todos los personajes, con monedas o con objetos.
   - Habilidades: Hucha (+15% de monedas por nivel), Imán (atrae monedas, 3 niveles), Doble salto, Escudo de hielo (1-3 escudos por carrera; cada uno rompe un obstáculo) y Buscador (objetos un 15% más a menudo por nivel).
   - Apariencias: Zorro primavera, Oso musgo, Zorro glaciar, Oso coral y Zorro arcoíris.
   - Las recetas están en `HABILIDADES` y en las entradas de `SKINS` con `coste` (index.html).
