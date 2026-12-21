@@ -446,6 +446,19 @@ function abollar(geo, k){
   }
   return geo;
 }
+// Nieve posada: pinta de blanco las caras que miran hacia arriba (con un borde irregular)
+function nevar(g, umbral = 0.48){
+  const pos = g.attributes.position, col = g.attributes.color, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const blanco = new THREE.Color(NIEVE), sombra = new THREE.Color(NIEVE_SOMBRA);
+  for(let i = 0; i < pos.count; i += 3){
+    a.fromBufferAttribute(pos, i); b.fromBufferAttribute(pos, i + 1); c.fromBufferAttribute(pos, i + 2);
+    const n = b.sub(a).cross(c.sub(a)).normalize();
+    if(n.y < umbral + (Math.random() - 0.5) * 0.3) continue;
+    const k = n.y > umbral + 0.2 ? blanco : sombra, j = 1 + (Math.random() - 0.5) * 0.04;
+    for(let v = i; v < i + 3; v++) col.setXYZ(v, k.r * j, k.g * j, k.b * j);
+  }
+  return g;
+}
 function unir(piezas){ const g = mergeGeometries(piezas, false); g.computeVertexNormals(); g.computeBoundingSphere(); return g; }
 
 const MADERA = 0x7a4a2b, MADERA_CLARA = 0xd7a86e;
@@ -587,26 +600,25 @@ const GEO = {
   // --- Variantes de obstáculos por mapa (mismo tamaño de choque que el original) ---
   // Nieve: rocas con un manto de nieve encima, montículos de nieve y troncos nevados
   rocaNieve: [0,1].map(() => unir([
-    pieza(abollar(new THREE.DodecahedronGeometry(0.95, 1), 0.16), 0x7f878f, { y:0.8, sx:1.0, sy:1.0, sz:0.85, ry:rnd(0,3) }, 0.12),
-    pieza(abollar(new THREE.DodecahedronGeometry(0.45, 1), 0.2), 0x737b83, { x:rnd(-0.6,0.6), y:0.3, z:0.45 }, 0.12),
-    pieza(abollar(new THREE.IcosahedronGeometry(0.9, 1), 0.12), NIEVE, { y:1.42, sx:1.05, sy:0.42, sz:0.95 }, 0.03),
-    pieza(abollar(new THREE.IcosahedronGeometry(0.38, 1), 0.12), NIEVE_SOMBRA, { x:0.5, y:0.45, z:0.55, sy:0.45 }, 0.03),
+    nevar(pieza(abollar(new THREE.DodecahedronGeometry(0.95, 1), 0.16), 0x7f878f, { y:0.85, sx:1.0, sy:1.05, sz:0.85, ry:rnd(0,3) }, 0.12)),
+    nevar(pieza(abollar(new THREE.DodecahedronGeometry(0.45, 1), 0.2), 0x737b83, { x:rnd(-0.6,0.6), y:0.3, z:0.45 }, 0.12)),
+    pieza(abollar(new THREE.IcosahedronGeometry(0.42, 1), 0.12), NIEVE_SOMBRA, { x:-0.6, y:0.02, z:0.5, sy:0.35 }, 0.03), // nieve amontonada al pie
   ])),
   monticulo: [0,1].map(() => unir([
     pieza(abollar(new THREE.IcosahedronGeometry(1.15, 2), 0.1), NIEVE, { y:0.55, sx:1.0, sy:1.15, sz:0.9 }, 0.03),
-    pieza(abollar(new THREE.IcosahedronGeometry(0.55, 1), 0.12), NIEVE_SOMBRA, { x:rnd(-0.7,0.7), y:0.25, z:0.5, sy:0.6 }, 0.03),
+    pieza(abollar(new THREE.IcosahedronGeometry(0.55, 1), 0.12), NIEVE_SOMBRA, { x:rnd(-0.7,0.7), y:0.1, z:0.5, sy:0.6 }, 0.03),
     pieza(abollar(new THREE.DodecahedronGeometry(0.22, 0), 0.2), 0x7f878f, { x:rnd(-0.4,0.4), y:1.2, z:0.62 }, 0.1),
   ])),
   rocaDobleNieve: [0,1].map(() => unir([
-    pieza(abollar(new THREE.DodecahedronGeometry(1.25, 1), 0.14), 0x7f878f, { y:0.95, sx:1.75, sy:0.92, sz:0.75, ry:rnd(-0.1,0.1) }, 0.12),
-    pieza(abollar(new THREE.DodecahedronGeometry(0.7, 1), 0.2), 0x737b83, { x:rnd(-1.4,1.4), y:0.4, z:0.6 }, 0.12),
-    pieza(abollar(new THREE.IcosahedronGeometry(1.2, 1), 0.12), NIEVE, { y:1.85, sx:1.75, sy:0.38, sz:0.8 }, 0.03),
-    pieza(abollar(new THREE.IcosahedronGeometry(0.5, 1), 0.12), NIEVE_SOMBRA, { x:rnd(-1.5,1.5), y:0.35, z:0.75, sy:0.4 }, 0.03),
+    nevar(pieza(abollar(new THREE.DodecahedronGeometry(1.25, 1), 0.14), 0x7f878f, { y:1.0, sx:1.75, sy:0.95, sz:0.75, ry:rnd(-0.1,0.1) }, 0.12)),
+    nevar(pieza(abollar(new THREE.DodecahedronGeometry(0.7, 1), 0.2), 0x737b83, { x:rnd(-1.4,1.4), y:0.4, z:0.6 }, 0.12)),
+    nevar(pieza(abollar(new THREE.DodecahedronGeometry(0.55, 1), 0.2), 0x878f97, { x:rnd(-1.5,1.5), y:1.9, z:-0.1 }, 0.12)),
+    pieza(abollar(new THREE.IcosahedronGeometry(0.6, 1), 0.12), NIEVE_SOMBRA, { x:rnd(-1.5,1.5), y:0.02, z:0.75, sy:0.35 }, 0.03),
   ])),
   monticuloDoble: [unir([
     pieza(abollar(new THREE.IcosahedronGeometry(1.35, 2), 0.1), NIEVE, { y:0.75, sx:1.75, sy:1.2, sz:0.78 }, 0.03),
-    pieza(abollar(new THREE.IcosahedronGeometry(0.8, 1), 0.12), NIEVE_SOMBRA, { x:-1.6, y:0.3, z:0.35, sy:0.6 }, 0.03),
-    pieza(abollar(new THREE.IcosahedronGeometry(0.7, 1), 0.12), NIEVE, { x:1.5, y:0.3, z:0.4, sy:0.6 }, 0.03),
+    pieza(abollar(new THREE.IcosahedronGeometry(0.8, 1), 0.12), NIEVE_SOMBRA, { x:-1.6, y:0.1, z:0.35, sy:0.6 }, 0.03),
+    pieza(abollar(new THREE.IcosahedronGeometry(0.7, 1), 0.12), NIEVE, { x:1.5, y:0.1, z:0.4, sy:0.6 }, 0.03),
   ])],
   troncoNieve: [0,1].map(() => unir([
     pieza(new THREE.CylinderGeometry(0.38, 0.38, 1.75, 16, 3), [MADERA, MADERA_CLARA, MADERA_CLARA], { rz:Math.PI/2, y:0.38 }, 0.08),
@@ -1126,35 +1138,59 @@ const PLACAS_HIELO = LARGOS_HIELO.map(L => {
   return { g, mat, reserva:[] };
 });
 // Arena movediza: charco ovalado que gira despacio, con anillos y burbujas
-const texArena = (() => {
-  const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
-  const x = c.getContext('2d'), gr = x.createRadialGradient(64, 64, 4, 64, 64, 64);
-  gr.addColorStop(0, '#4a3519'); gr.addColorStop(0.5, '#6b5029'); gr.addColorStop(0.78, '#86683b'); gr.addColorStop(0.86, '#d9c08c'); gr.addColorStop(0.93, '#a88a58'); gr.addColorStop(1, 'rgba(194,167,122,0)');
-  x.fillStyle = gr; x.fillRect(0, 0, S, S);
-  x.strokeStyle = 'rgba(70,52,30,0.55)'; x.lineWidth = 2.2;
-  for(let i = 0; i < 4; i++){ // remolino en espiral
-    x.beginPath();
-    for(let a = 0; a < 9; a += 0.1){ const r = 4 + a * 5.4; x.lineTo(64 + Math.cos(a + i * 1.57) * r, 64 + Math.sin(a + i * 1.57) * r); }
-    x.stroke();
-  }
-  for(let i = 0; i < 26; i++){ // burbujas
-    const a = rnd(0, 6.28), r = rnd(6, 44), bx = 64 + Math.cos(a) * r, by = 64 + Math.sin(a) * r, br = rnd(1.5, 3.5);
-    x.fillStyle = 'rgba(60,44,24,0.7)'; x.beginPath(); x.arc(bx, by, br, 0, 6.28); x.fill();
-    x.fillStyle = 'rgba(230,210,160,0.55)'; x.beginPath(); x.arc(bx - br * 0.3, by - br * 0.3, br * 0.4, 0, 6.28); x.fill();
-  }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.center.set(0.5, 0.5);
+// Arena movediza: arena mojada del mismo tono que la playa, con borde irregular que se funde
+// con el camino; encima, una capa de ondas y burbujas que gira despacio
+function lienzoArena(S, pintar){
+  const c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d'), img = x.createImageData(S, S); pintar(img.data, S); x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.center.set(0.5, 0.5); t.anisotropy = 4;
   return t;
-})();
+}
+const texArena = lienzoArena(256, (d, S) => {
+  const f = [rnd(0, 6), rnd(0, 6), rnd(0, 6)];
+  for(let py = 0; py < S; py++) for(let px = 0; px < S; px++){
+    const dx = (px - S / 2) / (S / 2), dy = (py - S / 2) / (S / 2), r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    const borde = 0.8 + 0.05 * Math.sin(a * 2 + f[0]) + 0.035 * Math.sin(a * 5 + f[1]) + 0.02 * Math.sin(a * 11 + f[2]);
+    const t = Math.max(0, Math.min(1, (borde - r) / 0.28 + (Math.random() - 0.5) * 0.25)); // 0 fuera, 1 dentro
+    const h = Math.min(1, t * 1.4), g = Math.random() < 0.08 ? 0.85 + Math.random() * 0.3 : 1;  // granos
+    // de arena mojada (borde) a barro arenoso más oscuro (centro)
+    const o = (py * S + px) * 4;
+    d[o] = (168 - 60 * h) * g; d[o + 1] = (142 - 54 * h) * g; d[o + 2] = (100 - 40 * h) * g;
+    d[o + 3] = 255 * t * t * (3 - 2 * t);
+  }
+});
+const texOndas = lienzoArena(256, (d, S) => {
+  for(let py = 0; py < S; py++) for(let px = 0; px < S; px++){
+    const dx = (px - S / 2) / (S / 2), dy = (py - S / 2) / (S / 2), r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    const onda = Math.max(0, Math.sin((r * 9 + a * 0.5) * 3.1416)) ** 6;    // espiral muy abierta
+    const o = (py * S + px) * 4, k = Math.max(0, 1 - r / 0.62);
+    d[o] = 205; d[o + 1] = 180; d[o + 2] = 132; d[o + 3] = 120 * onda * k;
+  }
+  for(let i = 0; i < 14; i++){ // burbujitas
+    const a = rnd(0, 6.28), rr = rnd(0.05, 0.5) * S / 2, bx = S / 2 + Math.cos(a) * rr, by = S / 2 + Math.sin(a) * rr, br = rnd(1.5, 3.2);
+    for(let y = -4; y <= 4; y++) for(let x = -4; x <= 4; x++){
+      const q = Math.hypot(x, y); if(q > br) continue;
+      const o = ((by + y | 0) * S + (bx + x | 0)) * 4;
+      const luz = x + y < -1; d[o] = luz ? 220 : 70; d[o + 1] = luz ? 200 : 54; d[o + 2] = luz ? 150 : 32; d[o + 3] = 200;
+    }
+  }
+});
 const ARENA = { rx:0.95, rz:1.8, golpeX:0.72, golpeZ:1.35 };
-const geoArena = (() => { const g = new THREE.CircleGeometry(1, 36); g.rotateX(-Math.PI / 2); g.scale(ARENA.rx * 1.25, 1, ARENA.rz * 1.25); return g; })();
-const matArena = new THREE.MeshStandardMaterial({ map:texArena, roughness:0.45, transparent:true, depthWrite:false });
+const geoArena = (() => { const g = new THREE.CircleGeometry(1, 40); g.rotateX(-Math.PI / 2); g.scale(ARENA.rx * 1.5, 1, ARENA.rz * 1.45); return g; })();
+const matArena = new THREE.MeshStandardMaterial({ map:texArena, roughness:0.35, transparent:true, depthWrite:false });
+const matOndas = new THREE.MeshStandardMaterial({ map:texOndas, roughness:0.4, transparent:true, depthWrite:false });
+function crearArena(){
+  const m = new THREE.Mesh(geoArena, matArena), ondas = new THREE.Mesh(geoArena, matOndas);
+  ondas.position.y = 0.002; ondas.scale.set(0.9, 1, 0.9); m.add(ondas);
+  return m;
+}
 const reservaArena = [];
 function ponerTerreno(tipo, m, x, z, prof, ancho){
   m.position.set(x, 0.02, z); m.renderOrder = 0; scene.add(m);
   terrenos.push({ m, tipo, x, z, prof, ancho });
 }
 function ponerArena(carril, z){
-  const m = reservaArena.pop() || new THREE.Mesh(geoArena, matArena), x = carril * CARRIL;
+  const m = reservaArena.pop() || crearArena(), x = carril * CARRIL;
   m.rotation.y = rnd(-0.15, 0.15);
   ponerTerreno('arena', m, x, z, ARENA.golpeZ, ARENA.golpeX);
   // fuera monedas a ras de suelo encima del charco (las del arco van por arriba)
@@ -1861,7 +1897,7 @@ function bucle(ahora){
     }
   }
   for(const m of monedas) m.rotation.y = tiempo * 3.5;
-  texArena.rotation = tiempo * 0.7;   // la arena movediza gira despacio
+  texOndas.rotation = tiempo * 0.6;   // las ondas de la arena movediza giran despacio
   for(const ob of objetosMapa){
     ob.g.position.y = 1.15 + Math.sin(tiempo * 3 + ob.g.position.z) * 0.12;
     ob.g.userData.pieza.rotation.y = Math.sin(tiempo * 2) * 0.6;
