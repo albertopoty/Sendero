@@ -446,9 +446,23 @@ function abollar(geo, k){
   }
   return geo;
 }
+// Nieve posada: pinta de blanco las caras que miran hacia arriba (con un borde irregular)
+function nevar(g, umbral = 0.48){
+  const pos = g.attributes.position, col = g.attributes.color, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const blanco = new THREE.Color(NIEVE), sombra = new THREE.Color(NIEVE_SOMBRA);
+  for(let i = 0; i < pos.count; i += 3){
+    a.fromBufferAttribute(pos, i); b.fromBufferAttribute(pos, i + 1); c.fromBufferAttribute(pos, i + 2);
+    const n = b.sub(a).cross(c.sub(a)).normalize();
+    if(n.y < umbral + (Math.random() - 0.5) * 0.3) continue;
+    const k = n.y > umbral + 0.2 ? blanco : sombra, j = 1 + (Math.random() - 0.5) * 0.04;
+    for(let v = i; v < i + 3; v++) col.setXYZ(v, k.r * j, k.g * j, k.b * j);
+  }
+  return g;
+}
 function unir(piezas){ const g = mergeGeometries(piezas, false); g.computeVertexNormals(); g.computeBoundingSphere(); return g; }
 
 const MADERA = 0x7a4a2b, MADERA_CLARA = 0xd7a86e;
+const NIEVE = 0xf4f8fc, NIEVE_SOMBRA = 0xdde7f1, MUSGO = [0x4f7f2a, 0x5f9a3c, 0x3f6e26, 0x6aa040];
 const GEO = {
   pino: [0,1,2].map(() => {
     const v = rnd(0.85, 1.2), verdes = [0x2e7d32, 0x357a38, 0x3e8e41, 0x2f6b33];
@@ -583,7 +597,85 @@ const GEO = {
     pieza(abollar(new THREE.DodecahedronGeometry(0.45, 1), 0.2), 0x7d8184, { x:rnd(-0.6,0.6), y:0.3, z:0.45 }, 0.14),
     pieza(new THREE.IcosahedronGeometry(0.32, 1), 0x6b9a3c, { x:rnd(-0.3,0.3), y:1.72, sy:0.35 }, 0.1),
   ])),
+  // --- Variantes de obstáculos por mapa (mismo tamaño de choque que el original) ---
+  // Nieve: rocas con un manto de nieve encima, montículos de nieve y troncos nevados
+  rocaNieve: [0,1].map(() => unir([
+    nevar(pieza(abollar(new THREE.DodecahedronGeometry(0.95, 1), 0.16), 0x7f878f, { y:0.85, sx:1.0, sy:1.05, sz:0.85, ry:rnd(0,3) }, 0.12)),
+    nevar(pieza(abollar(new THREE.DodecahedronGeometry(0.45, 1), 0.2), 0x737b83, { x:rnd(-0.6,0.6), y:0.3, z:0.45 }, 0.12)),
+    pieza(abollar(new THREE.IcosahedronGeometry(0.42, 1), 0.12), NIEVE_SOMBRA, { x:-0.6, y:0.02, z:0.5, sy:0.35 }, 0.03), // nieve amontonada al pie
+  ])),
+  monticulo: [0,1].map(() => unir([
+    pieza(abollar(new THREE.IcosahedronGeometry(1.15, 2), 0.1), NIEVE, { y:0.55, sx:1.0, sy:1.15, sz:0.9 }, 0.03),
+    pieza(abollar(new THREE.IcosahedronGeometry(0.55, 1), 0.12), NIEVE_SOMBRA, { x:rnd(-0.7,0.7), y:0.1, z:0.5, sy:0.6 }, 0.03),
+    pieza(abollar(new THREE.DodecahedronGeometry(0.22, 0), 0.2), 0x7f878f, { x:rnd(-0.4,0.4), y:1.2, z:0.62 }, 0.1),
+  ])),
+  rocaDobleNieve: [0,1].map(() => unir([
+    nevar(pieza(abollar(new THREE.DodecahedronGeometry(1.25, 1), 0.14), 0x7f878f, { y:1.0, sx:1.75, sy:0.95, sz:0.75, ry:rnd(-0.1,0.1) }, 0.12)),
+    nevar(pieza(abollar(new THREE.DodecahedronGeometry(0.7, 1), 0.2), 0x737b83, { x:rnd(-1.4,1.4), y:0.4, z:0.6 }, 0.12)),
+    nevar(pieza(abollar(new THREE.DodecahedronGeometry(0.55, 1), 0.2), 0x878f97, { x:rnd(-1.5,1.5), y:1.9, z:-0.1 }, 0.12)),
+    pieza(abollar(new THREE.IcosahedronGeometry(0.6, 1), 0.12), NIEVE_SOMBRA, { x:rnd(-1.5,1.5), y:0.02, z:0.75, sy:0.35 }, 0.03),
+  ])),
+  monticuloDoble: [unir([
+    pieza(abollar(new THREE.IcosahedronGeometry(1.35, 2), 0.1), NIEVE, { y:0.75, sx:1.75, sy:1.2, sz:0.78 }, 0.03),
+    pieza(abollar(new THREE.IcosahedronGeometry(0.8, 1), 0.12), NIEVE_SOMBRA, { x:-1.6, y:0.1, z:0.35, sy:0.6 }, 0.03),
+    pieza(abollar(new THREE.IcosahedronGeometry(0.7, 1), 0.12), NIEVE, { x:1.5, y:0.1, z:0.4, sy:0.6 }, 0.03),
+  ])],
+  troncoNieve: [0,1].map(() => unir([
+    pieza(new THREE.CylinderGeometry(0.38, 0.38, 1.75, 16, 3), [MADERA, MADERA_CLARA, MADERA_CLARA], { rz:Math.PI/2, y:0.38 }, 0.08),
+    pieza(abollar(new THREE.IcosahedronGeometry(0.5, 1), 0.1), NIEVE, { y:0.7, sx:1.75, sy:0.2, sz:0.62 }, 0.03),
+  ])),
+  troncoLargoNieve: [unir([
+    pieza(new THREE.CylinderGeometry(0.42, 0.42, 6.3, 16, 6), [MADERA, MADERA_CLARA, MADERA_CLARA], { rz:Math.PI/2, y:0.42 }, 0.08),
+    pieza(abollar(new THREE.IcosahedronGeometry(0.5, 2), 0.08), NIEVE, { y:0.78, sx:6.2, sy:0.22, sz:0.7 }, 0.03),
+  ])],
+  troncoCarrilNieve: [8, 11, 14].map(L => unir([
+    pieza(new THREE.CylinderGeometry(0.45, 0.45, L, 16, 4), [MADERA, MADERA_CLARA, MADERA_CLARA], { rx:Math.PI/2, y:0.45 }, 0.08),
+    pieza(abollar(new THREE.IcosahedronGeometry(0.5, 2), 0.08), NIEVE, { y:0.84, sx:0.75, sy:0.22, sz:L * 0.98 }, 0.03),
+  ])),
+  // Bosque: rocas cubiertas de musgo y troncos con musgo y setas
+  rocaMusgo: [0,1,2].map(() => {
+    const ps = [
+      pieza(abollar(new THREE.DodecahedronGeometry(0.95, 1), 0.16), 0x6f746c, { y:0.85, sx:1.0, sy:1.05, sz:0.85, ry:rnd(0,3) }, 0.14),
+      pieza(abollar(new THREE.DodecahedronGeometry(0.45, 1), 0.2), 0x646a60, { x:rnd(-0.6,0.6), y:0.3, z:0.45 }, 0.14),
+      pieza(abollar(new THREE.IcosahedronGeometry(0.88, 1), 0.16), MUSGO[0], { y:1.4, sx:1.0, sy:0.5, sz:0.9, ry:rnd(0,3) }, 0.1),
+    ];
+    for(let i = 0; i < 4; i++){ const a = rnd(0, 6.28); ps.push(pieza(new THREE.IcosahedronGeometry(rnd(0.22, 0.34), 1), pick(MUSGO), { x:Math.cos(a) * 0.82, y:rnd(0.4, 1.1), z:Math.sin(a) * 0.7, sy:0.55 }, 0.12)); }
+    return unir(ps);
+  }),
+  rocaDobleMusgo: [0,1].map(() => {
+    const ps = [
+      pieza(abollar(new THREE.DodecahedronGeometry(1.25, 1), 0.14), 0x6f746c, { y:1.0, sx:1.75, sy:0.95, sz:0.75, ry:rnd(-0.1,0.1) }, 0.13),
+      pieza(abollar(new THREE.DodecahedronGeometry(0.7, 1), 0.2), 0x646a60, { x:rnd(-1.4,1.4), y:0.4, z:0.6 }, 0.14),
+      pieza(abollar(new THREE.IcosahedronGeometry(1.15, 1), 0.16), MUSGO[0], { y:1.85, sx:1.7, sy:0.45, sz:0.8 }, 0.1),
+    ];
+    for(let i = 0; i < 6; i++) ps.push(pieza(new THREE.IcosahedronGeometry(rnd(0.25, 0.4), 1), pick(MUSGO), { x:rnd(-1.9,1.9), y:rnd(0.3, 1.4), z:0.85, sy:0.6 }, 0.12));
+    return unir(ps);
+  }),
+  troncoMusgo: [0,1].map(() => unir([
+    pieza(new THREE.CylinderGeometry(0.38, 0.38, 1.75, 16, 3), [0x5e3a22, 0xb98d5a, 0xb98d5a], { rz:Math.PI/2, y:0.38 }, 0.08),
+    pieza(abollar(new THREE.IcosahedronGeometry(0.5, 1), 0.14), MUSGO[1], { x:rnd(-0.3,0.3), y:0.68, sx:1.1, sy:0.25, sz:0.6 }, 0.1),
+    pieza(new THREE.CylinderGeometry(0.04, 0.05, 0.14, 8), 0xf5efe0, { x:0.55, y:0.78, z:0.1 }),
+    pieza(new THREE.ConeGeometry(0.12, 0.1, 10), 0xc98a3a, { x:0.55, y:0.88, z:0.1 }),
+  ])),
+  troncoLargoMusgo: [unir([
+    pieza(new THREE.CylinderGeometry(0.42, 0.42, 6.3, 16, 6), [0x5e3a22, 0xb98d5a, 0xb98d5a], { rz:Math.PI/2, y:0.42 }, 0.08),
+    pieza(abollar(new THREE.IcosahedronGeometry(0.5, 1), 0.14), MUSGO[1], { x:-1.2, y:0.74, sx:2.6, sy:0.25, sz:0.65 }, 0.1),
+    pieza(abollar(new THREE.IcosahedronGeometry(0.5, 1), 0.14), MUSGO[0], { x:1.7, y:0.74, sx:1.6, sy:0.25, sz:0.65 }, 0.1),
+    pieza(new THREE.CylinderGeometry(0.05, 0.06, 0.16, 8), 0xf5efe0, { x:0.4, y:0.88, z:0.15 }),
+    pieza(new THREE.ConeGeometry(0.14, 0.12, 10), 0xc98a3a, { x:0.4, y:0.99, z:0.15 }),
+  ])],
+  troncoCarrilMusgo: [8, 11, 14].map(L => unir([
+    pieza(new THREE.CylinderGeometry(0.45, 0.45, L, 16, 4), [0x5e3a22, 0xb98d5a, 0xb98d5a], { rx:Math.PI/2, y:0.45 }, 0.08),
+    pieza(abollar(new THREE.IcosahedronGeometry(0.5, 1), 0.14), MUSGO[1], { y:0.82, z:-L * 0.18, sx:0.7, sy:0.22, sz:L * 0.5 }, 0.1),
+    pieza(abollar(new THREE.IcosahedronGeometry(0.5, 1), 0.14), MUSGO[0], { y:0.82, z:L * 0.3, sx:0.65, sy:0.22, sz:L * 0.25 }, 0.1),
+  ])),
 };
+// Qué modelo usa cada obstáculo en cada mapa (si no aparece, el normal)
+const VARIANTES = {
+  nieve:  { roca:['rocaNieve', 'monticulo'], rocaDoble:['rocaDobleNieve', 'monticuloDoble'], tronco:['troncoNieve'], troncoLargo:['troncoLargoNieve'], troncoCarril:['troncoCarrilNieve'] },
+  bosque: { roca:['rocaMusgo'], rocaDoble:['rocaDobleMusgo'], tronco:['troncoMusgo'], troncoLargo:['troncoLargoMusgo'], troncoCarril:['troncoCarrilMusgo'] },
+};
+const geoDe = (tipo, z) => pick(GEO[pick(VARIANTES[biomaEn(z)]?.[tipo] || [tipo])]);
 
 // Reserva de mallas para no crear/destruir sin parar
 const reservas = new Map();
@@ -626,7 +718,7 @@ const matHierba = new THREE.MeshStandardMaterial({ map:texHierba, color:HIERBA_C
 const hierba = new THREE.Mesh(new THREE.PlaneGeometry(160, LARGO_SUELO), matHierba);
 hierba.rotation.x = -Math.PI / 2; suelo.add(hierba);
 // Camino de tierra con bordes irregulares que se funden con la hierba (sin línea recta)
-function texturaCamino(base = '#c9a06b', manchas = ['#b38a57', '#d9b27f', '#a27a4a', '#e0c08f']){
+function texturaCamino(base = '#c9a06b', manchas = ['#b38a57', '#d9b27f', '#a27a4a', '#e0c08f'], extra = null){
   const W = 256, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
   x.fillStyle = base; x.fillRect(0, 0, W, H);
@@ -635,6 +727,7 @@ function texturaCamino(base = '#c9a06b', manchas = ['#b38a57', '#d9b27f', '#a27a
     const r = 1 + Math.random() * 4;
     x.fillRect(Math.random() * W, Math.random() * H, r, r * (1 + Math.random() * 2));
   }
+  if(extra) extra(x, W, H);
   // Alfa: borde ondulado (periódico en vertical para que la textura se repita sin cortes)
   const img = x.getImageData(0, 0, W, H), d = img.data;
   const fases = [rnd(0, 6.28), rnd(0, 6.28), rnd(0, 6.28), rnd(0, 6.28)];
@@ -668,6 +761,31 @@ const texCaminoNieve = texturaCamino('#d3dde8', ['#bfcbd8', '#e6edf4', '#b3c1cf'
 const caminoNieve = new THREE.Mesh(new THREE.PlaneGeometry(8.4, LARGO_SUELO),
   new THREE.MeshStandardMaterial({ map:texCaminoNieve, roughness:0.9, transparent:true, opacity:0, depthWrite:false }));
 caminoNieve.rotation.x = -Math.PI / 2; caminoNieve.position.y = 0.012; caminoNieve.renderOrder = -1; caminoNieve.visible = false; suelo.add(caminoNieve);
+// Bosque: tierra húmeda y oscura con charcos y gravilla suelta
+const texCaminoBosque = texturaCamino('#6e4f35', ['#5a3e28', '#7d5c3f', '#4c3322', '#866548'], (x, W, H) => {
+  // charcos y manchas de barro (se repiten en vertical sin corte: se dibujan también desplazados H)
+  for(let i = 0; i < 22; i++){ // manchas de tierra mojada, más oscura
+    const cx = rnd(40, W - 40), cy = rnd(0, H), rx = rnd(14, 34), ry = rnd(20, 50);
+    for(const dy of [0, -H, H]){ x.fillStyle = 'rgba(48,32,20,0.32)'; x.beginPath(); x.ellipse(cx, cy + dy, rx, ry, rnd(-0.4, 0.4), 0, 6.2832); x.fill(); }
+  }
+  for(let i = 0; i < 7; i++){ // algún charquito pequeño
+    const cx = rnd(60, W - 60), cy = rnd(0, H), rx = rnd(6, 12), ry = rnd(10, 20);
+    for(const dy of [0, -H, H]){
+      x.fillStyle = 'rgba(40,27,18,0.6)'; x.beginPath(); x.ellipse(cx, cy + dy, rx * 1.35, ry * 1.3, 0, 0, 6.2832); x.fill();
+      x.fillStyle = 'rgba(88,96,96,0.7)'; x.beginPath(); x.ellipse(cx, cy + dy, rx, ry, 0, 0, 6.2832); x.fill();
+      x.fillStyle = 'rgba(190,205,210,0.4)'; x.beginPath(); x.ellipse(cx - rx * 0.3, cy + dy - ry * 0.3, rx * 0.35, ry * 0.25, 0, 0, 6.2832); x.fill();
+    }
+  }
+  // gravilla: piedrecitas claras con su sombra
+  for(let i = 0; i < 3400; i++){
+    const px = Math.random() * W, py = Math.random() * H, r = 1 + Math.random() * 2.2;
+    x.fillStyle = 'rgba(40,26,16,0.6)'; x.fillRect(px + 0.8, py + 0.8, r, r);
+    x.fillStyle = pick(['#a39b8e', '#bdb5a8', '#8c857a', '#cfc8bb', '#9a8f80']); x.fillRect(px, py, r, r);
+  }
+});
+const caminoBosque = new THREE.Mesh(new THREE.PlaneGeometry(8.4, LARGO_SUELO),
+  new THREE.MeshStandardMaterial({ map:texCaminoBosque, roughness:0.62, transparent:true, opacity:0, depthWrite:false }));
+caminoBosque.rotation.x = -Math.PI / 2; caminoBosque.position.y = 0.011; caminoBosque.renderOrder = -1; caminoBosque.visible = false; suelo.add(caminoBosque);
 // Playa: arena mojada en el camino, mar a la izquierda y espuma en la orilla
 const texCaminoPlaya = texturaCamino('#c2a77a', ['#b39669', '#cfb68a', '#a88d62', '#d8c196']);
 const caminoPlaya = new THREE.Mesh(new THREE.PlaneGeometry(8.4, LARGO_SUELO),
@@ -709,6 +827,7 @@ function actualizarSuelo(z){
   texHierba.offset.y = -texHierba.repeat.y * suelo.position.z / LARGO_SUELO;
   texCamino.offset.y = -texCamino.repeat.y * suelo.position.z / LARGO_SUELO;
   texCaminoNieve.offset.y = texCamino.offset.y;
+  texCaminoBosque.offset.y = texCamino.offset.y;
   texCaminoPlaya.offset.y = texCamino.offset.y;
   texMar.offset.y = -texMar.repeat.y * suelo.position.z / LARGO_SUELO;
   texEspuma.offset.y = -texEspuma.repeat.y * suelo.position.z / LARGO_SUELO;
@@ -871,9 +990,9 @@ function actualizarFondoMenu(){
 /* =========================================================
    Estado de partida
    ========================================================= */
-const P = { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, escudos:0, tInvul:0, dobleUsado:false };
+const P = { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, escudos:0, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, hundido:false };
 let estado = 'menu';          // menu | jugando | pausa | choque | fin
-let vel = V0, tJuego = 0, distancia = 0, monedasRun = 0;
+let vel = V0, velMult = 1, tJuego = 0, distancia = 0, monedasRun = 0;
 let filaZ = 0, decorZ = 0, fase = 0, tiempo = 0, mezclaCam = 0, tChoque = 0;
 const decor = [], obst = [], monedas = [];
 
@@ -948,7 +1067,9 @@ function generarDecor(hasta){ while(decorZ > hasta){ decorZ -= 6; rodaja(decorZ)
 
 /* ---------- Obstáculos y monedas ---------- */
 function ponerObst(tipo, carril, z){
-  const m = sacar(pick(GEO[tipo]));
+  // en la playa, muchos troncos que saltar son arenas movedizas (también hay que saltarlas)
+  if(tipo === 'tronco' && biomaEn(z) === 'playa' && Math.random() < 0.65) return ponerArena(carril, z);
+  const m = sacar(geoDe(tipo, z));
   const x = tipo === 'troncoLargo' ? 0 : carril * CARRIL;
   m.position.set(x, 0, z);
   if(tipo === 'roca') m.rotation.y = rnd(-0.4, 0.4);
@@ -962,7 +1083,7 @@ function ponerObst(tipo, carril, z){
 // Tronco tumbado a lo largo del carril: empieza en z y ocupa L metros hacia delante
 const LARGOS_TRONCO = [8, 11, 14];
 function ponerTroncoCarril(carril, z, iL){
-  const L = LARGOS_TRONCO[iL], m = sacar(GEO.troncoCarril[iL]);
+  const L = LARGOS_TRONCO[iL], m = sacar(GEO[VARIANTES[biomaEn(z)]?.troncoCarril[0] || 'troncoCarril'][iL]);
   const zc = z - L / 2, x = carril * CARRIL;
   m.position.set(x, 0, zc); m.rotation.y = rnd(-0.02, 0.02);
   registrarObst({ m, tipo:'troncoCarril', x, z:zc, alto:0.92, prof:L / 2, ancho:0.5, plataforma:true });
@@ -970,9 +1091,133 @@ function ponerTroncoCarril(carril, z, iL){
 }
 // Roca enorme entre dos carriles (lado -1: carriles -1 y 0; lado 1: carriles 0 y 1)
 function ponerRocaDoble(lado, z){
-  const m = sacar(pick(GEO.rocaDoble)), x = lado * CARRIL / 2;
+  const m = sacar(geoDe('rocaDoble', z)), x = lado * CARRIL / 2;
   m.position.set(x, 0, z); m.rotation.y = rnd(-0.08, 0.08) + (Math.random() < 0.5 ? Math.PI : 0);
   registrarObst({ m, tipo:'rocaDoble', x, z, alto:2.4, prof:0.95, ancho:1.95 });
+}
+/* ---------- Terrenos especiales: placas de hielo (nieve) y arenas movedizas (playa) ---------- */
+const terrenos = [];   // { m, tipo:'hielo'|'arena', x, z, prof, ancho }
+// Hielo: tres largos; cada uno con su textura (bordes irregulares por los cuatro lados, grietas y brillos)
+const LARGOS_HIELO = [20, 30, 42], ANCHO_HIELO = 6.6;
+function texturaPlacaHielo(L){
+  const W = 128, H = Math.round(L * 14), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const gr = x.createLinearGradient(0, 0, W, 0);
+  gr.addColorStop(0, '#9fd6f2'); gr.addColorStop(0.5, '#d9f3ff'); gr.addColorStop(1, '#a9dcf5');
+  x.fillStyle = gr; x.fillRect(0, 0, W, H);
+  for(let i = 0; i < L * 3; i++){ // vetas claras a lo largo (como pulido por el viento)
+    x.fillStyle = `rgba(255,255,255,${rnd(0.15, 0.45)})`;
+    x.fillRect(rnd(0, W), rnd(0, H), rnd(1, 3), rnd(20, 90));
+  }
+  x.strokeStyle = 'rgba(255,255,255,0.85)'; x.lineWidth = 1.3;
+  for(let i = 0; i < L * 0.9; i++){ // grietas
+    let px = rnd(10, W - 10), py = rnd(0, H); x.beginPath(); x.moveTo(px, py);
+    for(let k = 0; k < 4; k++){ px += rnd(-22, 22); py += rnd(-26, 26); x.lineTo(px, py); }
+    x.stroke();
+  }
+  x.strokeStyle = 'rgba(70,140,190,0.35)'; x.lineWidth = 1;
+  for(let i = 0; i < L * 0.5; i++){ let px = rnd(10, W - 10), py = rnd(0, H); x.beginPath(); x.moveTo(px, py); x.lineTo(px + rnd(-18, 18), py + rnd(-18, 18)); x.stroke(); }
+  // alfa: borde irregular con un filo blanco de nieve
+  const img = x.getImageData(0, 0, W, H), d = img.data, f = [rnd(0, 6), rnd(0, 6), rnd(0, 6), rnd(0, 6)];
+  for(let py = 0; py < H; py++) for(let px = 0; px < W; px++){
+    const bx = 6 + 3 * Math.sin(py * 0.05 + f[0]) + 2 * Math.sin(py * 0.17 + f[1]);
+    const by = 10 + 6 * Math.sin(px * 0.09 + f[2]) + 3 * Math.sin(px * 0.23 + f[3]);
+    const dist = Math.min(px - bx, W - 1 - px - bx, (py - by) * 0.7, (H - 1 - py - by) * 0.7);
+    const o = (py * W + px) * 4;
+    if(dist < 0) d[o + 3] = 0;
+    else if(dist < 3){ d[o] = 245; d[o + 1] = 250; d[o + 2] = 255; d[o + 3] = 255; }
+    else d[o + 3] = 225;
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+const PLACAS_HIELO = LARGOS_HIELO.map(L => {
+  const g = new THREE.PlaneGeometry(ANCHO_HIELO, L); g.rotateX(-Math.PI / 2);
+  const mat = new THREE.MeshStandardMaterial({ map:texturaPlacaHielo(L), roughness:0.12, metalness:0.25, emissive:0x2a6f9a, emissiveIntensity:0.18, transparent:true, depthWrite:false });
+  return { g, mat, reserva:[] };
+});
+// Arena movediza: charco ovalado que gira despacio, con anillos y burbujas
+// Arena movediza: arena mojada del mismo tono que la playa, con borde irregular que se funde
+// con el camino; encima, una capa de ondas y burbujas que gira despacio
+function lienzoArena(S, pintar){
+  const c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d'), img = x.createImageData(S, S); pintar(img.data, S); x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.center.set(0.5, 0.5); t.anisotropy = 4;
+  return t;
+}
+const texArena = lienzoArena(256, (d, S) => {
+  const f = [rnd(0, 6), rnd(0, 6), rnd(0, 6)];
+  for(let py = 0; py < S; py++) for(let px = 0; px < S; px++){
+    const dx = (px - S / 2) / (S / 2), dy = (py - S / 2) / (S / 2), r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    const borde = 0.8 + 0.05 * Math.sin(a * 2 + f[0]) + 0.035 * Math.sin(a * 5 + f[1]) + 0.02 * Math.sin(a * 11 + f[2]);
+    const t = Math.max(0, Math.min(1, (borde - r) / 0.28 + (Math.random() - 0.5) * 0.25)); // 0 fuera, 1 dentro
+    const h = Math.min(1, t * 1.4), g = Math.random() < 0.08 ? 0.85 + Math.random() * 0.3 : 1;  // granos
+    // de arena mojada (borde) a barro arenoso más oscuro (centro)
+    const o = (py * S + px) * 4;
+    d[o] = (168 - 60 * h) * g; d[o + 1] = (142 - 54 * h) * g; d[o + 2] = (100 - 40 * h) * g;
+    d[o + 3] = 255 * t * t * (3 - 2 * t);
+  }
+});
+const texOndas = lienzoArena(256, (d, S) => {
+  for(let py = 0; py < S; py++) for(let px = 0; px < S; px++){
+    const dx = (px - S / 2) / (S / 2), dy = (py - S / 2) / (S / 2), r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+    const onda = Math.max(0, Math.sin((r * 9 + a * 0.5) * 3.1416)) ** 6;    // espiral muy abierta
+    const o = (py * S + px) * 4, k = Math.max(0, 1 - r / 0.62);
+    d[o] = 205; d[o + 1] = 180; d[o + 2] = 132; d[o + 3] = 120 * onda * k;
+  }
+  for(let i = 0; i < 14; i++){ // burbujitas
+    const a = rnd(0, 6.28), rr = rnd(0.05, 0.5) * S / 2, bx = S / 2 + Math.cos(a) * rr, by = S / 2 + Math.sin(a) * rr, br = rnd(1.5, 3.2);
+    for(let y = -4; y <= 4; y++) for(let x = -4; x <= 4; x++){
+      const q = Math.hypot(x, y); if(q > br) continue;
+      const o = ((by + y | 0) * S + (bx + x | 0)) * 4;
+      const luz = x + y < -1; d[o] = luz ? 220 : 70; d[o + 1] = luz ? 200 : 54; d[o + 2] = luz ? 150 : 32; d[o + 3] = 200;
+    }
+  }
+});
+const ARENA = { rx:0.95, rz:1.8, golpeX:0.72, golpeZ:1.35 };
+const geoArena = (() => { const g = new THREE.CircleGeometry(1, 40); g.rotateX(-Math.PI / 2); g.scale(ARENA.rx * 1.5, 1, ARENA.rz * 1.45); return g; })();
+const matArena = new THREE.MeshStandardMaterial({ map:texArena, roughness:0.35, transparent:true, depthWrite:false });
+const matOndas = new THREE.MeshStandardMaterial({ map:texOndas, roughness:0.4, transparent:true, depthWrite:false });
+function crearArena(){
+  const m = new THREE.Mesh(geoArena, matArena), ondas = new THREE.Mesh(geoArena, matOndas);
+  ondas.position.y = 0.002; ondas.scale.set(0.9, 1, 0.9); m.add(ondas);
+  return m;
+}
+const reservaArena = [];
+function ponerTerreno(tipo, m, x, z, prof, ancho){
+  m.position.set(x, 0.02, z); m.renderOrder = 0; scene.add(m);
+  terrenos.push({ m, tipo, x, z, prof, ancho });
+}
+function ponerArena(carril, z){
+  const m = reservaArena.pop() || crearArena(), x = carril * CARRIL;
+  m.rotation.y = rnd(-0.15, 0.15);
+  ponerTerreno('arena', m, x, z, ARENA.golpeZ, ARENA.golpeX);
+  // fuera monedas a ras de suelo encima del charco (las del arco van por arriba)
+  for(let i = monedas.length - 1; i >= 0; i--){ const p = monedas[i].position; if(p.y < 1.2 && Math.abs(p.x - x) < 0.6 && Math.abs(p.z - z) < ARENA.rz + 0.3) quitarMoneda(i); }
+}
+function ponerHielo(z, iL){
+  const pl = PLACAS_HIELO[iL], L = LARGOS_HIELO[iL];
+  const m = pl.reserva.pop() || new THREE.Mesh(pl.g, pl.mat);
+  m.userData.placa = pl;
+  ponerTerreno('hielo', m, 0, z - L / 2, L / 2, ANCHO_HIELO / 2);
+  return L;
+}
+// Nada de monedas ni objetos a ras de suelo sobre la arena movediza: serían una trampa
+function sobreArena(x, y, z){
+  if(y >= 1.2) return false;
+  for(const t of terrenos) if(t.tipo === 'arena' && Math.abs(x - t.x) < 0.6 && Math.abs(z - t.z) < ARENA.rz + 0.6) return true;
+  return false;
+}
+function devolverTerreno(t){
+  scene.remove(t.m);
+  (t.tipo === 'arena' ? reservaArena : t.m.userData.placa.reserva).push(t.m);
+}
+// ¿Qué terreno pisa el jugador? (solo cuenta si va por el suelo, no sobre troncos ni en el aire)
+function terrenoBajo(){
+  if(P.y > 0.05 || P.suelo > 0) return null;
+  for(const t of terrenos) if(Math.abs(P.z - t.z) < t.prof && Math.abs(P.x - t.x) < t.ancho) return t.tipo;
+  return null;
 }
 // ¿Una moneda en (x, y, z) atravesaría este obstáculo? (las que van por encima no cuentan)
 function monedaDentro(o, x, y, z){
@@ -1049,6 +1294,7 @@ function crearObjeto(obj){
 function ponerObjeto(carril, z){
   const x = carril * CARRIL, y = 1.15;
   for(const o of obst) if(monedaDentro(o, x, y, z)) return false;
+  if(sobreArena(x, 0, z)) return false;
   const obj = mapaDe(biomaEn(z)).obj, g = crearObjeto(obj);
   g.position.set(x, y, z); scene.add(g);
   objetosMapa.push({ g, obj });
@@ -1063,6 +1309,7 @@ function quitarObjeto(i){
 function ponerMoneda(carril, z, y){
   const x = carril * CARRIL;
   for(const o of obst) if(monedaDentro(o, x, y, z)) return;
+  if(sobreArena(x, y, z)) return;
   for(const ob of objetosMapa){ const p = ob.g.position; if(Math.abs(p.x - x) < 0.5 && Math.abs(p.z - z) < 1.6) return; }
   const m = reservaMonedas.pop() || new THREE.Mesh(geoMoneda, matMoneda);
   m.position.set(x, y, z); scene.add(m);
@@ -1102,10 +1349,26 @@ function patronSlalom(z){
   }
   return (n - 1) * paso + 8;
 }
+// Placa de hielo de lado a lado: no se puede saltar y se corre más rápido; alguna roca obliga a deslizarse de carril
+function patronHielo(z){
+  const iL = vel < 20 ? 0 : vel < 34 ? 1 : 2, L = ponerHielo(z, iL);
+  const carriles = [-1, 0, 1].sort(() => Math.random() - 0.5);
+  let libres = carriles;
+  if(tJuego > 30 && Math.random() < 0.35){
+    const lado = pick([-1, 1]); ponerRocaDoble(lado, z - L * 0.6); libres = [-lado];
+  } else if(Math.random() < 0.8){
+    ponerObst('roca', carriles[0], z - L * 0.6); libres = carriles.slice(1);
+  }
+  monedasEnCarril(pick(libres), z - 3, Math.floor((L - 6) / 3), 3);
+  return L;
+}
 function generarFila(z, hueco){
   const carriles = [-1, 0, 1].sort(() => Math.random() - 0.5);
   const ocupado = {};
-  const patron = elegirPatron();
+  const bioma = biomaEn(z);
+  if(bioma === 'nieve' && tJuego > 5 && Math.random() < 0.2) return patronHielo(z);
+  let patron = elegirPatron();
+  if(bioma === 'playa' && tJuego > 5 && Math.random() < 0.18) patron = tJuego > 25 ? 'arena2' : 'arena1';
   if(patron === 'pasillo') return patronPasillo(z);
   if(patron === 'slalom') return patronSlalom(z);
   switch(patron){
@@ -1116,6 +1379,8 @@ function generarFila(z, hueco){
     }
     case 'roca1': ocupado[carriles[0]] = 'roca'; break;
     case 'tronco1': ocupado[carriles[0]] = 'tronco'; break;
+    case 'arena1': ocupado[carriles[0]] = 'arena'; break;
+    case 'arena2': ocupado[carriles[0]] = ocupado[carriles[1]] = 'arena'; break;
     case 'roca2': ocupado[carriles[0]] = 'roca'; ocupado[carriles[1]] = 'roca'; break;
     case 'troncoLargo': ponerObst('troncoLargo', 0, z); for(const c of carriles) ocupado[c] = 'largo'; break;
     case 'mixto':
@@ -1123,7 +1388,10 @@ function generarFila(z, hueco){
       if(Math.random() < 0.4) ocupado[carriles[2]] = 'tronco';
       break;
   }
-  for(const c of carriles) if(ocupado[c] === 'roca' || ocupado[c] === 'tronco') ponerObst(ocupado[c], c, z);
+  for(const c of carriles){
+    if(ocupado[c] === 'roca' || ocupado[c] === 'tronco') ponerObst(ocupado[c], c, z);
+    else if(ocupado[c] === 'arena') ponerArena(c, z);
+  }
 
   // Monedas: en un carril que no tenga roca; arco si hay que saltar
   if(Math.random() < 0.55){
@@ -1144,6 +1412,7 @@ function generarFila(z, hueco){
 function limpiarDetras(limite){
   for(let i = decor.length - 1; i >= 0; i--) if(decor[i].position.z > limite){ devolver(decor[i]); decor[i] = decor[decor.length - 1]; decor.pop(); }
   for(let i = obst.length - 1; i >= 0; i--) if(obst[i].z > limite){ devolver(obst[i].m); obst[i] = obst[obst.length - 1]; obst.pop(); }
+  for(let i = terrenos.length - 1; i >= 0; i--) if(terrenos[i].z - terrenos[i].prof > limite){ devolverTerreno(terrenos[i]); terrenos[i] = terrenos[terrenos.length - 1]; terrenos.pop(); }
   for(let i = monedas.length - 1; i >= 0; i--) if(monedas[i].position.z > limite){ quitarMoneda(i); }
   for(let i = objetosMapa.length - 1; i >= 0; i--) if(objetosMapa[i].g.position.z > limite) quitarObjeto(i);
 }
@@ -1156,7 +1425,8 @@ function reiniciarMundo(){
   limpiarDetras(-Infinity);
   objetosRun = {}; proxObjetoZ = -120;
   zonas.length = 1; zonas[0].bioma = mapaActual;
-  Object.assign(P, { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, escudos:nivel('escudo'), tInvul:0, dobleUsado:false });
+  Object.assign(P, { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, escudos:nivel('escudo'), tInvul:0, dobleUsado:false, terreno:null, enHielo:0, hundido:false });
+  velMult = 1;
   vel = V0; tJuego = 0; distancia = 0; monedasRun = 0;
   decorZ = 14; filaZ = -50;
   generarDecor(-HORIZONTE);
@@ -1219,13 +1489,20 @@ const sfx = {
   paso: () => {
     if(!save.ajustes.sonido || !audio() || actx.state !== 'running') return;
     const zona = biomaEn(P.z), t = actx.currentTime;
-    const [frec, q, vol] = P.suelo > 0 ? [380, 2.5, 0.13] : zona === 'playa' ? [950, 0.7, 0.05] : zona === 'nieve' ? [2600, 0.9, 0.06] : zona === 'bosque' ? [1300, 1.1, 0.05] : [700, 1.4, 0.06];
+    const [frec, q, vol] = P.suelo > 0 ? [380, 2.5, 0.13] : zona === 'playa' ? [950, 0.7, 0.05] : zona === 'nieve' ? [2600, 0.9, 0.06] : zona === 'bosque' ? [1900, 0.8, 0.08] : [700, 1.4, 0.06];
     golpe(t, frec * (0.9 + Math.random() * 0.2), q, 0.06, vol, actx.destination);
   },
   dobleSalto: () => { pitido(480, 960, 0.14, 'triangle', 0.1); setTimeout(() => pitido(720, 1300, 0.1, 'sine', 0.06), 50); },
   escudo: () => { pitido(1800, 600, 0.3, 'square', 0.07); pitido(900, 200, 0.35, 'triangle', 0.1); },
   fabricar: () => { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => pitido(f, 0, 0.14, 'square', 0.05), i * 60)); },
   objeto: () => { [784, 988, 1175, 1568].forEach((f, i) => setTimeout(() => pitido(f, 0, 0.16, 'triangle', 0.08), i * 70)); },
+  hielo: () => {
+    if(!save.ajustes.sonido || !audio() || actx.state !== 'running') return;
+    golpe(actx.currentTime, 5200, 0.6, 0.45, 0.07, actx.destination); pitido(1500, 900, 0.25, 'sine', 0.035);
+  },
+  resbalon: () => pitido(700, 500, 0.08, 'sine', 0.05),
+  hundir: () => { pitido(300, 70, 0.9, 'sine', 0.16); pitido(160, 50, 1.0, 'triangle', 0.1);
+    if(save.ajustes.sonido && audio() && actx.state === 'running') for(let i = 0; i < 5; i++) golpe(actx.currentTime + i * 0.16, 420, 3, 0.12, 0.09, actx.destination); },
   aterrizaje: () => {
     if(!save.ajustes.sonido || !audio() || actx.state !== 'running') return;
     golpe(actx.currentTime, 260, 1.2, 0.14, 0.16, actx.destination);
@@ -1318,6 +1595,7 @@ function izquierda(){ if(estado === 'jugando' && P.carril > -1){ P.carril--; sfx
 function derecha(){ if(estado === 'jugando' && P.carril < 1){ P.carril++; sfx.carril(); } }
 function saltar(){
   if(estado !== 'jugando') return;
+  if(terrenoBajo() === 'hielo'){ sfx.resbalon(); return; } // sobre el hielo no hay apoyo para saltar
   if(P.enSuelo){ P.vy = SALTO; P.enSuelo = false; P.tSalto = 0; sfx.salto(); }
   // doble salto (Taller): en el aire, salvo si ya vas a tocar el suelo (entonces cuenta como salto anticipado)
   else if(nivel('doble') && !P.dobleUsado && !(P.vy < 0 && P.y - P.suelo < 0.7)){
@@ -1371,6 +1649,9 @@ burbuja.visible = false; scene.add(burbuja);
 function romperObstaculo(i){
   const o = obst[i];
   devolver(o.m); obst[i] = obst[obst.length - 1]; obst.pop();
+  gastarEscudo();
+}
+function gastarEscudo(){
   P.escudos--; P.tInvul = 0.6;
   sfx.escudo(); vibrar([30, 30, 30]);
   hEsc.textContent = P.escudos; hEscPill.classList.toggle('oculto', P.escudos <= 0);
@@ -1379,12 +1660,15 @@ function romperObstaculo(i){
 function actualizarJuego(dt){
   tJuego += dt;
   vel = tJuego < T_RAMPA ? V0 + (VMAX - V0) * (tJuego / T_RAMPA) : VMAX;
-  const avance = vel * dt;
+  // sobre el hielo se corre un 35 % más rápido (acelera y frena suave al entrar y salir)
+  velMult += ((P.terreno === 'hielo' ? 1.35 : 1) - velMult) * Math.min(1, dt * (P.terreno === 'hielo' ? 3 : 1.5));
+  const avance = vel * velMult * dt;
   P.z -= avance; distancia += avance;
 
   // cambio de carril con un muelle amortiguado: arranca y frena suave, sin saltos
   // (solución exacta del muelle críticamente amortiguado: estable aunque el móvil vaya a pocos FPS)
-  const W = 20, d = P.x - P.carril * CARRIL, t = (P.vx + W * d) * dt, e = Math.exp(-W * dt);
+  // en el hielo el cambio de carril es un deslizamiento más largo
+  const W = P.terreno === 'hielo' ? 9 : 20, d = P.x - P.carril * CARRIL, t = (P.vx + W * d) * dt, e = Math.exp(-W * dt);
   P.x = P.carril * CARRIL + (d + t) * e;
   P.vx = (P.vx - W * t) * e;
   const yAntes = P.y;
@@ -1400,6 +1684,15 @@ function actualizarJuego(dt){
     if(P.bufSalto > 0){ P.bufSalto = 0; saltar(); }
   } else if(P.enSuelo && P.vy <= 0){
     P.enSuelo = false; // se acabó el tronco: cae
+  }
+  // terreno bajo las patas: hielo (resbala) o arena movediza (te hunde)
+  const terrenoAntes = P.terreno;
+  P.terreno = terrenoBajo();
+  if(P.terreno === 'hielo' && terrenoAntes !== 'hielo'){ sfx.hielo(); P.bufSalto = 0; }
+  P.enHielo += ((P.terreno === 'hielo' ? 1 : 0) - P.enHielo) * Math.min(1, dt * 10);
+  if(P.terreno === 'arena' && P.tInvul <= 0){
+    if(P.escudos > 0){ gastarEscudo(); P.vy = SALTO * 0.8; P.enSuelo = false; P.tSalto = 0; P.terreno = null; } // el escudo te saca de un bote
+    else { hundirse(); return; }
   }
 
   while(filaZ > P.z - HORIZONTE){ const h = huecoFilas(); filaZ -= generarFila(filaZ, h) + h; }
@@ -1451,12 +1744,13 @@ function actualizarZorro(dt){
   z.raiz.position.set(P.x, P.y, P.z);
   const sueloSombra = estado === 'jugando' ? (P.suelo || 0) : 0;
   sombra.position.set(P.x, sueloSombra + 0.03, P.z);
-  const s = 1 - Math.min(P.y - sueloSombra, 2) * 0.25; sombra.scale.setScalar(s);
+  const s = 1 - Math.min(Math.max(0, P.y - sueloSombra), 2) * 0.25; sombra.scale.setScalar(s);
+  sombra.visible = !P.hundido;
   if(estado === 'jugando'){
     // la zancada se acelera con la velocidad, pero sin volverse frenética
     const senoAntes = Math.sin(fase);
     fase += dt * (6 + Math.sqrt(vel) * 2.6);
-    if(P.enSuelo && P.tAterrizaje > 0.15 && Math.sign(Math.sin(fase)) !== Math.sign(senoAntes)) sfx.paso();
+    if(P.enSuelo && P.enHielo < 0.5 && P.tAterrizaje > 0.15 && Math.sign(Math.sin(fase)) !== Math.sign(senoAntes)) sfx.paso();
     const suave = (actual, objetivo, k) => actual + (objetivo - actual) * Math.min(1, dt * k);
     let objPatas, objCuerpoY, objCuerpoX;
     if(P.enSuelo){
@@ -1464,6 +1758,12 @@ function actualizarZorro(dt){
       objPatas = [a * 0.95, b * 0.95, -a * 0.95, -b * 0.95];
       objCuerpoY = Math.abs(Math.sin(fase)) * 0.09;
       objCuerpoX = Math.sin(fase) * 0.06;
+      if(P.enHielo > 0.01){
+        // sobre el hielo: patas abiertas y quietas, deslizándose
+        const h = P.enHielo;
+        objPatas = objPatas.map((v, i) => v * (1 - h) + [-0.55, -0.4, 0.6, 0.45][i] * h);
+        objCuerpoY *= 1 - h; objCuerpoX = objCuerpoX * (1 - h) + 0.12 * h;
+      }
     } else {
       // subiendo: patas delanteras adelante y traseras estiradas; bajando: se preparan para aterrizar
       const sube = THREE.MathUtils.clamp(P.vy / SALTO, -1, 1);
@@ -1483,7 +1783,7 @@ function actualizarZorro(dt){
     z.cola.rotation.x = suave(z.cola.rotation.x, P.enSuelo ? 0 : 0.35, 8);
     z.cabeza.rotation.y = suave(z.cabeza.rotation.y, -P.vx * 0.03, 10);
     // inclinación al cambiar de carril según la velocidad lateral
-    z.raiz.rotation.z = suave(z.raiz.rotation.z, P.vx * 0.02, 14);
+    z.raiz.rotation.z = suave(z.raiz.rotation.z, P.vx * (0.02 + P.enHielo * 0.03), 14);
     z.raiz.rotation.y = suave(z.raiz.rotation.y, -P.vx * 0.03, 14);
   } else if(estado === 'menu'){
     for(const p of z.patas) p.rotation.x = 0;
@@ -1521,11 +1821,11 @@ function actualizarCamara(dt){
 
 const AMBIENTES = {
   campo:  { cielo:CIELO_CAMPO,  hierba:HIERBA_CAMPO,  lejos:125, nieve:0 },
-  bosque: { cielo:CIELO_BOSQUE, hierba:HIERBA_BOSQUE, lejos:100, nieve:0 },
+  bosque: { cielo:CIELO_BOSQUE, hierba:HIERBA_BOSQUE, lejos:100, nieve:0, bosque:1 },
   nieve:  { cielo:CIELO_NIEVE,  hierba:HIERBA_NIEVE,  lejos:95,  nieve:1 },
   playa:  { cielo:CIELO_PLAYA,  hierba:ARENA_SECA,    lejos:140, nieve:0, playa:1 },
 };
-let playaActual = 0;
+let playaActual = 0, bosqueActual = 0;
 let nieveActual = 0;
 // Copos de nieve: una caja de puntos que sigue al jugador
 const copos = (() => {
@@ -1569,7 +1869,9 @@ function actualizarAmbiente(dt, deGolpe = false){
     texMar.offset.x = Math.sin(tiempo * 0.25) * 0.08;
     espuma.position.x = -4.4 + Math.sin(tiempo * 1.1) * 0.35;  // las olas van y vienen
   }
-  camino.material.opacity = 1 - Math.max(nieveActual, playaActual);
+  bosqueActual += ((amb.bosque || 0) - bosqueActual) * k;
+  caminoBosque.visible = bosqueActual > 0.01; caminoBosque.material.opacity = bosqueActual;
+  camino.material.opacity = 1 - Math.max(nieveActual, playaActual, bosqueActual);
   actualizarCopos(dt);
 }
 
@@ -1579,13 +1881,23 @@ function bucle(ahora){
   if(estado === 'jugando') actualizarJuego(dt);
   if(estado === 'choque' || estado === 'fin'){
     tChoque += dt;
-    const k = Math.min(1, tChoque * 4);
-    zorro.cuerpo.rotation.z = k * 1.45;
-    zorro.cuerpo.position.y = Math.max(-0.2, 0.25 - tChoque * 0.9) * k;
-    if(P.y > 0){ P.vy -= GRAV * dt; P.y = Math.max(0, P.y + P.vy * dt); }
-    if(estado === 'choque' && tChoque > 0.9) finPartida();
+    if(P.hundido){
+      // arena movediza: se hunde poco a poco, agitándose
+      P.y = -Math.min(1.6, tChoque * tChoque * 0.9 + tChoque * 0.35);
+      zorro.cuerpo.rotation.z = Math.sin(tChoque * 13) * 0.12 * Math.max(0, 1 - tChoque * 0.5);
+      zorro.cuerpo.rotation.x = -0.25;
+      for(let i = 0; i < 4; i++) zorro.patas[i].rotation.x = Math.sin(tChoque * 16 + i * 1.7) * 0.9;
+      if(estado === 'choque' && tChoque > 1.5) finPartida();
+    } else {
+      const k = Math.min(1, tChoque * 4);
+      zorro.cuerpo.rotation.z = k * 1.45;
+      zorro.cuerpo.position.y = Math.max(-0.2, 0.25 - tChoque * 0.9) * k;
+      if(P.y > 0){ P.vy -= GRAV * dt; P.y = Math.max(0, P.y + P.vy * dt); }
+      if(estado === 'choque' && tChoque > 0.9) finPartida();
+    }
   }
   for(const m of monedas) m.rotation.y = tiempo * 3.5;
+  texOndas.rotation = tiempo * 0.6;   // las ondas de la arena movediza giran despacio
   for(const ob of objetosMapa){
     ob.g.position.y = 1.15 + Math.sin(tiempo * 3 + ob.g.position.z) * 0.12;
     ob.g.userData.pieza.rotation.y = Math.sin(tiempo * 2) * 0.6;
@@ -1664,6 +1976,10 @@ function empezar(){
 }
 function pausar(){ estado = 'pausa'; abrirPanel('pausa'); }
 function reanudar(){ cerrarPanel(); estado = 'jugando'; ultimo = performance.now(); }
+function hundirse(){
+  estado = 'choque'; tChoque = 0; P.hundido = true;
+  sfx.hundir(); vibrar([40, 60, 40, 60, 160]);
+}
 function chocar(){
   estado = 'choque'; tChoque = 0;
   sfx.choque(); vibrar([60, 40, 140]);
