@@ -59,6 +59,9 @@
   .ico-obj{display:inline-block;width:20px;height:20px;flex:none}
   .ico-obj svg{width:100%;height:100%;display:block}
   .pill-objeto .ico-obj{width:22px;height:22px}
+  .jugar.abrir{background:linear-gradient(#69ac55,var(--verde));box-shadow:0 8px 0 var(--verde2),0 14px 20px rgba(0,0,0,.28)}
+  .jugar .precio{display:flex;align-items:center;gap:6px;height:42px}
+  .jugar .precio .ico-obj{width:32px;height:32px}
   .jugar.bloqueado{filter:grayscale(1);opacity:.55}
   .coleccion{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
   .coleccion div{background:#fff;border-radius:14px;padding:8px 4px;text-align:center;font-weight:900;font-size:15px}
@@ -337,7 +340,7 @@ const VERSION = '1.1.0';
    Guardado
    ========================================================= */
 const SAVE_KEY = 'sendero3d.v1';
-// Mapas: cada uno tiene su objeto único; se desbloquean reuniendo objetos del anterior
+// Mapas: cada uno tiene su objeto único; se desbloquean gastando objetos del anterior
 const MAPAS = [
   { id:'campo',  nombre:'Campo',  obj:'margarita', objNombre:'Margarita',       objPlural:'margaritas',       requiere:null },
   { id:'bosque', nombre:'Bosque', obj:'pina',      objNombre:'Piña',            objPlural:'piñas',            requiere:{ obj:'margarita', n:10 } },
@@ -372,7 +375,6 @@ function iconoObjeto(obj){
 }
 const POR_DEFECTO = { nombre:'Zorrito', monedas:0, record:0, partidas:0, metros:0, skin:'rojo', skins:['rojo'],
   mapa:'campo', mapas:['campo'], objetos:{ margarita:0, pina:0, hielo:0, concha:0 },
-  recogidos:{ margarita:0, pina:0, hielo:0, concha:0 }, // total histórico (para desbloquear mapas aunque gastes objetos)
   consumibles:{ hucha:[0,0], iman:[0,0], doble:[0,0], escudo:[0,0], buscador:[0,0] }, // unidades de rango I y II
   ajustes:{ sonido:true, musica:true, vibracion:true, calidad:'alta' } };
 function cargar(){
@@ -380,11 +382,10 @@ function cargar(){
     const raw = localStorage.getItem(SAVE_KEY);
     if(raw){
       const d = JSON.parse(raw), objetos = { ...POR_DEFECTO.objetos, ...(d.objetos||{}) };
-      const { habilidades, ...resto } = d, consumibles = { ...structuredClone(POR_DEFECTO.consumibles), ...(d.consumibles||{}) };
+      const { habilidades, recogidos, ...resto } = d, consumibles = { ...structuredClone(POR_DEFECTO.consumibles), ...(d.consumibles||{}) };
       // antes las habilidades eran permanentes: cada nivel comprado se cambia por 3 consumibles
       for(const [k, n] of Object.entries(habilidades||{})) if(consumibles[k]) consumibles[k][0] += n * 3;
-      return { ...structuredClone(POR_DEFECTO), ...resto, consumibles, ajustes:{ ...POR_DEFECTO.ajustes, ...(d.ajustes||{}) }, objetos,
-        recogidos:{ ...objetos, ...(d.recogidos||{}) } };
+      return { ...structuredClone(POR_DEFECTO), ...resto, consumibles, ajustes:{ ...POR_DEFECTO.ajustes, ...(d.ajustes||{}) }, objetos };
     }
   }catch(e){}
   return structuredClone(POR_DEFECTO);
@@ -407,17 +408,17 @@ const SKINS = [
   { id:'coral',     nombre:'Oso coral',       variante:'Coral',     coste:{ concha:15 },           main:0xf29ab0, light:0xffe1e9, dark:0xa94a66, especie:'oso' },
   { id:'arcoiris',  nombre:'Zorro arcoíris',  variante:'Arcoíris',  coste:{ margarita:10, pina:10, hielo:10, concha:10 }, main:0xa55cf0, light:0xffe46b, dark:0x2fb6d8 },
 ];
-// Consumibles del Taller: se forjan con objetos, se fusionan (dos de rango I dan uno de rango II) y se gastan en la carrera
+// Consumibles del Taller: se forjan con 5 objetos, se fusionan (dos de rango I dan uno de rango II) y se gastan en la carrera
 const CONSUMIBLES = [
-  { id:'hucha', nombre:'Hucha', receta:{ margarita:3 }, segundos:[15, 20], mult:[2, 3],
+  { id:'hucha', nombre:'Hucha', receta:{ margarita:3, pina:2 }, segundos:[15, 20], mult:[2, 3],
     desc: r => `Las monedas valen ${r ? 'el triple durante 20' : 'el doble durante 15'} segundos.` },
-  { id:'iman', nombre:'Imán', receta:{ margarita:2, pina:2 }, segundos:[15, 35], radio:[3.2, 5.2],
+  { id:'iman', nombre:'Imán', receta:{ margarita:2, pina:3 }, segundos:[15, 35], radio:[3.2, 5.2],
     desc: r => r ? 'Atrae las monedas de los tres carriles durante 35 segundos.' : 'Atrae las monedas cercanas durante 15 segundos.' },
-  { id:'doble', nombre:'Pluma', receta:{ pina:4 }, segundos:[20, 50],
+  { id:'doble', nombre:'Pluma', receta:{ pina:3, hielo:2 }, segundos:[20, 50],
     desc: r => `Puedes saltar otra vez en el aire durante ${r ? 50 : 20} segundos.` },
   { id:'escudo', nombre:'Escudo', receta:{ hielo:3, margarita:2 }, golpes:[1, 3],
     desc: r => r ? 'Aguanta tres golpes sin chocar.' : 'Aguanta un golpe sin chocar.' },
-  { id:'buscador', nombre:'Lupa', receta:{ concha:2, hielo:1 }, hallazgos:[3, 8],
+  { id:'buscador', nombre:'Lupa', receta:{ concha:3, hielo:2 }, hallazgos:[3, 8],
     desc: r => `Hace aparecer ${r ? 8 : 3} objetos del mapa más adelante.` },
 ];
 const consumible = id => CONSUMIBLES.find(c => c.id === id);
@@ -2049,7 +2050,8 @@ const hDist = $('hDist'), hMon = $('hMon'), hMonPill = $('hMonPill'), hObj = $('
 const hEsc = $('hEsc'), hEscPill = $('hEscPill');
 
 let mapaVista = MAPAS.findIndex(m => m.id === mapaActual);
-function faltaPara(mapa){ return mapa.requiere ? Math.max(0, mapa.requiere.n - (save.recogidos[mapa.requiere.obj] || 0)) : 0; }
+const costeMapa = m => ({ [m.requiere.obj]:m.requiere.n });
+const mapaPagable = m => !save.mapas.includes(m.id) && tiene(costeMapa(m));
 function refrescarMapa(){
   const m = MAPAS[mapaVista], abierto = save.mapas.includes(m.id);
   $('mapaNombre').textContent = (abierto ? '' : '🔒 ') + m.nombre;
@@ -2057,9 +2059,13 @@ function refrescarMapa(){
   if(abierto) $('mapaDetalle').innerHTML = `<i class="ico-obj">${iconoObjeto(m.obj)}</i>${save.objetos[m.obj] || 0} ${m.objPlural}`;
   else {
     const r = m.requiere, req = mapaDeObjeto(r.obj);
-    $('mapaDetalle').innerHTML = `Reúne ${save.recogidos[r.obj] || 0}/${r.n} <i class="ico-obj">${iconoObjeto(r.obj)}</i> ${req.objPlural}`;
+    $('mapaDetalle').innerHTML = `Tienes ${save.objetos[r.obj] || 0} de ${r.n} <i class="ico-obj">${iconoObjeto(r.obj)}</i> ${req.objPlural}`;
   }
-  $('btnJugar').classList.toggle('bloqueado', !abierto);
+  // en un mapa cerrado, el botón grande sirve para abrirlo pagando los objetos
+  $('btnJugar').classList.toggle('bloqueado', !abierto && !mapaPagable(m));
+  $('btnJugar').classList.toggle('abrir', !abierto);
+  $('btnJugar').innerHTML = abierto ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span>JUGAR</span>'
+    : `<span class="precio">${m.requiere.n}<i class="ico-obj">${iconoObjeto(m.requiere.obj)}</i></span><span>ABRIR</span>`;
 }
 function cambiarMapa(paso){
   sfx.boton();
@@ -2084,8 +2090,14 @@ function refrescarMenu(){
   $('iconoApariencia').innerHTML = cabezaSVG(SKINS.find(k => k.id === save.skin) || SKINS[0]);
   $('mAvatar').textContent = esp === 'oso' ? (save.skin === 'polar' ? '🐻‍❄️' : '🐻') : '🦊';
 }
+function abrirMapa(m){
+  if(!pagar(costeMapa(m))){ sfx.resbalon(); return; }
+  save.mapas.push(m.id); mapaActual = save.mapa = m.id; guardar();
+  sfx.fabricar(); vibrar(40);
+  reiniciarMundo(); construirFondoMenu(mapaActual); refrescarMenu();
+}
 function empezar(){
-  if(!save.mapas.includes(MAPAS[mapaVista].id) && estado === 'menu'){ sfx.choque(); return; }
+  if(estado === 'menu' && !save.mapas.includes(MAPAS[mapaVista].id)){ abrirMapa(MAPAS[mapaVista]); return; }
   sfx.boton();
   cerrarPanel();
   reiniciarMundo();
@@ -2146,12 +2158,10 @@ function finPartida(){
   if(nuevoRecord) save.record = metros;
   for(const [k, n] of Object.entries(objetosRun)){
     save.objetos[k] = (save.objetos[k] || 0) + n;
-    save.recogidos[k] = (save.recogidos[k] || 0) + n;
   }
-  const nuevos = [];
-  for(const m of MAPAS) if(!save.mapas.includes(m.id) && faltaPara(m) === 0){ save.mapas.push(m.id); nuevos.push(m); }
+  const abribles = MAPAS.filter(mapaPagable);
   guardar();
-  abrirPanel('fin', { metros, nuevoRecord, nuevos, objetos:{ ...objetosRun } });
+  abrirPanel('fin', { metros, nuevoRecord, abribles, objetos:{ ...objetosRun } });
 }
 function alMenu(){
   cerrarPanel();
@@ -2220,9 +2230,9 @@ const PANELES = {
     <button class="btn naranja" data-accion="reanudar">Continuar</button>
     <button class="btn suave" data-accion="menu">Salir al menú</button>`,
 
-  fin: ({ metros, nuevoRecord, nuevos = [], objetos = {} }) => `${titulo('¡Chocaste!', false)}
+  fin: ({ metros, nuevoRecord, abribles = [], objetos = {} }) => `${titulo('¡Chocaste!', false)}
     ${nuevoRecord ? '<div class="record">¡Nuevo récord!</div>' : ''}
-    ${nuevos.map(m => `<div class="desbloqueo">🔓 ¡Nuevo mapa desbloqueado: ${m.nombre}!</div>`).join('')}
+    ${abribles.map(m => `<div class="desbloqueo">🔓 Ya puedes abrir ${m.nombre} en el menú</div>`).join('')}
     ${Object.keys(objetos).length ? `<div class="resumen">${Object.entries(objetos).map(([k, n]) => `<div class="stat"><b><i class="ico-obj">${iconoObjeto(k)}</i> +${n}</b><span>${mapaDeObjeto(k).objPlural}</span></div>`).join('')}</div>` : ''}
     <div class="resumen"><div class="stat"><b>${metros} m</b><span>Distancia</span></div><div class="stat"><b>+${monedasRun}</b><span>Monedas</span></div></div>
     <div class="resumen"><div class="stat"><b>${save.record} m</b><span>Récord</span></div><div class="stat"><b>${save.monedas}</b><span>Total monedas</span></div></div>
@@ -2232,10 +2242,10 @@ const PANELES = {
 
 /* ---------- Taller: mesa rúnica ---------- */
 // Los objetos se posan en los huecos de la mesa sin gastarse; solo se pagan al forjar o fusionar.
-const ANGULOS = [-120, -60, 0, 60, 120, 180], HUECOS_FUSION = [5, 2];
+const ANGULOS = [-90, -18, 54, 126, 198], HUECOS_FUSION = [4, 1];
 const COLOR_OBJ = { margarita:'#ffd84a', pina:'#ffab5c', hielo:'#a8e8ff', concha:'#ffa3bb' };
 const RUNAS = ['M10 2 4 10l6 8 6-8zM10 7v6', 'M4 3l6 7 6-7M10 10v8', 'M6 2v16M6 4l9 4-9 4', 'M4 4l12 12M16 4 4 16', 'M4 18V8l6-6 6 6v10', 'M10 2v16M4 6l12 8', 'M3 10l7-6 7 6M3 17l7-6 7 6', 'M6 3v14M14 3v14M6 6l8 4M6 10l8 4'];
-const mesa = { modo:'forjar', huecos:Array(6).fill(null), nueva:-1, objetivo:null, forjando:false, hecho:null, turno:0 };
+const mesa = { modo:'forjar', huecos:Array(5).fill(null), nueva:-1, objetivo:null, forjando:false, hecho:null, turno:0 };
 function vaciarMesa(){ mesa.huecos.fill(null); mesa.nueva = -1; mesa.objetivo = mesa.hecho = null; mesa.forjando = false; mesa.turno++; }
 const enMesa = id => mesa.huecos.filter(h => h === id).length;
 const polar = (grados, radio) => [180 + Math.cos(grados * Math.PI / 180) * radio, 180 + Math.sin(grados * Math.PI / 180) * radio];
@@ -2329,7 +2339,7 @@ function tallerHTML(){
       ${bandeja}</div></div>`;
 }
 function posar(id){
-  const libre = (mesa.modo === 'fusionar' ? HUECOS_FUSION : [0, 1, 2, 3, 4, 5]).find(i => !mesa.huecos[i]);
+  const libre = (mesa.modo === 'fusionar' ? HUECOS_FUSION : [0, 1, 2, 3, 4]).find(i => !mesa.huecos[i]);
   const hay = mesa.modo === 'fusionar' ? save.consumibles[id][0] : save.objetos[id] || 0;
   if(libre === undefined || hay - enMesa(id) <= 0) return false;
   mesa.huecos[libre] = id; mesa.nueva = libre;
