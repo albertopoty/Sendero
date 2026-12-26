@@ -380,11 +380,34 @@ const POR_DEFECTO = { nombre:'Zorrito', monedas:0, record:0, partidas:0, metros:
   mapa:'campo', mapas:['campo'], objetos:{ margarita:0, pina:0, hielo:0, concha:0 },
   consumibles:{ hucha:[0,0,0], iman:[0,0,0], doble:[0,0,0], escudo:[0,0,0], buscador:[0,0,0] }, // unidades de rango I, II y III
   ajustes:{ sonido:true, musica:true, vibracion:true, calidad:'alta' } };
-function cargar(){
+// La partida se guarda por duplicado: en localStorage y, en la app Android, también en las preferencias
+// nativas, porque el WebView escribe localStorage con retraso y puede perder lo último si se cierra de golpe.
+// `rev` sube en cada guardado; al arrancar gana la copia más nueva.
+const nativo = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.Preferences : null;
+let nativoListo = false; // si no se pudo leer la copia nativa, no se pisa
+async function leerNativo(){
+  if(!nativo) return null;
   try{
-    const raw = localStorage.getItem(SAVE_KEY);
-    if(raw){
-      const d = JSON.parse(raw), objetos = { ...POR_DEFECTO.objetos, ...(d.objetos||{}) };
+    const { value } = await Promise.race([nativo.get({ key:SAVE_KEY }), new Promise((_, no) => setTimeout(no, 3000))]);
+    nativoListo = true;
+    return value;
+  }catch(e){ return null; }
+}
+function leerLocal(){ try{ return localStorage.getItem(SAVE_KEY); }catch(e){ return null; } }
+function masNueva(...copias){
+  let mejor = null;
+  for(const raw of copias){
+    try{
+      const d = JSON.parse(raw);
+      if(d && typeof d === 'object' && (!mejor || (d.rev || 0) > (mejor.rev || 0))) mejor = d;
+    }catch(e){} // copia dañada: vale la otra
+  }
+  return mejor;
+}
+function cargar(d){
+  try{
+    if(d){
+      const objetos = { ...POR_DEFECTO.objetos, ...(d.objetos||{}) };
       const { habilidades, recogidos, ...resto } = d, consumibles = structuredClone(POR_DEFECTO.consumibles);
       for(const [k, l] of Object.entries(d.consumibles||{})) if(consumibles[k]) consumibles[k] = [0, 1, 2].map(i => l[i] || 0);
       // antes las habilidades eran permanentes: cada nivel comprado se cambia por 3 consumibles
@@ -394,8 +417,25 @@ function cargar(){
   }catch(e){}
   return structuredClone(POR_DEFECTO);
 }
-let save = cargar();
-function guardar(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){} }
+// Suma al total lo conseguido en una carrera
+function sumarCarrera({ metros, monedas, objetos }){
+  save.monedas += monedas; save.partidas++; save.metros += metros;
+  save.record = Math.max(save.record, metros);
+  for(const [k, n] of Object.entries(objetos)) save.objetos[k] = (save.objetos[k] || 0) + n;
+}
+function guardar(){
+  save.rev = (save.rev || 0) + 1;
+  // con una carrera a medias se apunta lo que lleva, por si la app se cierra antes de terminarla
+  save.enCurso = ['jugando', 'pausa', 'choque'].includes(estado) ? carreraActual() : null;
+  const raw = JSON.stringify(save);
+  try{ localStorage.setItem(SAVE_KEY, raw); }catch(e){}
+  if(nativoListo) nativo.set({ key:SAVE_KEY, value:raw }).catch(() => {});
+}
+let save = cargar(masNueva(leerLocal(), await leerNativo()));
+// La app se cerró en mitad de una carrera: se cobra lo que llevaba (se guarda al final del arranque)
+if(save.enCurso){ sumarCarrera(save.enCurso); save.enCurso = null; }
+// En la web, pide al navegador que no borre los datos si le falta espacio
+if(!nativo) navigator.storage?.persist?.().catch(() => {});
 
 const SKINS = [
   { id:'rojo',     nombre:'Zorro rojo',     variante:'Rojo',     precio:0,    main:0xe8742a, light:0xfff1dc, dark:0x3b2418 },
@@ -2031,7 +2071,7 @@ addEventListener('touchmove', e => {
   else (dy < 0 ? saltar : bajar)();
 }, { passive:false });
 addEventListener('touchend', () => { toque = null; });
-document.addEventListener('visibilitychange', () => { if(document.hidden && estado === 'jugando') pausar(); });
+document.addEventListener('visibilitychange', () => { if(!document.hidden) return; if(estado === 'jugando') pausar(); else if(estado === 'choque') guardar(); });
 
 /* =========================================================
    Bucle de juego
@@ -2428,7 +2468,9 @@ hUsos.addEventListener('click', e => {
   const b = e.target.closest('.uso');
   if(b && performance.now() - tDesliz > 300) usarConsumible(b.dataset.id);
 });
-function pausar(){ estado = 'pausa'; abrirPanel('pausa'); }
+const carreraActual = () => ({ metros:Math.floor(distancia), monedas:monedasRun, objetos:{ ...objetosRun } });
+setInterval(() => { if(estado === 'jugando') guardar(); }, 5000);
+function pausar(){ estado = 'pausa'; guardar(); abrirPanel('pausa'); }
 function reanudar(){ cerrarPanel(); estado = 'jugando'; ultimo = performance.now(); }
 function hundirse(){
   estado = 'choque'; tChoque = 0; P.hundido = true;
@@ -2440,13 +2482,9 @@ function chocar(){
 }
 function finPartida(){
   estado = 'fin';
-  const metros = Math.floor(distancia);
+  const carrera = carreraActual(), { metros } = carrera;
   const nuevoRecord = metros > save.record;
-  save.monedas += monedasRun; save.partidas++; save.metros += metros;
-  if(nuevoRecord) save.record = metros;
-  for(const [k, n] of Object.entries(objetosRun)){
-    save.objetos[k] = (save.objetos[k] || 0) + n;
-  }
+  sumarCarrera(carrera);
   const abribles = MAPAS.filter(mapaPagable);
   guardar();
   abrirPanel('fin', { metros, nuevoRecord, abribles, objetos:{ ...objetosRun } });
@@ -2455,6 +2493,7 @@ function alMenu(){
   cerrarPanel();
   reiniciarMundo();
   estado = 'menu';
+  guardar(); // una carrera abandonada desde la pausa no se cobra
   hudEl.classList.add('oculto'); menuEl.classList.remove('oculto');
   refrescarMenu();
 }
@@ -2694,7 +2733,7 @@ panel.addEventListener('click', e => {
   else if(a === 'calidad'){ save.ajustes.calidad = b.dataset.valor; guardar(); aplicarCalidad(); repintarPanel(); }
   else if(a === 'borrar'){
     if(!confirmarBorrado){ confirmarBorrado = true; panel.innerHTML = PANELES.ajustes(); return; }
-    save = structuredClone(POR_DEFECTO); guardar(); aplicarSkin(save.skin); aplicarCalidad(); confirmarBorrado = false; repintarPanel(); refrescarMenu();
+    save = { ...structuredClone(POR_DEFECTO), rev:save.rev }; guardar(); aplicarSkin(save.skin); aplicarCalidad(); confirmarBorrado = false; repintarPanel(); refrescarMenu();
   }
   else if(a === 'probar') aplicarSkin(b.dataset.id);
   else if(a === 'equipar'){ e.stopPropagation(); save.skin = b.dataset.id; guardar(); aplicarSkin(save.skin); repintarPanel(); refrescarMenu(); }
@@ -2733,6 +2772,7 @@ construirFondoMenu(mapaActual);
 reiniciarMundo();
 actualizarAmbiente(0, true);
 refrescarMenu();
+guardar(); // iguala las dos copias (y pasa a la nativa las partidas de versiones anteriores)
 $('cargando').remove();
 requestAnimationFrame(t => { ultimo = t; bucle(t); });
 

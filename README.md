@@ -17,7 +17,7 @@ Runner 3D low-poly (estilo Temple Run / Subway Surfers) hecho con Three.js en un
 - La velocidad sube de 10 a 50 m/s durante los primeros **5 minutos** y después se mantiene constante.
 - Menú con **Perfil** y **Ajustes** arriba; **Apariencia**, **Jugar** y **Equipo (online, próximamente)** abajo.
 - Música propia generada con Web Audio (una tranquila para el menú y otra de acción en partida) y sonido de pasos según el terreno. Se puede quitar en Ajustes.
-- Progreso guardado en el navegador (`localStorage`). Funciona como PWA.
+- Progreso guardado en el dispositivo: `localStorage` y, en la app Android, también en las preferencias nativas (`@capacitor/preferences`). Funciona como PWA.
 
 ## Controles
 - Móvil: desliza ← → para cambiar de carril, ↑ para saltar, ↓ para bajar rápido.
