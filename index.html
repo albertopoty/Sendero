@@ -203,11 +203,15 @@
   /* ---------- Paneles ---------- */
   #velo{position:fixed;inset:0;background:rgba(20,30,20,.55);display:flex;align-items:center;justify-content:center;padding:20px;
     padding-top:calc(env(safe-area-inset-top) + 20px);padding-bottom:calc(env(safe-area-inset-bottom) + 20px);animation:aparece .2s;z-index:3}
-  #velo.hoja,#velo.taller{bottom:var(--alto-nav);z-index:1}
-  #velo.hoja{background:linear-gradient(transparent 40%,rgba(20,30,20,.35));align-items:flex-end;padding:0}
-  #velo.hoja .panel{width:100%;max-width:none;border-radius:26px 26px 0 0;max-height:50vh;padding-bottom:28px;box-shadow:0 -6px 24px rgba(0,0,0,.2);animation:sube .25s}
+  #velo.apariencia,#velo.taller{bottom:var(--alto-nav);z-index:1;animation:none}
+  #velo.apariencia{padding:0;align-items:stretch;background:var(--crema)}
+  #velo.apariencia .panel{max-width:none;max-height:none;border-radius:0;box-shadow:none;padding:0}
+  .vitrina{position:sticky;top:0;z-index:1;background:linear-gradient(#3d7050,var(--verde2));border-radius:0 0 24px 24px;padding-bottom:14px;box-shadow:0 5px 0 var(--crema2)}
+  .escenario{position:relative;width:min(100% - 28px,560px);height:clamp(130px,24vh,230px);margin:12px auto 0;border-radius:18px;overflow:hidden;background:#a8dcef;box-shadow:0 0 0 3px var(--crema)}
+  .escenario canvas{display:block;width:100%;height:100%}
+  .escenario b{position:absolute;left:10px;bottom:10px;background:var(--crema);border-radius:999px;padding:4px 12px;font-size:15px}
+  .armario{max-width:760px;margin:0 auto;padding:18px 14px 30px}
   @keyframes aparece{from{opacity:0}}
-  @keyframes sube{from{transform:translateY(40%)}}
   .panel{background:var(--crema);border-radius:26px;width:100%;max-width:420px;max-height:86vh;overflow:auto;padding:20px 18px;box-shadow:0 10px 0 var(--crema2),0 20px 40px rgba(0,0,0,.35);touch-action:pan-y}
   .panel h2{margin:0 0 14px;font-size:26px;font-weight:900;display:flex;align-items:center;justify-content:space-between}
   .cerrar{width:38px;height:38px;border-radius:12px;background:var(--crema2);font-size:22px;font-weight:900;line-height:1}
@@ -1323,8 +1327,9 @@ const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.65, 18),
   new THREE.MeshBasicMaterial({ color:0x000000, transparent:true, opacity:0.22, depthWrite:false }));
 sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.03; scene.add(sombra);
 
+let skinPuesta = SKINS[0]; // la que lleva el modelo: la equipada o la que se está probando
 function aplicarSkin(id){
-  const s = SKINS.find(k => k.id === id) || SKINS[0];
+  const s = skinPuesta = SKINS.find(k => k.id === id) || SKINS[0];
   const nuevo = modelos[s.especie || 'zorro'];
   if(nuevo !== zorro){
     nuevo.raiz.position.copy(zorro.raiz.position);
@@ -2215,8 +2220,9 @@ function actualizarZorro(dt){
 const camPos = new THREE.Vector3(), camMira = new THREE.Vector3();
 const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3(), vD = new THREE.Vector3();
 function actualizarCamara(dt){
-  // cámara del menú: delante del zorro, de lado
-  vA.set(2.3 + Math.sin(tiempo * 0.3) * 0.25, 2.0, P.z - 5.6);
+  // cámara del menú: delante del zorro, de lado (en Apariencia se aleja para que el animal quepa en el escenario)
+  const lejos = panelActual === 'apariencia' ? 1.35 : 1;
+  vA.set((2.3 + Math.sin(tiempo * 0.3) * 0.25) * lejos, 2.0 * lejos, P.z - 5.6 * lejos);
   vB.set(0, 0.55, P.z - 0.2);
   // cámara de carrera: detrás, alta y mirando hacia abajo
   vC.set(P.x * 0.55, 5.8 + P.y * 0.35, P.z + 7.4);
@@ -2233,6 +2239,21 @@ function actualizarCamara(dt){
   camera.position.copy(camPos); camera.lookAt(camMira);
   const fov = 62 + ((vel - V0) / (VMAX - V0)) * 8 * e;
   if(Math.abs(camera.fov - fov) > 0.05){ camera.fov = fov; camera.updateProjectionMatrix(); }
+}
+
+// En Apariencia la página tapa la escena: se copia al escenario el trozo donde está el animal
+const vEsc = new THREE.Vector3();
+function pintarEscenario(){
+  if(panelActual !== 'apariencia') return;
+  const c = document.getElementById('escenario'), o = renderer.domElement, dpr = Math.min(devicePixelRatio || 1, 2);
+  const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+  if(!w || !h) return;
+  if(c.width !== w || c.height !== h){ c.width = w; c.height = h; }
+  const alto = Math.min(o.height * 0.4, o.width * h / w), ancho = alto * w / h;
+  vEsc.set(0, 0.8, P.z).project(camera);
+  const x = Math.max(0, Math.min(o.width - ancho, (vEsc.x + 1) / 2 * o.width - ancho / 2));
+  const y = Math.max(0, Math.min(o.height - alto, (1 - vEsc.y) / 2 * o.height - alto / 2));
+  c.getContext('2d').drawImage(o, x, y, ancho, alto, 0, 0, w, h);
 }
 
 const AMBIENTES = {
@@ -2334,6 +2355,7 @@ function bucle(ahora){
   actualizarFondoMenu();
   actualizarMusica();
   renderer.render(scene, camera);
+  pintarEscenario();
   requestAnimationFrame(bucle);
 }
 
@@ -2501,8 +2523,9 @@ const PANELES = {
     <button class="btn suave" data-accion="cerrar">Volver</button>
     <div class="version">Sendero v${VERSION}</div>`,
 
-  apariencia: () => `${titulo('Apariencia', false)}
-    ${ESPECIES.map(e => `<div class="especie">${e.nombre}</div>
+  apariencia: () => `<div class="vitrina"><div class="t-cab"><h2>Apariencia</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
+      <div class="escenario"><canvas id="escenario" aria-hidden="true"></canvas><b id="skinVista" aria-live="polite">${skinPuesta.nombre}</b></div></div>
+    <div class="armario">${ESPECIES.map(e => `<div class="especie">${e.nombre}</div>
     <div class="skins">${SKINS.filter(s => (s.especie || 'zorro') === e.id).sort((a, b) => (a.coste ? 1e4 : a.precio) - (b.coste ? 1e4 : b.precio)).map(s => {
       const suya = save.skins.includes(s.id), equipada = save.skin === s.id;
       const accion = equipada ? `<button class="accion ya" disabled>Equipado</button>`
@@ -2512,7 +2535,7 @@ const PANELES = {
       return `<div class="skin ${equipada ? 'equipada' : ''}" data-accion="probar" data-id="${s.id}">
         <i class="cabeza">${cabezaSVG(s)}</i>
         ${s.variante}${accion}</div>`;
-    }).join('')}</div>`).join('')}`,
+    }).join('')}</div>`).join('')}</div>`,
 
   taller: () => tallerHTML(),
 
@@ -2676,24 +2699,50 @@ function crearEnMesa(){
 function abrirPanel(tipo, datos){
   panelActual = tipo; confirmarBorrado = false;
   panel.innerHTML = PANELES[tipo](datos);
-  velo.classList.toggle('hoja', tipo === 'apariencia');
+  velo.classList.toggle('apariencia', tipo === 'apariencia');
   velo.classList.toggle('taller', tipo === 'taller');
   panel.scrollTop = 0;
   velo.classList.remove('oculto');
   marcarMenu();
 }
 // ---------- Barra común: Apariencia, Inicio y Taller ----------
-const nav = $('nav');
+const nav = $('nav'), MENUS = [...nav.children].map(b => b.dataset.menu);
 const menuActual = () => panelActual === 'apariencia' || panelActual === 'taller' ? panelActual : 'inicio';
 function marcarMenu(){
   for(const b of nav.children) b.dataset.menu === menuActual() ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
 }
 function irAMenu(menu){
-  if(menu === menuActual()) return;
+  const antes = menuActual();
+  if(menu === antes) return;
   sfx.boton();
   if(panelActual) cerrarPanel(); // deshace lo que quede a medias: apariencia de prueba u objetos en la mesa
   if(menu !== 'inicio') abrirPanel(menu);
+  // la página nueva entra por el lado hacia el que se avanza en la barra
+  const lado = MENUS.indexOf(menu) > MENUS.indexOf(antes) ? 1 : -1;
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)
+    (menu === 'inicio' ? menuEl : velo).animate([{ transform:`translateX(${lado * 100}%)` }, { transform:'none' }], { duration:240, easing:'cubic-bezier(.2,.8,.3,1)' });
 }
+// Deslizar a los lados pasa al menú vecino; si el dedo empieza en vertical, es desplazamiento de la lista
+let desliz = null;
+addEventListener('touchstart', e => {
+  const libre = estado === 'menu' && (!panelActual || menuActual() !== 'inicio') && e.touches.length === 1;
+  desliz = libre ? { x:e.touches[0].clientX, y:e.touches[0].clientY, horizontal:false } : null;
+}, { passive:true });
+addEventListener('touchmove', e => {
+  if(!desliz) return;
+  const dx = e.touches[0].clientX - desliz.x, dy = e.touches[0].clientY - desliz.y;
+  if(!desliz.horizontal){
+    if(Math.max(Math.abs(dx), Math.abs(dy)) < 12) return;
+    if(Math.abs(dx) < Math.abs(dy) * 1.3){ desliz = null; return; }
+    desliz.horizontal = true;
+  }
+  if(Math.abs(dx) < 48) return;
+  desliz = null;
+  const destino = MENUS[MENUS.indexOf(menuActual()) + (dx < 0 ? 1 : -1)];
+  if(destino) irAMenu(destino);
+}, { passive:true });
+addEventListener('touchend', () => { desliz = null; });
+addEventListener('touchcancel', () => { desliz = null; });
 nav.addEventListener('click', e => { const b = e.target.closest('button'); if(b) irAMenu(b.dataset.menu); });
 function repintarPanel(){ panel.innerHTML = PANELES[panelActual](); refrescarAvisos(); }
 function cerrarPanel(){
@@ -2721,7 +2770,7 @@ panel.addEventListener('click', e => {
     if(!confirmarBorrado){ confirmarBorrado = true; panel.innerHTML = PANELES.ajustes(); return; }
     save = structuredClone(POR_DEFECTO); guardar(); aplicarSkin(save.skin); aplicarCalidad(); confirmarBorrado = false; repintarPanel(); refrescarMenu();
   }
-  else if(a === 'probar') aplicarSkin(b.dataset.id);
+  else if(a === 'probar'){ aplicarSkin(b.dataset.id); $('skinVista').textContent = skinPuesta.nombre; }
   else if(a === 'equipar'){ e.stopPropagation(); save.skin = b.dataset.id; guardar(); aplicarSkin(save.skin); repintarPanel(); refrescarMenu(); }
   else if(a === 'comprar'){
     e.stopPropagation();
