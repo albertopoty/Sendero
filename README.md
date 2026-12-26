@@ -5,7 +5,7 @@ Runner 3D low-poly (estilo Temple Run / Subway Surfers) hecho con Three.js en un
 - Un zorro corre por un sendero de 3 carriles. Hay cuatro **mapas** que se eligen en el menú: **Campo** (vallas, trigo, flores), **Bosque** (pinos, setas, helechos), **Nieve** (pinos nevados, copos cayendo) y **Playa** (mar a la izquierda, arena mojada en el camino, palmeras en la arena seca).
 - Cada mapa tiene un **objeto único** que aparece cada 150-260 m: margarita (Campo), piña (Bosque), bloque de hielo (Nieve) y concha rosa (Playa). El siguiente mapa se abre en el menú gastando 10 objetos del anterior. La colección se ve en Perfil.
 - Cada mapa tiene su **terreno**: en **Nieve** hay placas de hielo de lado a lado (no se puede saltar, se corre un 35 % más rápido y el cambio de carril es un deslizamiento) y las rocas están nevadas o son montículos de nieve; en **Playa** hay arenas movedizas que te hunden si las pisas (se saltan o se esquivan; el escudo te saca de un bote); en **Bosque** el camino es de tierra húmeda con gravilla y las rocas y troncos tienen musgo.
-- **Taller** (botón abajo a la derecha): una mesa rúnica donde juntas 5 objetos para forjar consumibles (hucha, imán, pluma, escudo y lupa). Cada uno tiene tres rangos: para subirlo se pone en el centro con 5 bloques de hielo (rango II) o 5 conchas (rango III). Cuesta además 100, 250 o 1000 monedas según el rango.
+- **Taller** (pestaña de la barra inferior): una mesa rúnica donde juntas 5 objetos para forjar consumibles (hucha, imán, pluma, escudo y lupa). Cada uno tiene tres rangos: para subirlo se pone en el centro con 5 bloques de hielo (rango II) o 5 conchas (rango III). Cuesta además 100, 250 o 1000 monedas según el rango.
 - **Consumibles**: durante la carrera se usan con los botones de abajo (o las teclas 1 a 5) y se gastan.
 - **Apariencia**: aquí se desbloquean todos los personajes, con monedas o con objetos.
   - Habilidades: Hucha (+15% de monedas por nivel), Imán (atrae monedas, 3 niveles), Doble salto, Escudo de hielo (1-3 escudos por carrera; cada uno rompe un obstáculo) y Buscador (objetos un 15% más a menudo por nivel).
@@ -15,7 +15,7 @@ Runner 3D low-poly (estilo Temple Run / Subway Surfers) hecho con Three.js en un
 - **Saltar** troncos (y correr por encima si saltas antes de llegar), **esquivar** rocas y recoger **monedas**. Con el tiempo aparecen troncos tumbados a lo largo del carril, rocas enormes que ocupan dos carriles y tramos en slalom.
 - (Las zonas al azar dentro de una partida siguen disponibles cambiando `ZONAS_MEZCLADAS` a `true`.)
 - La velocidad sube de 10 a 50 m/s durante los primeros **5 minutos** y después se mantiene constante.
-- Menú con **Perfil** y **Ajustes** arriba; **Apariencia**, **Jugar** y **Equipo (online, próximamente)** abajo.
+- Menú con **Perfil** y **Ajustes** arriba; **Equipo** (online, próximamente) también arriba. Una barra inferior común permite pasar de **Apariencia** a **Inicio** y **Taller** desde cualquiera de los tres, tocando la pestaña o deslizando a los lados; el botón **Jugar** está en Inicio.
 - Música propia generada con Web Audio (una tranquila para el menú y otra de acción en partida) y sonido de pasos según el terreno. Se puede quitar en Ajustes.
 - Progreso guardado en el dispositivo: `localStorage` y, en la app Android, también en las preferencias nativas (`@capacitor/preferences`). Funciona como PWA.
 
