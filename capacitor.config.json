@@ -4,5 +4,10 @@
   "webDir": "www",
   "android": {
     "backgroundColor": "#a8dcef"
+  },
+  "plugins": {
+    "App": {
+      "disableBackButtonHandler": true
+    }
   }
 }

@@ -21,6 +21,9 @@ Runner 3D low-poly (estilo Temple Run / Subway Surfers) hecho con Three.js en un
 - Menú con **Perfil** y **Ajustes** arriba. Una barra inferior común permite pasar entre **Tienda**, **Apariencia**, **Inicio**, **Forja** y **Equipos** (Tienda y Equipos, próximamente) desde cualquiera de ellos, tocando la pestaña o deslizando a los lados; el botón **Jugar** está en Inicio.
 - Música propia generada con Web Audio (una tranquila para el menú y otra de acción en partida) y sonido de pasos según el terreno. Se puede quitar en Ajustes.
 - Progreso guardado en el dispositivo: `localStorage` y, en la app Android, también en las preferencias nativas (`@capacitor/preferences`). Funciona como PWA.
+- **Cuenta de Google** (en Perfil, opcional): copia la partida a la nube para seguirla en otro dispositivo. Sin cuenta o sin conexión se juega igual. Si dos dispositivos avanzan por separado, el juego pregunta con qué partida seguir.
+  - El código está en `nube.js` y la tabla en `supabase/sendero_saves.sql`. Usa el mismo proyecto de Supabase que Cornville, así que la cuenta es común.
+  - En Supabase, *Authentication → URL Configuration → Redirect URLs* tiene que incluir `https://albertopoty.github.io/Sendero/` y `io.github.albertopoty.sendero://login`.
 
 ## Controles
 - Móvil: desliza ← → para cambiar de carril, ↑ para saltar, ↓ para bajar rápido.

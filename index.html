@@ -243,6 +243,17 @@
   .btn.suave{background:var(--crema2);color:var(--tinta);box-shadow:0 5px 0 #d9c79d}
   .btn.peligro{background:#d9534f;box-shadow:0 5px 0 #a33a37}
   .btn:disabled{opacity:.5}
+  .btn.google{background:#fff;color:#1f1f1f;box-shadow:0 5px 0 #d9c79d;display:flex;align-items:center;justify-content:center;gap:10px}
+  .btn.google svg,.cuenta svg{width:22px;height:22px;flex:none}
+  .cuenta-txt{margin:12px 2px 0;font-size:13px;font-weight:700;opacity:.75;text-align:center}
+  .cuenta{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:16px;background:#fff}
+  .cuenta div{flex:1;min-width:0}
+  .cuenta b,.cuenta small{display:block;overflow:hidden;text-overflow:ellipsis}
+  .cuenta b{white-space:nowrap}
+  .cuenta button{padding:10px 14px;border-radius:12px;background:var(--crema2);color:var(--tinta);font-weight:900}
+  .opcion{display:block;width:100%;margin-top:12px;padding:14px;border-radius:16px;background:#fff;color:var(--tinta);text-align:left;box-shadow:0 5px 0 #d9c79d}
+  .opcion b{display:block;font-size:18px;font-weight:900}
+  .opcion span{font-size:14px;font-weight:700;opacity:.8}
   label.campo{display:block;font-weight:800;font-size:14px}
   label.campo input{display:block;width:100%;margin-top:6px;padding:12px 14px;border-radius:14px;border:3px solid var(--crema2);font:inherit;font-size:18px;font-weight:700;background:#fff;user-select:text;-webkit-user-select:text}
   .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
@@ -400,8 +411,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { crearNube } from './nube.js';
 
-const VERSION = '1.5.2';
+const VERSION = '1.6.0';
 
 /* =========================================================
    Guardado
@@ -494,7 +506,11 @@ function guardar(){
   const raw = JSON.stringify(save);
   try{ localStorage.setItem(SAVE_KEY, raw); }catch(e){}
   if(nativoListo) nativo.set({ key:SAVE_KEY, value:raw }).catch(() => {});
+  nube?.programar();
 }
+let nube = null; // cuenta y copia en la nube (nube.js); se crea al arrancar
+// Progreso que se copia a la nube: los ajustes son de cada dispositivo y `rev` solo sirve aquí
+const contenido = ({ rev, enCurso, ajustes, ...progreso }) => JSON.stringify(progreso);
 let save = cargar(masNueva(leerLocal(), await leerNativo()));
 // La app se cerró en mitad de una carrera: se cobra lo que llevaba (se guarda al final del arranque)
 if(save.enCurso){ sumarCarrera(save.enCurso); save.enCurso = null; }
@@ -2707,6 +2723,18 @@ let panelActual = null, confirmarBorrado = false;
 const proximamente = (menu, nombre, texto) => `<div class="t-cab"><h2>${nombre}</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
     <div class="proximo">${nav.querySelector(`[data-menu="${menu}"] svg`).outerHTML}<span class="pronto">Próximamente</span><p>${texto}</p></div>`;
 
+const LOGO_GOOGLE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+function cuentaHTML(){
+  if(!nube) return '';
+  const { cuenta, estado:aviso, conflicto } = nube;
+  if(!cuenta) return `<button class="btn google" data-accion="entrar">${LOGO_GOOGLE}Continuar con Google</button>
+    <p class="cuenta-txt" role="status">${esc(aviso || 'Guarda tu partida en tu cuenta y síguela en otro dispositivo.')}</p>`;
+  return `<div class="cuenta">${LOGO_GOOGLE}<div><b>${esc(cuenta.nombre || cuenta.correo)}</b><small role="status">${esc(aviso)}</small></div>
+    <button data-accion="${conflicto ? 'ver-conflicto' : 'salir'}">${conflicto ? 'Elegir' : 'Salir'}</button></div>`;
+}
+const opcionPartida = (cual, nombre, d) => `<button class="opcion" data-accion="partida" data-id="${cual}"><b>${nombre}</b>
+    <span>Récord ${Number(d.record) || 0} m · ${Number(d.monedas) || 0} monedas · ${Number(d.partidas) || 0} partidas</span></button>`;
+
 const PANELES = {
   perfil: () => `${titulo('Perfil')}
     <label class="campo">Nombre<input id="inNombre" maxlength="14" value="${esc(save.nombre)}" autocomplete="off"></label>
@@ -2717,7 +2745,13 @@ const PANELES = {
       <div class="stat"><b>${(save.metros / 1000).toFixed(1)} km</b><span>Recorrido</span></div>
     </div>
     <div class="coleccion">${MAPAS.map(m => `<div><i class="ico-obj">${iconoObjeto(m.obj)}</i>${save.objetos[m.obj] || 0}<small>${m.objNombre}</small></div>`).join('')}</div>
+    <div id="cuenta">${cuentaHTML()}</div>
     <button class="btn" data-accion="cerrar">Listo</button>`,
+
+  conflicto: () => `${titulo('¿Con qué partida sigues?')}
+    <p class="cuenta-txt">Tu cuenta ya tiene otra partida. La que no elijas se pierde.</p>
+    ${opcionPartida('nube', 'La de tu cuenta', nube.conflicto)}
+    ${opcionPartida('local', 'La de este dispositivo', save)}`,
 
   ajustes: () => `${titulo('Ajustes')}
     <div class="fila">Sonido<button class="toggle ${save.ajustes.sonido ? 'on' : ''}" data-accion="toggle" data-clave="sonido" aria-label="Sonido"></button></div>
@@ -2976,18 +3010,20 @@ function repintarPanel(){
   panel.scrollTop = alto;
   refrescarAvisos();
 }
+function apuntarNombre(){
+  const v = ($('inNombre')?.value || '').trim();
+  if(v) save.nombre = v.slice(0, 14);
+  guardar();
+}
 function cerrarPanel(){
-  if(panelActual === 'perfil'){
-    const v = ($('inNombre')?.value || '').trim();
-    if(v) save.nombre = v.slice(0, 14);
-    guardar();
-  }
+  if(panelActual === 'perfil') apuntarNombre();
   if(panelActual === 'apariencia') aplicarSkin(save.skin);
   if(panelActual === 'taller') vaciarMesa();
   panelActual = null;
   velo.classList.add('oculto');
   marcarMenu();
   refrescarMenu();
+  nube?.programar(); // por si la nube esperaba a que se cerrara el panel
 }
 
 panel.addEventListener('click', e => {
@@ -2995,6 +3031,10 @@ panel.addEventListener('click', e => {
   const a = b.dataset.accion;
   if(a !== 'probar' && !a.startsWith('mesa-')) sfx.boton();
   if(a === 'cerrar') cerrarPanel();
+  else if(a === 'entrar'){ apuntarNombre(); nube.entrar(); }
+  else if(a === 'salir'){ apuntarNombre(); nube.salir(); }
+  else if(a === 'ver-conflicto'){ apuntarNombre(); abrirPanel('conflicto'); }
+  else if(a === 'partida'){ nube.resolver(b.dataset.id); abrirPanel('perfil'); }
   else if(a === 'toggle'){ save.ajustes[b.dataset.clave] = !save.ajustes[b.dataset.clave]; guardar(); repintarPanel(); }
   else if(a === 'calidad'){ save.ajustes.calidad = b.dataset.valor; guardar(); aplicarCalidad(); repintarPanel(); }
   else if(a === 'borrar'){
@@ -3038,6 +3078,32 @@ refrescarMenu();
 guardar(); // iguala las dos copias (y pasa a la nativa las partidas de versiones anteriores)
 $('cargando').remove();
 requestAnimationFrame(t => { ultimo = t; bucle(t); });
+
+// Cuenta de Google: va aparte del arranque para que el juego nunca espere a la red
+nube = crearNube({
+  contenido:() => contenido(save),
+  normalizar:d => contenido(cargar(d)),
+  vacia:() => !save.partidas && !save.monedas,
+  enCarrera:() => ['jugando', 'pausa', 'choque'].includes(estado),
+  puedeCambiar:() => estado === 'menu' && [null, 'perfil'].includes(panelActual),
+  adoptar(d){
+    save = { ...cargar(d), ajustes:save.ajustes, rev:save.rev, enCurso:null };
+    mapaActual = save.mapas.includes(save.mapa) ? save.mapa : 'campo';
+    mapaVista = MAPAS.findIndex(m => m.id === mapaActual);
+    guardar();
+    aplicarSkin(save.skin); reiniciarMundo(); construirFondoMenu(mapaActual); refrescarMenu();
+    if(panelActual === 'perfil') repintarPanel();
+  },
+  estrenar(nombre){
+    const v = nombre.trim().split(/\s+/)[0];
+    if(v && save.nombre === POR_DEFECTO.nombre){ save.nombre = v.slice(0, 14); guardar(); refrescarMenu(); if(panelActual === 'perfil') repintarPanel(); }
+  },
+  // solo se repinta la cuenta: el nombre puede estar a medio escribir
+  alCambiar(){ const c = $('cuenta'); if(c) c.innerHTML = cuentaHTML(); },
+  elegir:() => abrirPanel('conflicto'),
+});
+if(new URLSearchParams(location.search).has('code')) abrirPanel('perfil'); // vuelve de Google: que se vea que ha entrado
+nube.arrancar();
 
 // En la app Android (Capacitor) los archivos ya van dentro de la APK: no hace falta service worker.
 if('serviceWorker' in navigator && !window.Capacitor && location.protocol === 'https:' && !location.hostname.endsWith('claudeusercontent.com')){
