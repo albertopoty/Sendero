@@ -401,7 +401,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-const VERSION = '1.5.0';
+const VERSION = '1.5.1';
 
 /* =========================================================
    Guardado
@@ -2315,11 +2315,12 @@ function actualizarJuego(dt){
   const cy = P.y + 0.7, radioIman = P.efectos.iman ? consumible('iman').radio[P.efectos.iman.rango] : 0;
   for(let i = monedas.length - 1; i >= 0; i--){
     const m = monedas[i];
-    if(radioIman){
+    if(radioIman || m.userData.atraida){
       const dz = m.position.z - P.z;
       if(m.userData.atraida || (dz < 1 && dz > -9 && Math.abs(m.position.x - P.x) < radioIman)){
         m.userData.atraida = true;
         const k = Math.min(1, dt * 14);
+        m.position.z -= avance; // va con el jugador: si no, corriendo rápido se queda siempre detrás y no se coge
         m.position.x += (P.x - m.position.x) * k; m.position.y += (cy - m.position.y) * k; m.position.z += (P.z - m.position.z) * k;
       }
     }
@@ -2333,8 +2334,8 @@ function actualizarJuego(dt){
   for(let i = objetosMapa.length - 1; i >= 0; i--){
     const ob = objetosMapa[i], p = ob.g.position;
     // el imán de rango III también atrae los objetos
-    if(P.efectos.iman?.rango === 2 && (ob.atraido || (p.z - P.z < 1 && p.z - P.z > -9))){
-      ob.atraido = true; const k = Math.min(1, dt * 14); p.x += (P.x - p.x) * k; p.z += (P.z - p.z) * k;
+    if(ob.atraido || (P.efectos.iman?.rango === 2 && p.z - P.z < 1 && p.z - P.z > -9)){
+      ob.atraido = true; const k = Math.min(1, dt * 14); p.z -= avance; p.x += (P.x - p.x) * k; p.z += (P.z - p.z) * k;
     }
     if(Math.abs(p.z - P.z) < 1.0 && Math.abs(p.x - P.x) < 0.95 && Math.abs(p.y - cy) < 1.25){
       quitarObjeto(i);
