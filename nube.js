@@ -2,8 +2,8 @@
 // El juego funciona igual sin cuenta y sin conexión: aquí solo se copia la partida cuando se puede.
 // La clave es la pública («publishable»): lo que protege los datos son las reglas RLS de la tabla
 // `sendero_saves` (supabase/sendero_saves.sql), que solo dejan a cada jugador ver y tocar su fila.
-const URL_BASE = 'https://jzcdjkifjcfjagqnyqsd.supabase.co';
-const CLAVE = 'sb_publishable_hF8OrvUJ7Xn5OHhhuGT9CQ_0UXqVtiA';
+const URL_BASE = 'https://xjtlwjgasyqpimotavbv.supabase.co';
+const CLAVE = 'sb_publishable_8Oyzj_qy_IoBU4RQLymMXQ_s75WJ0j6';
 const RETORNO_APP = 'io.github.albertopoty.sendero://login'; // también en AndroidManifest.xml
 const K_SESION = 'sendero3d.sesion', K_VERIFICADOR = 'sendero3d.verificador';
 const ESPERA_SUBIR = 2500;
@@ -112,7 +112,7 @@ export function crearNube(juego){
     sesion = null; conflicto = null; pendiente = false;
     await guardarSesion();
     poner('');
-    // scope=local: solo esta sesión, no la de otros juegos o dispositivos con la misma cuenta
+    // scope=local: solo esta sesión, no la de otros dispositivos con la misma cuenta
     if(access) pedir('/auth/v1/logout?scope=local', { metodo:'POST', token:access }).catch(() => {});
   }
 

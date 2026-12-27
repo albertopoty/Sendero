@@ -1,5 +1,4 @@
--- Partida de Sendero de cada jugador. Vive en el mismo proyecto de Supabase que Cornville
--- para que la cuenta de Google sea común; no toca ninguna de sus tablas.
+-- Partida de cada jugador, en el proyecto de Supabase «sendero» (aparte del de Cornville).
 create table public.sendero_saves (
   user_id uuid primary key references auth.users (id) on delete cascade,
   data jsonb not null check (jsonb_typeof(data) = 'object' and length(data::text) < 60000),
