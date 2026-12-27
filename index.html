@@ -180,6 +180,10 @@
   .uso .cuantos{position:absolute;top:-4px;right:-4px;min-width:22px;padding:1px 5px;border-radius:999px;background:var(--verde);color:#fff;font-size:13px;font-weight:900;font-style:normal;line-height:1.5}
   .uso.agotado .cuantos{display:none}
   .uso .rango{right:auto;left:-4px}
+  /* nombre del objeto de forja recién cogido del camino */
+  #hAviso{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 92px);text-align:center;font-size:24px;font-weight:900;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35),0 0 12px rgba(0,0,0,.35);opacity:0;pointer-events:none}
+  #hAviso.ver{animation:aviso 1.6s}
+  @keyframes aviso{0%{opacity:0;transform:translateY(10px)}12%,75%{opacity:1;transform:none}100%{opacity:0}}
   @media (prefers-reduced-motion:reduce){
     .mesa.lista .halo,.hueco.nueva i,.mesa.forjando .rayos,.mesa.forjando .chispa,.mesa.forjando .canal.on .flujo{animation:none}
     .mesa.forjando .destello{animation-name:nada}
@@ -366,6 +370,7 @@
       <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
     </button>
   </div>
+  <div id="hAviso" role="status"></div>
   <div id="hUsos"></div>
 </div>
 
@@ -377,7 +382,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
 
 /* =========================================================
    Guardado
@@ -1464,7 +1469,7 @@ function actualizarFondoMenu(){
 /* =========================================================
    Estado de partida
    ========================================================= */
-const P = { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, escudos:0, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, hundido:false, efectos:{}, buscar:0 };
+const P = { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, escudos:0, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, hundido:false, efectos:{}, buscar:0, rangos:{} };
 let estado = 'menu';          // menu | jugando | pausa | choque | fin
 let vel = V0, velMult = 1, tJuego = 0, distancia = 0, monedasRun = 0;
 let filaZ = 0, decorZ = 0, fase = 0, tiempo = 0, mezclaCam = 0, tChoque = 0;
@@ -1702,7 +1707,10 @@ function registrarObst(o){
   obst.push(o);
   for(let i = objetosMapa.length - 1; i >= 0; i--){
     const p = objetosMapa[i].g.position;
-    if(monedaDentro(o, p.x, p.y, p.z)){ quitarObjeto(i); proxObjetoZ = Math.max(proxObjetoZ, o.z - 40); }
+    if(monedaDentro(o, p.x, p.y, p.z)){
+      if(objetosMapa[i].uso) proxUsoZ = Math.max(proxUsoZ, o.z - 40); else proxObjetoZ = Math.max(proxObjetoZ, o.z - 40);
+      quitarObjeto(i);
+    }
   }
   for(let i = monedas.length - 1; i >= 0; i--){
     const p = monedas[i].position;
@@ -1749,12 +1757,51 @@ const GEO_OBJ = {
     return unir(ps);
   })(),
 };
+// Objetos de forja que salen por el camino: el mismo dibujo que en el Taller, en 3D y mirando al jugador
+const GEO_USO = {
+  hucha: (() => {
+    const ps = [pieza(new THREE.SphereGeometry(0.3, 10, 8), 0xf59ab0, { sx:1.2, sz:0.8 }), pieza(new THREE.CylinderGeometry(0.11, 0.12, 0.12, 8), 0xe27e98, { rz:Math.PI / 2, x:-0.38, y:-0.02 }),
+      pieza(new THREE.ConeGeometry(0.09, 0.18, 4), 0xe27e98, { x:-0.2, y:0.29, z:0.08 }), pieza(new THREE.SphereGeometry(0.035, 6, 5), 0x3b1820, { x:-0.24, y:0.08, z:0.21 }),
+      pieza(new THREE.CylinderGeometry(0.15, 0.15, 0.05, 12), 0xffc83d, { rx:Math.PI / 2, x:0.08, y:0.4 })];
+    for(const x of [-0.18, 0.18]) for(const z of [-0.1, 0.1]) ps.push(pieza(new THREE.CylinderGeometry(0.06, 0.07, 0.18, 6), 0xc9607a, { x, y:-0.3, z }));
+    return unir(ps);
+  })(),
+  iman: (() => {
+    const ps = [pieza(new THREE.TorusGeometry(0.24, 0.095, 8, 14, Math.PI), 0xe2483d, { y:0.08 })];
+    for(const x of [-0.24, 0.24]) ps.push(pieza(new THREE.CylinderGeometry(0.095, 0.095, 0.24, 8), 0xe2483d, { x, y:-0.04 }), pieza(new THREE.CylinderGeometry(0.097, 0.097, 0.15, 8), 0xf2f4ee, { x, y:-0.235 }, 0.02));
+    return unir(ps);
+  })(),
+  doble: (() => {
+    const ps = [pieza(new THREE.CylinderGeometry(0.016, 0.026, 1, 5), 0xfff7e6, { rz:-0.6 })];
+    for(let i = 0; i < 7; i++) for(const l of [-1, 1]){ // barbas a los dos lados del cañón
+      const g = new THREE.ConeGeometry(0.075, 0.34 - Math.abs(i - 2.5) * 0.035, 4); g.scale(1, 1, 0.35);
+      g.rotateZ(-l * 0.75); g.translate(l * 0.11, -0.16 + i * 0.09, 0); g.rotateZ(-0.6);
+      ps.push(pieza(g, l < 0 ? 0x8edccb : 0x3d9484, {}, 0.05));
+    }
+    return unir(ps);
+  })(),
+  escudo: (() => {
+    const f = new THREE.Shape(); f.moveTo(0, 0.42); f.lineTo(0.35, 0.3); f.lineTo(0.35, 0); f.quadraticCurveTo(0.3, -0.28, 0, -0.44); f.quadraticCurveTo(-0.3, -0.28, -0.35, 0); f.lineTo(-0.35, 0.3);
+    const capa = prof => new THREE.ExtrudeGeometry(f, { depth:prof, bevelEnabled:false, curveSegments:6 });
+    return unir([pieza(capa(0.1), 0x2f7fb0, { z:-0.05 }), pieza(capa(0.16), 0xb4e5fb, { sx:0.74, sy:0.74, z:-0.08 }), pieza(new THREE.OctahedronGeometry(0.12), 0xffffff, { sy:1.4, z:0.06 })]);
+  })(),
+  buscador: unir([pieza(new THREE.TorusGeometry(0.25, 0.055, 8, 18), 0xe9a72c, { x:-0.08, y:0.12 }), pieza(new THREE.CylinderGeometry(0.23, 0.23, 0.03, 18), 0xffd0dc, { rx:Math.PI / 2, x:-0.08, y:0.12 }, 0.02),
+    pieza(new THREE.CylinderGeometry(0.055, 0.07, 0.38, 8), 0x8a5026, { rz:Math.PI / 4, x:0.24, y:-0.2 })]),
+};
 const matHalo = new THREE.MeshBasicMaterial({ color:0xfff3b0, transparent:true, opacity:0.35, depthWrite:false });
 const geoHalo = new THREE.RingGeometry(0.42, 0.62, 24);
 const matObjeto = new THREE.MeshStandardMaterial({ vertexColors:true, flatShading:true, roughness:0.7, emissive:0x3a3a3a, side:THREE.DoubleSide });
 const matMargarita = new THREE.MeshStandardMaterial({ vertexColors:true, flatShading:true, roughness:0.8, emissive:0x8c8c8c, side:THREE.DoubleSide });
-const objetosMapa = [];    // { g, obj }
-let objetosRun = {}, proxObjetoZ = -120;
+const matUso = new THREE.MeshStandardMaterial({ vertexColors:true, flatShading:true, roughness:0.7, emissive:0xc4c4c4, side:THREE.DoubleSide });
+// van a contraluz: brillan con su propio color (una luz propia gris los dejaría apagados)
+matUso.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vColor;'); };
+// los objetos de forja llevan un aro violeta y más grande, para distinguirlos de lejos
+const matHaloUso = new THREE.MeshBasicMaterial({ color:0xb57bff, transparent:true, opacity:0.75, depthWrite:false });
+const geoHaloUso = new THREE.RingGeometry(0.62, 0.78, 28);
+const objetosMapa = [];    // { g, obj } o, si es un objeto de forja, { g, uso:id }
+// Metros entre objetos de forja: bastante más raros que el objeto del mapa (uno cada 150-260 m)
+const USO_CADA = [1000, 1600], USO_PRIMERO = [600, 1200];
+let objetosRun = {}, proxObjetoZ = -120, proxUsoZ = -500;
 function crearObjeto(obj){
   const g = new THREE.Group();
   const m = new THREE.Mesh(GEO_OBJ[obj], obj === 'hielo' ? matHielo : obj === 'margarita' ? matMargarita : matObjeto);
@@ -1765,13 +1812,19 @@ function crearObjeto(obj){
   g.userData.pieza = m;
   return g;
 }
-function ponerObjeto(carril, z){
+function crearUso(id){
+  const g = new THREE.Group(), m = new THREE.Mesh(GEO_USO[id], matUso), halo = new THREE.Mesh(geoHaloUso, matHaloUso);
+  m.scale.setScalar(1.25); halo.position.z = -0.1;
+  g.add(m, halo); g.userData.pieza = m;
+  return g;
+}
+function ponerObjeto(carril, z, uso){
   const x = carril * CARRIL, y = 1.15;
   for(const o of obst) if(monedaDentro(o, x, y, z)) return false;
   if(sobreArena(x, 0, z)) return false;
-  const obj = mapaDe(biomaEn(z)).obj, g = crearObjeto(obj);
+  const obj = mapaDe(biomaEn(z)).obj, g = uso ? crearUso(uso) : crearObjeto(obj);
   g.position.set(x, y, z); scene.add(g);
-  objetosMapa.push({ g, obj });
+  objetosMapa.push(uso ? { g, uso } : { g, obj });
   // sin monedas pegadas al objeto
   for(let i = monedas.length - 1; i >= 0; i--){ const p = monedas[i].position; if(Math.abs(p.x - x) < 0.5 && Math.abs(p.z - z) < 1.6) quitarMoneda(i); }
   return true;
@@ -1910,6 +1963,11 @@ function generarFila(z, hueco){
     const n = THREE.MathUtils.clamp(Math.floor((hueco - 10) / 3.5), 2, 5);
     for(let i = 0; i < n; i++) ponerMoneda(c, z - 5 - i * 2.4, 0.9);
   }
+  // objeto de forja: mucho más raro; si toca, ocupa el sitio del objeto del mapa, que sale en la fila siguiente
+  if(z < proxUsoZ){
+    const libres = carriles.filter(c => ocupado[c] !== 'roca');
+    if(libres.length && ponerObjeto(pick(libres), z - hueco * 0.5, pick(CONSUMIBLES).id)){ proxUsoZ = z - rnd(...USO_CADA); return 0; }
+  }
   // objeto único del mapa: uno cada 150-260 m (o en cada fila con la Lupa), a mitad de hueco y en un carril sin roca
   if(z < proxObjetoZ || P.buscar > 0){
     const libres = carriles.filter(c => ocupado[c] !== 'roca');
@@ -1935,9 +1993,9 @@ function quitarMoneda(i){
 
 function reiniciarMundo(){
   limpiarDetras(-Infinity);
-  objetosRun = {}; proxObjetoZ = -120;
+  objetosRun = {}; proxObjetoZ = -120; proxUsoZ = -rnd(...USO_PRIMERO);
   zonas.length = 1; zonas[0].bioma = mapaActual;
-  Object.assign(P, { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, escudos:0, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, hundido:false, efectos:{}, buscar:0 });
+  Object.assign(P, { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, escudos:0, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, hundido:false, efectos:{}, buscar:0, rangos:{} });
   velMult = 1; carrilSeguro = 0;
   vel = V0; tJuego = 0; distancia = 0; monedasRun = 0;
   decorZ = 14; filaZ = -50;
@@ -2255,7 +2313,9 @@ function actualizarJuego(dt){
       ob.atraido = true; const k = Math.min(1, dt * 14); p.x += (P.x - p.x) * k; p.z += (P.z - p.z) * k;
     }
     if(Math.abs(p.z - P.z) < 1.0 && Math.abs(p.x - P.x) < 0.95 && Math.abs(p.y - cy) < 1.25){
-      quitarObjeto(i); objetosRun[ob.obj] = (objetosRun[ob.obj] || 0) + 1; sfx.objeto(); vibrar(30);
+      quitarObjeto(i);
+      if(ob.uso){ cogerUso(ob.uso); continue; }
+      objetosRun[ob.obj] = (objetosRun[ob.obj] || 0) + 1; sfx.objeto(); vibrar(30);
       hObjIco.innerHTML = iconoObjeto(ob.obj); hObj.textContent = objetosRun[ob.obj];
       hObjPill.classList.remove('oculto', 'salta'); void hObjPill.offsetWidth; hObjPill.classList.add('salta');
     }
@@ -2551,14 +2611,32 @@ function pintarEfectos(){
     if(b.classList.contains('agotado') && !activo) b.remove();
   }
 }
-function usarConsumible(id){
-  const c = consumible(id), n = save.consumibles[id], rango = n.findLastIndex(Boolean);
-  if(estado !== 'jugando' || usoActivo(id) || rango < 0) return; // con uno en marcha no se gasta otro sin querer
-  n[rango]--; guardar();
-  if(c.segundos) P.efectos[id] = { t:c.segundos[rango], total:c.segundos[rango], rango };
-  else if(id === 'escudo'){ P.escudos = c.golpes[rango]; hEsc.textContent = P.escudos; hEscPill.classList.remove('oculto'); }
-  else P.buscar = c.hallazgos[rango];
+const rangoActivo = id => usoActivo(id) ? P.rangos[id] : -1;
+// Pone en marcha un consumible. Si ya hay uno igual o mejor, se suma y sigue el mejor; si el nuevo es mejor, lo sustituye.
+function activarConsumible(id, rango){
+  const c = consumible(id), antes = rangoActivo(id), suma = antes >= rango;
+  P.rangos[id] = Math.max(antes, rango);
+  if(c.segundos){
+    const t = c.segundos[rango] + (suma ? P.efectos[id].t : 0);
+    P.efectos[id] = { t, total:t, rango:P.rangos[id] };
+  } else if(id === 'escudo'){
+    P.escudos = c.golpes[rango] + (suma ? P.escudos : 0);
+    hEsc.textContent = P.escudos; hEscPill.classList.remove('oculto');
+  } else P.buscar = c.hallazgos[rango] + (suma ? P.buscar : 0);
   sfx.usar(); vibrar(25); pintarUsos();
+}
+function usarConsumible(id){
+  const n = save.consumibles[id], rango = n.findLastIndex(Boolean);
+  if(estado !== 'jugando' || rango < 0 || rangoActivo(id) >= rango) return; // con uno igual o mejor en marcha no se gasta otro sin querer
+  n[rango]--; guardar();
+  activarConsumible(id, rango);
+}
+// Los del camino son de rango I, se activan al cogerlos y no pasan por el inventario
+const hAviso = $('hAviso');
+function cogerUso(id){
+  activarConsumible(id, 0);
+  hAviso.textContent = `¡${consumible(id).nombre}!`;
+  hAviso.classList.remove('ver'); void hAviso.offsetWidth; hAviso.classList.add('ver');
 }
 hUsos.addEventListener('click', e => {
   const b = e.target.closest('.uso');
@@ -2928,7 +3006,7 @@ if('serviceWorker' in navigator && !window.Capacitor && location.protocol === 'h
 // Para pruebas automáticas
 window.__sendero = { get estado(){ return estado; }, P, get vel(){ return vel; }, set tJuego(v){ tJuego = v; }, get distancia(){ return distancia; }, obst, monedas, saltar, izquierda, derecha,
   zonas, biomaEn, objetosMapa, get save(){ return save; }, guardar, get musica(){ return musica.actual; }, get audio(){ return actx && actx.state; },
-  usarConsumible, irA(z){ reiniciarMundo(); P.z = z; decorZ = z + 14; filaZ = z - 50; generarDecor(z - HORIZONTE); } };
+  usarConsumible, ponerObjeto, irA(z){ reiniciarMundo(); P.z = z; decorZ = z + 14; filaZ = z - 50; generarDecor(z - HORIZONTE); } };
 </script>
 </body>
 </html>
