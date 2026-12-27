@@ -1771,7 +1771,7 @@ const matHaloUso = new THREE.MeshBasicMaterial({ color:0xb57bff, transparent:tru
 const geoHaloUso = new THREE.RingGeometry(0.62, 0.78, 28);
 const objetosMapa = [];    // { g, obj } o, si es un objeto de forja, { g, uso:id }
 // Metros entre objetos de forja: bastante más raros que el objeto del mapa (uno cada 150-260 m)
-const USO_CADA = [600, 1000], USO_PRIMERO = [300, 700];
+const USO_CADA = [1000, 1600], USO_PRIMERO = [600, 1200];
 let objetosRun = {}, proxObjetoZ = -120, proxUsoZ = -500;
 function crearObjeto(obj){
   const g = new THREE.Group();
