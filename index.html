@@ -78,7 +78,7 @@
   .coleccion div{background:#fff;border-radius:14px;padding:8px 4px;text-align:center;font-weight:900;font-size:15px}
   .coleccion .ico-obj{width:30px;height:30px;display:block;margin:0 auto 2px}
   .coleccion small{display:block;font-size:10.5px;font-weight:700;opacity:.7}
-  /* ---------- Taller: mesa rúnica ---------- */
+  /* ---------- Forja: mesa rúnica ---------- */
   #velo.taller{padding:0;align-items:stretch;background:#4a2e1a}
   #velo.taller .panel{overflow:hidden;max-width:none;max-height:none;border-radius:0;box-shadow:none;padding:0;display:flex;flex-direction:column;
     background:repeating-linear-gradient(90deg,#0000 0 86px,rgba(30,15,5,.45) 86px 89px,rgba(255,220,170,.07) 89px 91px),linear-gradient(#77502f,#563620)}
@@ -374,7 +374,7 @@
   <button data-menu="tienda"><i class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 11v9h15v-9"/><path d="M4.5 4h15L21.5 9a2.4 2.4 0 0 1-4.75 0 2.4 2.4 0 0 1-4.75 0 2.4 2.4 0 0 1-4.75 0A2.4 2.4 0 0 1 2.5 9z"/><path d="M9.5 20v-5h5v5"/></svg></i><span>Tienda</span></button>
   <button data-menu="apariencia"><i id="iconoApariencia" class="ico cabeza"></i><span>Apariencia</span><em id="aparienciaAviso" class="oculto">¡nuevo!</em></button>
   <button data-menu="inicio" aria-current="page"><i class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M6 10v9.5h12V10"/><path d="M10 19.5v-5h4v5"/></svg></i><span>Inicio</span></button>
-  <button data-menu="taller"><i class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 11.5 4 20"/><path d="M9.5 5.5 13 2l3 1.5 5 5-3 3-3.5-3.5-2.5 2.5-2.5-2.5z"/></svg></i><span>Taller</span><em id="tallerAviso" class="oculto">¡listo!</em></button>
+  <button data-menu="taller"><i class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 11.5 4 20"/><path d="M9.5 5.5 13 2l3 1.5 5 5-3 3-3.5-3.5-2.5 2.5-2.5-2.5z"/></svg></i><span>Forja</span></button>
   <button data-menu="equipos"><i class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.2c2.9.3 5 2.6 5 5.8"/></svg></i><span>Equipos</span></button>
 </nav>
 
@@ -523,14 +523,14 @@ const SKINS = [
   { id:'tordo',    nombre:'Caballo tordo',  variante:'Tordo',    precio:900,  main:0xcdd0d6, light:0xf7f8fa, dark:0x585c64, especie:'caballo' },
   { id:'ardilla',  nombre:'Ardilla roja',   variante:'Roja',     precio:350,  main:0xc85a22, light:0xf8e4c6, dark:0x7a3212, especie:'ardilla' },
   { id:'ardillagris', nombre:'Ardilla gris', variante:'Gris',    precio:550,  main:0x8e9096, light:0xf3f3f3, dark:0x56585e, especie:'ardilla' },
-  // Apariencias del Taller: se fabrican con objetos de los mapas
+  // Apariencias de la Forja: se fabrican con objetos de los mapas
   { id:'primavera', nombre:'Zorro primavera', variante:'Primavera', coste:{ margarita:15 },        main:0xf7f4ea, light:0xffd84a, dark:0x7d9a3c },
   { id:'musgo',     nombre:'Oso musgo',       variante:'Musgo',     coste:{ pina:15 },             main:0x5f7a3a, light:0xbccb8c, dark:0x33401f, especie:'oso' },
   { id:'glaciar',   nombre:'Zorro glaciar',   variante:'Glaciar',   coste:{ hielo:15 },            main:0x8fd0f0, light:0xf0faff, dark:0x2c6a94 },
   { id:'coral',     nombre:'Oso coral',       variante:'Coral',     coste:{ concha:15 },           main:0xf29ab0, light:0xffe1e9, dark:0xa94a66, especie:'oso' },
   { id:'arcoiris',  nombre:'Zorro arcoíris',  variante:'Arcoíris',  coste:{ margarita:10, pina:10, hielo:10, concha:10 }, main:0xa55cf0, light:0xffe46b, dark:0x2fb6d8 },
 ];
-// Consumibles del Taller: se forjan con objetos y se gastan en la carrera.
+// Consumibles de la Forja: se forjan con objetos y se gastan en la carrera.
 // Para subir de nivel se pone el consumible en el centro de la mesa, con los objetos de su receta alrededor.
 const RANGOS = ['I', 'II', 'III'];
 const MONEDAS_RANGO = [100, 250, 1000];
@@ -576,8 +576,7 @@ function pagar(coste){
 }
 const costeHTML = coste => `<span class="costes">${Object.entries(coste).map(([k, n]) =>
   `<span class="coste ${(save.objetos[k] || 0) >= n ? '' : 'falta'}"><i class="ico-obj">${iconoObjeto(k)}</i>${n}</span>`).join('')}</span>`;
-// Avisos del menú: algo que forjar y que no tengas, o una apariencia que ya puedas desbloquear con objetos
-const hayForjable = () => CONSUMIBLES.some(c => !save.consumibles[c.id].some(Boolean) && save.monedas >= MONEDAS_RANGO[0] && tiene(c.recetas[0]));
+// Aviso del menú: una apariencia que ya puedas desbloquear con objetos
 const hayDesbloqueable = () => SKINS.some(k => k.coste && !save.skins.includes(k.id) && tiene(k.coste));
 // Animales en el orden en que salen en Apariencia
 const ESPECIES = [{ id:'zorro', nombre:'Zorro', emo:'🦊' }, { id:'oso', nombre:'Oso', emo:'🐻' }, { id:'perro', nombre:'Perro', emo:'🐶' },
@@ -1781,7 +1780,7 @@ const GEO_OBJ = {
     return unir(ps);
   })(),
 };
-// Objetos de forja que salen por el camino: el mismo dibujo que en el Taller, en 3D y mirando al jugador
+// Objetos de forja que salen por el camino: el mismo dibujo que en la Forja, en 3D y mirando al jugador
 const GEO_USO = {
   hucha: (() => {
     const ps = [pieza(new THREE.SphereGeometry(0.3, 10, 8), 0xf59ab0, { sx:1.2, sz:0.8 }), pieza(new THREE.CylinderGeometry(0.11, 0.12, 0.12, 8), 0xe27e98, { rz:Math.PI / 2, x:-0.38, y:-0.02 }),
@@ -2586,7 +2585,6 @@ function cambiarMapa(paso){
 $('mapaAnt').onclick = () => cambiarMapa(-1);
 $('mapaSig').onclick = () => cambiarMapa(1);
 function refrescarAvisos(){
-  $('tallerAviso').classList.toggle('oculto', !hayForjable());
   $('aparienciaAviso').classList.toggle('oculto', !hayDesbloqueable());
 }
 function refrescarMenu(){
@@ -2774,7 +2772,7 @@ const PANELES = {
     </div>`,
 };
 
-/* ---------- Taller: mesa rúnica ---------- */
+/* ---------- Forja: mesa rúnica ---------- */
 // Los objetos se posan en los huecos de la mesa sin gastarse; solo se pagan (con las monedas) al forjar o fusionar.
 const HUECOS = Math.max(...CONSUMIBLES.flatMap(c => c.recetas.map(cuantosObjetos)));
 const COLOR_OBJ = { margarita:'#ffd84a', pina:'#ffab5c', hielo:'#a8e8ff', concha:'#ffa3bb' };
@@ -2858,7 +2856,7 @@ function tallerHTML(){
         const n = save.consumibles[c.id][r], sinBase = r > 0 && !save.consumibles[c.id][r - 1];
         return `<button class="nivel ${res && res.c === c && rango === r ? 'elegido' : ''} ${sinBase ? 'vacia' : ''}" data-accion="mesa-receta" data-id="${c.id}" data-rango="${r}" aria-label="${c.nombre} ${RANGOS[r]}: ${r ? `${c.nombre} ${RANGOS[r - 1]}, ` : ''}${listaObjetos(receta)}, ${MONEDAS_RANGO[r]} monedas${n ? `. Tienes ${n}` : ''}">${Object.entries(receta).map(([k, q]) =>
           `<span class="${(save.objetos[k] || 0) >= q ? '' : 'falta'}">${q}<i class="ico-obj">${iconoObjeto(k)}</i></span>`).join('')}${n ? `<em class="tengo">${n}</em>` : ''}</button>`; }).join('')}</div>`).join('')}</div>`;
-  return `<div class="t-cab"><h2>Taller</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
+  return `<div class="t-cab"><h2>Forja</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
     <div class="mesa ${lista ? 'lista' : ''} ${base ? 'mejora' : ''}" id="mesa">
       <svg viewBox="0 0 360 360" aria-hidden="true">${LOSA}${ANILLO_RUNAS}</svg><div class="halo"></div>
       <svg viewBox="0 0 360 360" aria-hidden="true">${canales}<circle cx="180" cy="180" r="43" fill="#69725f"/><circle class="anillo" cx="180" cy="180" r="43"/><circle class="anillo" cx="180" cy="180" r="37" style="stroke-width:1.5"/></svg>
@@ -2971,7 +2969,7 @@ addEventListener('touchend', () => { desliz = null; });
 addEventListener('touchcancel', () => { desliz = null; });
 nav.addEventListener('click', e => { const b = e.target.closest('button'); if(b) irAMenu(b.dataset.menu); });
 function repintarPanel(){
-  const bajado = panel.querySelector('.poderes')?.scrollTop, alto = panel.scrollTop; // la lista del Taller sigue donde estaba
+  const bajado = panel.querySelector('.poderes')?.scrollTop, alto = panel.scrollTop; // la lista de la Forja sigue donde estaba
   panel.innerHTML = PANELES[panelActual]();
   if(bajado) panel.querySelector('.poderes').scrollTop = bajado;
   panel.scrollTop = alto;
