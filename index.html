@@ -194,7 +194,6 @@
   .coste .ico-obj{width:18px;height:18px}
   .skin .costes{justify-content:center}
   .pill-escudo{padding:7px 11px 7px 9px}
-  .desbloqueo{background:var(--verde);color:#fff;border-radius:14px;padding:10px;text-align:center;font-weight:900;margin:8px 0}
 
   /* ---------- HUD ---------- */
   #hud{display:flex;justify-content:space-between;align-items:flex-start}
@@ -261,7 +260,37 @@
   .skin .accion .moneda{width:16px;height:16px}
   .resumen{display:flex;gap:10px;margin:6px 0 4px}
   .resumen .stat{flex:1}
-  .record{background:var(--oro);color:var(--tinta);border-radius:12px;padding:8px;text-align:center;font-weight:900;margin-bottom:8px;animation:latido 1s infinite}
+  /* Fin de carrera: sin tarjeta, el resumen va directamente sobre la escena */
+  #velo.fin{background:linear-gradient(rgba(16,34,25,.86),rgba(16,34,25,.7) 60%,rgba(16,34,25,.88));animation-duration:.35s}
+  #velo.fin .panel{height:100%;max-height:none;border-radius:0;background:none;box-shadow:none;padding:0 8px;display:flex;flex-direction:column;color:var(--crema);text-align:center}
+  .f-marca{margin:auto 0;padding:12px 0 24px}
+  #velo.fin h2{display:block;margin:0;font-size:18px;font-weight:700;opacity:.8}
+  .f-metros{font-size:clamp(72px,24vw,108px);font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+  .f-metros small{font-size:.3em;font-weight:700;margin-left:.2em;opacity:.8}
+  .f-barra{width:180px;height:4px;margin:14px auto 10px;border-radius:4px;background:rgba(255,247,230,.25);overflow:hidden}
+  .f-barra i{display:block;height:100%;border-radius:4px;background:var(--oro);transform-origin:left;animation:f-llena .7s .15s cubic-bezier(.2,.8,.3,1) backwards}
+  @keyframes f-llena{from{transform:scaleX(0)}}
+  .f-record{margin:0;font-size:16px;font-variant-numeric:tabular-nums}
+  .f-record.nuevo{color:var(--oro);font-size:18px;font-weight:800}
+  .f-botin{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 28px;margin-top:36px;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+  .f-botin span{display:flex;align-items:center;gap:8px}
+  .f-botin i{width:28px;height:28px}
+  .f-botin .ico-obj{filter:brightness(1.5)} /* la piña se perdía sobre el camino oscurecido */
+  .f-aviso{margin:24px 0 0;font-size:16px;font-weight:700;color:var(--oro)}
+  .f-otra,.f-menu{display:block;width:100%;border-radius:999px}
+  .f-otra{padding:18px;background:var(--naranja);color:#fff;font-size:20px;font-weight:900}
+  .f-otra:active{background:var(--naranja2)}
+  .f-menu{padding:14px;margin-top:6px;background:none;font-size:17px;font-weight:700}
+  .f-menu:active{opacity:.6}
+  @media (max-height:480px){
+    .f-metros{font-size:64px}
+    .f-marca{padding:0 0 10px}
+    .f-botin{margin-top:12px}
+    .f-aviso{margin-top:10px}
+    .f-botones{display:flex;flex-direction:row-reverse;gap:10px}
+    .f-otra,.f-menu{padding:12px;margin:0}
+  }
+  @media (prefers-reduced-motion:reduce){.f-barra i{animation:none}}
   .pronto{display:inline-block;background:#2d8cff;color:#fff;border-radius:999px;font-size:12px;padding:3px 10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
   .texto{font-size:15px;line-height:1.45}
   .version{text-align:center;font-size:12px;opacity:.5;margin-top:14px}
@@ -2636,11 +2665,12 @@ function chocar(){
 function finPartida(){
   estado = 'fin';
   const carrera = carreraActual(), { metros } = carrera;
-  const nuevoRecord = metros > save.record;
+  const recordAntes = save.record, nuevoRecord = metros > recordAntes;
   sumarCarrera(carrera);
   const abribles = MAPAS.filter(mapaPagable);
   guardar();
-  abrirPanel('fin', { metros, nuevoRecord, abribles, objetos:{ ...objetosRun } });
+  hudEl.classList.add('oculto'); // la distancia y lo recogido ya salen en el resumen
+  abrirPanel('fin', { metros, recordAntes, nuevoRecord, abribles, objetos:{ ...objetosRun } });
 }
 function alMenu(){
   cerrarPanel();
@@ -2711,14 +2741,21 @@ const PANELES = {
     <button class="btn naranja" data-accion="reanudar">Continuar</button>
     <button class="btn suave" data-accion="menu">Salir al menú</button>`,
 
-  fin: ({ metros, nuevoRecord, abribles = [], objetos = {} }) => `${titulo('¡Chocaste!', false)}
-    ${nuevoRecord ? '<div class="record">¡Nuevo récord!</div>' : ''}
-    ${abribles.map(m => `<div class="desbloqueo">🔓 Ya puedes abrir ${m.nombre} en el menú</div>`).join('')}
-    ${Object.keys(objetos).length ? `<div class="resumen">${Object.entries(objetos).map(([k, n]) => `<div class="stat"><b><i class="ico-obj">${iconoObjeto(k)}</i> +${n}</b><span>${mapaDeObjeto(k).objPlural}</span></div>`).join('')}</div>` : ''}
-    <div class="resumen"><div class="stat"><b>${metros} m</b><span>Distancia</span></div><div class="stat"><b>+${monedasRun}</b><span>Monedas</span></div></div>
-    <div class="resumen"><div class="stat"><b>${save.record} m</b><span>Récord</span></div><div class="stat"><b>${save.monedas}</b><span>Total monedas</span></div></div>
-    <button class="btn naranja" data-accion="otra">Otra vez</button>
-    <button class="btn suave" data-accion="menu">Menú</button>`,
+  fin: ({ metros, recordAntes, nuevoRecord, abribles = [], objetos = {} }) => `<div class="f-marca">
+      <h2>Chocaste</h2>
+      <div class="f-metros">${metros}<small>m</small></div>
+      <div class="f-barra" aria-hidden="true"><i style="width:${nuevoRecord ? 100 : Math.min(100, metros / Math.max(1, recordAntes) * 100).toFixed(1)}%"></i></div>
+      <p class="f-record ${nuevoRecord ? 'nuevo' : ''}">${nuevoRecord ? '¡Nuevo récord!' : `Récord ${recordAntes} m`}</p>
+      <div class="f-botin">
+        <span aria-label="${monedasRun} monedas"><i class="moneda"></i>+${monedasRun}</span>
+        ${Object.entries(objetos).filter(([, n]) => n).map(([k, n]) => `<span aria-label="${n} ${n === 1 ? mapaDeObjeto(k).objNombre.toLowerCase() : mapaDeObjeto(k).objPlural}"><i class="ico-obj">${iconoObjeto(k)}</i>+${n}</span>`).join('')}
+      </div>
+      ${abribles.length ? `<p class="f-aviso">Ya puedes abrir ${abribles.map(m => m.nombre).join(' y ')} en el menú</p>` : ''}
+    </div>
+    <div class="f-botones">
+      <button class="f-otra" data-accion="otra">Otra vez</button>
+      <button class="f-menu" data-accion="menu">Menú</button>
+    </div>`,
 };
 
 /* ---------- Taller: mesa rúnica ---------- */
@@ -2862,6 +2899,7 @@ function abrirPanel(tipo, datos){
   velo.classList.toggle('apariencia', tipo === 'apariencia');
   velo.classList.toggle('taller', tipo === 'taller');
   velo.classList.toggle('pagina', tipo === 'tienda' || tipo === 'equipos');
+  velo.classList.toggle('fin', tipo === 'fin');
   panel.scrollTop = 0;
   velo.classList.remove('oculto');
   marcarMenu();
