@@ -537,11 +537,11 @@ const MONEDAS_RANGO = [100, 250, 1000];
 // recetas: una por nivel. No puede haber dos iguales, porque la mesa reconoce la receta por sus objetos.
 const CONSUMIBLES = [
   { id:'hucha', nombre:'Hucha', recetas:[{ margarita:3, pina:2 }, { margarita:1, pina:2, hielo:3 }, { pina:2, hielo:2, concha:1 }],
-    segundos:[15, 20, 25], mult:[2, 3, 5],
-    desc: r => `Las monedas valen ${['el doble', 'el triple', 'por cinco'][r]} durante ${[15, 20, 25][r]} segundos.` },
+    segundos:[45, 60, 90], mult:[3, 5, 10],
+    desc: r => `Las monedas valen ${['el triple', 'por cinco', 'por diez'][r]} durante ${[45, 60, 90][r]} segundos.` },
   { id:'iman', nombre:'Imán', recetas:[{ margarita:2, pina:3 }, { margarita:2, pina:1, hielo:3 }, { pina:1, hielo:2, concha:2 }],
-    segundos:[15, 35, 60], radio:[3.2, 5.2, 5.2],
-    desc: r => ['Atrae las monedas cercanas durante 15 segundos.', 'Atrae las monedas de los tres carriles durante 35 segundos.', 'Atrae monedas y objetos de los tres carriles durante 60 segundos.'][r] },
+    segundos:[30, 60, 90], radio:[3.2, 5.2, 5.2],
+    desc: r => ['Atrae las monedas cercanas durante 30 segundos.', 'Atrae las monedas de los tres carriles durante 60 segundos.', 'Atrae monedas y objetos de los tres carriles durante 90 segundos.'][r] },
   { id:'doble', nombre:'Pluma', recetas:[{ margarita:1, pina:4 }, { margarita:1, pina:3, hielo:2 }, { margarita:1, hielo:2, concha:2 }],
     segundos:[20, 50, 120],
     desc: r => `Puedes saltar otra vez en el aire durante ${[20, 50, 120][r]} segundos.` },
@@ -549,8 +549,8 @@ const CONSUMIBLES = [
     golpes:[1, 3, 6],
     desc: r => `Aguanta ${['un golpe', 'tres golpes', 'seis golpes'][r]} sin chocar.` },
   { id:'buscador', nombre:'Lupa', recetas:[{ margarita:3, pina:3 }, { margarita:3, pina:1, hielo:2 }, { margarita:2, hielo:1, concha:2 }],
-    hallazgos:[3, 8, 15],
-    desc: r => `Hace aparecer ${[3, 8, 15][r]} objetos del mapa más adelante.` },
+    hallazgos:[10, 18, 30],
+    desc: r => `Hace aparecer ${[10, 18, 30][r]} objetos del mapa más adelante.` },
 ];
 const cuantosObjetos = receta => Object.values(receta).reduce((a, b) => a + b, 0);
 const consumible = id => CONSUMIBLES.find(c => c.id === id);
