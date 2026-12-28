@@ -44,7 +44,13 @@ for (const v of versiones) {
 html = html
   .replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@[\d.]+\/build\/three\.module\.js/g, './vendor/three/three.module.js')
   .replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/three@[\d.]+\/examples\/jsm\//g, './vendor/three/addons/');
+// Paquete de Google Play (--play): se actualiza desde la tienda y no lleva el enlace a la APK, que Google no permite
+if (process.argv.includes('--play')) {
+  const antes = html;
+  html = html.replace('const PLAY = false;', 'const PLAY = true;').replace(/const URL_APK = '[^']+'/, "const URL_APK = ''");
+  if (!html.includes('const PLAY = true;') || html.includes('releases/download') || html === antes) throw new Error('No se ha podido preparar index.html para Google Play');
+}
 if (html.includes('cdn.jsdelivr.net')) throw new Error('Quedan referencias al CDN en index.html');
 writeFileSync(join(www, 'index.html'), html);
 
-console.log(`www/ listo (three@${threeVersion} local)`);
+console.log(`www/ listo${process.argv.includes('--play') ? ' para Google Play' : ''} (three@${threeVersion} local)`);

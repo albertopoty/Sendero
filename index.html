@@ -378,6 +378,9 @@
   .r-lista li:nth-child(3) .r-puesto{background:#e0a070}
   .r-lista .cabeza{flex:none;width:32px;height:32px}
   .r-nombre{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mas{flex:none;width:32px;height:32px;margin:-4px -8px -4px 0;border-radius:50%;background:none;font-size:20px;font-weight:900;line-height:1;opacity:.6}
+  .legal{margin:12px 0 0;text-align:center;font-size:13px;line-height:1.5}
+  .legal a{color:inherit;font-weight:800}
   .r-metros{flex:none;font-weight:900;font-variant-numeric:tabular-nums}
   .r-vacio{margin:0;padding:28px 12px;text-align:center;font-weight:700;line-height:1.45}
   .r-tuya{margin:14px 2px 0;text-align:center;font-size:15px;font-weight:700;line-height:1.4}
@@ -489,6 +492,7 @@
     <p id="entTexto" class="texto"></p>
     <button id="entBoton" class="btn google"></button>
     <p id="entEstado" class="cuenta-txt" role="status"></p>
+    <p class="legal">Al continuar aceptas las <a href="https://albertopoty.github.io/Sendero/condiciones.html" target="_blank" rel="noopener">condiciones de uso</a> y la <a href="https://albertopoty.github.io/Sendero/privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</p>
   </div>
 </div>
 <div id="actualizar" class="oculto" role="alertdialog" aria-modal="true" aria-labelledby="actTitulo" aria-describedby="actTexto">
@@ -508,7 +512,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { crearNube, hayNube, semanaDe, finDeSemana } from './nube.js';
 import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS } from './equipos.js';
 
-const VERSION = '1.10.0'; // súbela a la vez que version.json: quien tenga una anterior no puede jugar hasta actualizar
+const VERSION = '1.11.0'; // súbela a la vez que version.json: quien tenga una anterior no puede jugar hasta actualizar
 
 /* =========================================================
    Guardado
@@ -2723,13 +2727,17 @@ function abrirMapa(m){
 // ---------- Actualización obligatoria ----------
 // La APK mira el version.json de la etiqueta apk-latest, que solo cambia cuando la APK nueva ya se puede descargar;
 // la web, el que se publica junto a ella. Sin conexión no se puede saber si hay otra y se deja jugar, salvo que ya se hubiera visto.
+const PLAY = false; // scripts/build-web.mjs lo pone a true en el paquete de Google Play, que solo se puede actualizar desde la tienda
 const APK = !!window.Capacitor?.isNativePlatform?.();
 const URL_VERSION = APK ? 'https://raw.githubusercontent.com/albertopoty/Sendero/apk-latest/version.json' : './version.json';
 const URL_APK = 'https://github.com/albertopoty/Sendero/releases/download/apk-latest/sendero.apk';
 const VERSION_KEY = 'sendero3d.version';
+const tienda = PLAY ? window.Capacitor?.Plugins?.Tienda : null; // TiendaPlugin.java
+let nuevaEnTienda = false;
 let publicada = null, comprobada = false, esperandoVersion = false;
 try{ publicada = localStorage.getItem(VERSION_KEY); }catch(e){}
 function hayVersionNueva(){
+  if(PLAY) return nuevaEnTienda;
   const a = String(publicada || '').split('.').map(Number), b = VERSION.split('.').map(Number);
   if(a.length !== 3 || a.some(Number.isNaN)) return false;
   const i = a.findIndex((n, k) => n !== b[k]);
@@ -2737,8 +2745,11 @@ function hayVersionNueva(){
 }
 async function comprobarVersion(){
   try{
-    const r = await fetch(URL_VERSION, { cache:'no-cache', signal:AbortSignal.timeout(4000) });
-    if(r.ok){ publicada = (await r.json()).version; localStorage.setItem(VERSION_KEY, publicada); }
+    if(PLAY) nuevaEnTienda = (await Promise.race([tienda.comprobar(), new Promise((_, no) => setTimeout(no, 4000))])).disponible;
+    else{
+      const r = await fetch(URL_VERSION, { cache:'no-cache', signal:AbortSignal.timeout(4000) });
+      if(r.ok){ publicada = (await r.json()).version; localStorage.setItem(VERSION_KEY, publicada); }
+    }
   }catch(e){} // sin conexión: vale lo último que se supo
   comprobada = true;
   if(estado === 'menu' && hayVersionNueva()) exigirActualizar(); // una carrera en marcha no se corta
@@ -2752,15 +2763,16 @@ async function esperarVersion(){
   if(estado === 'menu' && !panelActual) empezar();
 }
 function exigirActualizar(){
-  $('actTexto').textContent = APK ? 'Para seguir jugando, descarga la nueva versión e instálala encima de esta. Tu partida se conserva.'
+  $('actTexto').textContent = PLAY ? 'Para seguir jugando, instala la nueva versión de Google Play. Tu partida se conserva.'
+    : APK ? 'Para seguir jugando, descarga la nueva versión e instálala encima de esta. Tu partida se conserva.'
     : 'Para seguir jugando, carga la nueva versión. Tu partida se conserva.';
-  $('actVersion').textContent = `Tienes la v${VERSION} · Nueva: v${publicada}`;
-  $('actBoton').href = APK ? URL_APK : location.href;
+  $('actVersion').textContent = `Tienes la v${VERSION}${PLAY ? '' : ` · Nueva: v${publicada}`}`;
+  $('actBoton').href = APK && !PLAY ? URL_APK : location.href;
   $('actualizar').classList.remove('oculto');
   bloquearFondo();
   $('actBoton').focus();
 }
-$('actBoton').onclick = e => { if(!APK){ e.preventDefault(); location.reload(); } }; // en la APK el enlace se abre en el navegador
+$('actBoton').onclick = e => { if(PLAY){ e.preventDefault(); tienda.actualizar().catch(err => console.warn('Tienda:', err.message)); } else if(!APK){ e.preventDefault(); location.reload(); } }; // en la APK el enlace se abre en el navegador
 for(const id of ['entrar', 'actualizar']) $(id).addEventListener('touchstart', e => e.stopPropagation(), { passive:true }); // que no se deslicen los menús de detrás
 document.addEventListener('visibilitychange', () => { if(!document.hidden) comprobarVersion(); });
 // Lo que queda detrás de un aviso obligatorio no se puede tocar; el de actualizar va por encima del de entrar
@@ -2915,10 +2927,35 @@ function plazoRanking(){
 function rankingHTML(filas){
   const mia = marcaSemana();
   const lista = filas.length ? `<ol class="r-lista">${filas.map((f, i) => `<li class="${f.yo ? 'yo' : ''}"><span class="r-puesto">${i + 1}</span>
-      <i class="cabeza">${cabezaSVG(SKINS.find(s => s.id === f.skin) || SKINS[0])}</i><span class="r-nombre">${esc(f.nombre)}${f.yo ? ' (tú)' : ''}</span><span class="r-metros">${f.metros} m</span></li>`).join('')}</ol>`
+      <i class="cabeza">${cabezaSVG(SKINS.find(s => s.id === f.skin) || SKINS[0])}</i><span class="r-nombre">${esc(nombreDe(f))}${f.yo ? ' (tú)' : ''}</span><span class="r-metros">${f.metros} m</span>${masHTML(f, 'ranking')}</li>`).join('')}</ol>`
     : '<p class="r-vacio">Esta semana aún no hay marcas. ¡Estrena tú el ranking!</p>';
   const tuya = mia ? `Tu mejor carrera de esta semana: ${mia} m.` : '';
   return lista + (filas.some(f => f.yo) ? '' : `<p class="r-tuya">${tuya || 'Esta semana aún no has corrido.'}</p>`);
+}
+// ---------- Denunciar y ocultar ----------
+// Los nombres de jugadores y equipos los escribe cualquiera: se pueden denunciar, y ocultar en este dispositivo.
+const OCULTOS_KEY = 'sendero3d.ocultos';
+let ocultos = new Set();
+try{ ocultos = new Set(JSON.parse(localStorage.getItem(OCULTOS_KEY)) || []); }catch(e){}
+const nombreDe = j => !j.yo && ocultos.has(j.uid) ? 'Jugador oculto' : j.nombre;
+// visto: de quién se abren las opciones, { id, tipo:'jugador' | 'equipo', texto, desde (panel al que se vuelve), aviso, enviada }
+let visto = null, opciones = [];
+const masHTML = (j, desde) => j.yo || !nube?.uid ? '' : `<button class="mas" data-accion="opciones" data-i="${opciones.push({ id:j.uid, tipo:'jugador', texto:j.nombre, desde }) - 1}" aria-label="Opciones de ${esc(nombreDe(j))}">⋯</button>`;
+const denunciaEquipoHTML = e => `<button class="btn suave" data-accion="opciones" data-i="${opciones.push({ id:e.codigo, tipo:'equipo', texto:[e.nombre, e.descripcion].filter(Boolean).join(' · '), desde:'equipos' }) - 1}">Denunciar equipo</button>`;
+async function accionVisto(a, d){
+  const v = visto;
+  if(a === 'visto-volver'){ v.desde === 'ranking' ? abrirRanking() : abrirPanel(v.desde); return; }
+  if(a === 'visto-ocultar'){
+    ocultos.has(v.id) ? ocultos.delete(v.id) : ocultos.add(v.id);
+    try{ localStorage.setItem(OCULTOS_KEY, JSON.stringify([...ocultos])); }catch(e){}
+  }
+  if(a === 'visto-denunciar'){
+    v.aviso = 'Enviando…'; repintarPanel();
+    try{ await nube.denunciar(v.id, { tipo:v.tipo, texto:v.texto, motivo:d.motivo }); v.enviada = true; v.aviso = 'Denuncia enviada. La revisaremos.'; }
+    catch(e){ console.warn('Denuncia:', e.message); v.aviso = 'No se ha podido enviar. Inténtalo otra vez.'; }
+    if(panelActual !== 'opciones' || visto !== v) return;
+  }
+  repintarPanel();
 }
 async function abrirRanking(){
   abrirPanel('ranking');
@@ -2951,6 +2988,21 @@ const PANELES = {
     <div class="coleccion">${MAPAS.map(m => `<div><i class="ico-obj">${iconoObjeto(m.obj)}</i>${save.objetos[m.obj] || 0}<small>${m.objNombre}</small></div>`).join('')}</div>
     <button class="btn" data-accion="cerrar">Listo</button>`,
 
+  opciones: () => { const v = visto, oculto = ocultos.has(v.id), quieto = v.enviada || v.aviso === 'Enviando…' ? 'disabled' : ''; return `${titulo(v.tipo === 'equipo' ? 'Denunciar equipo' : oculto ? 'Jugador oculto' : esc(v.texto))}
+    <p class="texto">${v.tipo === 'equipo' ? 'Avísanos si el nombre o la descripción del equipo son ofensivos.' : 'Si lo ocultas, dejarás de ver su nombre en este dispositivo.'}</p>
+    ${v.tipo === 'jugador' ? `<button class="btn" data-accion="visto-ocultar">${oculto ? 'Mostrar jugador' : 'Ocultar jugador'}</button>` : ''}
+    <button class="btn peligro" data-accion="visto-denunciar" data-motivo="ofensivo" ${quieto}>Denunciar ${v.tipo === 'equipo' ? 'contenido' : 'nombre'} ofensivo</button>
+    ${v.tipo === 'jugador' && v.desde === 'ranking' ? `<button class="btn peligro" data-accion="visto-denunciar" data-motivo="trampas" ${quieto}>Denunciar trampas</button>` : ''}
+    <p class="cuenta-txt" role="status">${v.aviso || ''}</p>
+    <button class="btn suave" data-accion="visto-volver">Volver</button>`; },
+
+  eliminar: () => `${titulo('Eliminar cuenta')}
+    <p class="texto">Se borrarán para siempre tu cuenta de Sendero, tu partida, tus marcas del ranking y tu sitio en el equipo. Tu cuenta de Google no cambia.</p>
+    <p class="texto">Para confirmarlo, entra otra vez con la misma cuenta.</p>
+    <button class="btn peligro" data-accion="eliminar-si">Confirmar con Google y eliminar</button>
+    <p id="eliEstado" class="cuenta-txt" role="status"></p>
+    <button class="btn suave" data-accion="eliminar-no">Cancelar</button>`,
+
   conflicto: () => `${titulo('¿Con qué partida sigues?')}
     <p class="cuenta-txt">Tu cuenta ya tiene otra partida. La que no elijas se pierde.</p>
     ${opcionPartida('nube', 'La de tu cuenta', nube.conflicto)}
@@ -2970,7 +3022,9 @@ const PANELES = {
     </div></div>
     <div id="cuenta">${cuentaHTML()}</div>
     <button class="btn peligro" data-accion="borrar">${confirmarBorrado ? 'Toca otra vez para borrarlo todo' : 'Borrar progreso'}</button>
+    ${nube?.uid ? '<button class="btn peligro" data-accion="eliminar">Eliminar cuenta</button>' : ''}
     <button class="btn suave" data-accion="cerrar">Volver</button>
+    <p class="legal"><a href="https://albertopoty.github.io/Sendero/privacidad.html" target="_blank" rel="noopener">Privacidad</a> · <a href="https://albertopoty.github.io/Sendero/condiciones.html" target="_blank" rel="noopener">Condiciones de uso</a></p>
     <div class="version">Sendero v${VERSION}</div>`,
 
   apariencia: () => `<div class="vitrina"><div class="t-cab"><h2>Apariencia</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
@@ -3193,8 +3247,8 @@ const eqBarra = (nombre, volver) => `<div class="t-cab">${volver ? '<button clas
     ${volver ? '' : `<div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div>`}</div>`;
 const eqFicha = e => `${escudoHTML(e.escudo)}<h3>${esc(e.nombre)}</h3>${e.descripcion ? `<p>${esc(e.descripcion)}</p>` : ''}`;
 const eqMiembros = (e, huecos) => `<div class="eq-sub"><span>Jugadores</span><span>${e.miembros.length} de ${MAX_MIEMBROS}</span></div>
-    <ul class="eq-lista">${e.miembros.map(m => `<li><i class="cabeza">${cabezaSVG(SKINS.find(k => k.id === m.skin) || SKINS[0])}</i><span>${esc(m.nombre)}</span>
-      ${m.yo ? '<em>Tú</em>' : ''}${m.jefe ? '<em class="jefe">Jefe</em>' : ''}</li>`).join('')}
+    <ul class="eq-lista">${e.miembros.map(m => `<li><i class="cabeza">${cabezaSVG(SKINS.find(k => k.id === m.skin) || SKINS[0])}</i><span>${esc(nombreDe(m))}</span>
+      ${m.yo ? '<em>Tú</em>' : ''}${m.jefe ? '<em class="jefe">Jefe</em>' : ''}${masHTML(m, 'equipos')}</li>`).join('')}
       ${huecos ? '<li class="libre"><i></i><span>Libre</span></li>'.repeat(Math.max(0, MAX_MIEMBROS - e.miembros.length)) : ''}</ul>`;
 const eqPiezas = (clave, titulo, lista, dibujo) => `<div class="eq-sub">${titulo}</div><div class="eq-piezas">${Object.keys(lista).map(id =>
     `<button class="${clave}" data-accion="eq-pieza" data-clave="${clave}" data-id="${id}" aria-pressed="${eq.borrador[clave] === id}" aria-label="${lista[id].nombre || lista[id][0]}"><i>${dibujo(id)}</i></button>`).join('')}</div>`;
@@ -3218,7 +3272,7 @@ function equiposHTML(){
   if(eq.vista === 'unirse'){
     const e = eq.hallado, lleno = e?.miembros.length >= MAX_MIEMBROS;
     if(e) return `<div class="eq-cab">${eqBarra('Unirse a un equipo', true)}${eqFicha(e)}</div>
-      <div class="eq">${eqMiembros(e)}${error}<button class="btn naranja" data-accion="eq-entrar" ${lleno ? 'disabled' : quieto}>${lleno ? 'Equipo completo' : ocupado ? 'Entrando…' : 'Unirme'}</button></div>`;
+      <div class="eq">${eqMiembros(e)}${error}<button class="btn naranja" data-accion="eq-entrar" ${lleno ? 'disabled' : quieto}>${lleno ? 'Equipo completo' : ocupado ? 'Entrando…' : 'Unirme'}</button>${denunciaEquipoHTML(e)}</div>`;
     return `<div class="eq-cab">${eqBarra('Unirse a un equipo', true)}</div>
       <div class="eq"><label class="campo">Código del equipo<input id="eqCodigo" class="codigo" value="${esc(eq.codigo)}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search"></label>
       ${error}<button class="btn naranja" data-accion="eq-buscar" ${quieto}>${ocupado ? 'Buscando…' : 'Buscar equipo'}</button>
@@ -3229,7 +3283,8 @@ function equiposHTML(){
       <button class="btn" data-accion="eq-compartir">${eq.copiado ? 'Copiado' : navigator.share ? 'Compartir' : 'Copiar'}</button></div>
     ${eqMiembros(equipo, true)}${error}
     ${equipo.jefe === nube.uid ? `<button class="btn suave" data-accion="eq-editar" ${quieto}>Editar equipo</button>` : ''}
-    <button class="btn ${eq.confirmar ? 'peligro' : 'suave'}" data-accion="eq-salir" ${quieto}>${!eq.confirmar ? 'Salir del equipo' : equipo.miembros.length === 1 ? 'Toca otra vez: el equipo se borrará' : 'Toca otra vez para salir'}</button></div>`;
+    <button class="btn ${eq.confirmar ? 'peligro' : 'suave'}" data-accion="eq-salir" ${quieto}>${!eq.confirmar ? 'Salir del equipo' : equipo.miembros.length === 1 ? 'Toca otra vez: el equipo se borrará' : 'Toca otra vez para salir'}</button>
+    ${equipo.jefe === nube.uid ? '' : denunciaEquipoHTML(equipo)}</div>`;
   return `<div class="eq-cab">${eqBarra('Equipos')}${trio}<p>Juega en un equipo de hasta ${MAX_MIEMBROS} jugadores.</p></div>
     <div class="eq">${equipo === null ? `${error}<button class="btn naranja" data-accion="eq-crear" ${quieto}>Crear equipo</button><button class="btn" data-accion="eq-unirse" ${quieto}>Unirse a un equipo</button>
       <p class="eq-nota">En el equipo te verán como <b>${esc(save.nombre)}</b>. Puedes cambiarlo en tu perfil.</p>`
@@ -3371,6 +3426,11 @@ panel.addEventListener('click', e => {
   else if(a === 'salir') nube.salir();
   else if(a === 'ir-menu') irAMenu(b.dataset.menu);
   else if(a === 'ver-ranking') abrirRanking();
+  else if(a === 'opciones'){ visto = opciones[b.dataset.i]; abrirPanel('opciones'); }
+  else if(a.startsWith('visto-')) accionVisto(a, b.dataset);
+  else if(a === 'eliminar'){ abrirPanel('eliminar'); nube.preparar(true); }
+  else if(a === 'eliminar-no') abrirPanel('ajustes');
+  else if(a === 'eliminar-si') eliminarCuenta(b);
   else if(a === 'ver-conflicto') abrirPanel('conflicto');
   else if(a === 'partida'){ nube.resolver(b.dataset.id); cerrarPanel(); }
   else if(a === 'toggle'){ save.ajustes[b.dataset.clave] = !save.ajustes[b.dataset.clave]; guardar(); repintarPanel(); }
@@ -3402,6 +3462,11 @@ velo.addEventListener('click', e => {
   if(e.target === velo && !['pausa', 'fin'].includes(panelActual)) cerrarPanel();
 });
 
+async function eliminarCuenta(boton){
+  boton.disabled = true;
+  await nube.eliminar(async () => { await equipos.salir(); return equipos.equipo === null; });
+  boton.disabled = false; // si ha salido bien, el panel ya se ha cerrado
+}
 $('btnJugar').onclick = empezar;
 $('btnPerfil').onclick = () => { sfx.boton(); abrirPanel('perfil'); equipos?.cargar(); };
 $('btnRanking').onclick = () => { sfx.boton(); abrirRanking(); };
@@ -3443,7 +3508,7 @@ if(hayNube) nube = crearNube({
     const v = nombre.trim().split(/\s+/)[0];
     if(v && save.nombre === POR_DEFECTO.nombre){ save.nombre = v.slice(0, 14); guardar(); refrescarMenu(); if(panelActual === 'perfil') repintarPanel(); }
   },
-  alCambiar(){ cuentaEquipos(); const c = $('cuenta'); if(c) c.innerHTML = cuentaHTML(); pintarEntrada(); },
+  alCambiar(){ cuentaEquipos(); const c = $('cuenta'), el = $('eliEstado'); if(c) c.innerHTML = cuentaHTML(); if(el) el.textContent = nube.estado; pintarEntrada(); },
   marca:() => marcaSemana() ? { semana:save.semana.n, metros:marcaSemana(), nombre:save.nombre, skin:save.skin } : null,
   elegir:() => abrirPanel('conflicto'),
 });

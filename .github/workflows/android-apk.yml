@@ -46,6 +46,18 @@ jobs:
           name: sendero-apk
           path: sendero-debug.apk
 
+      # Para Google Play: sin firmar. Se firma aparte con la clave de subida (ver README).
+      - name: Compilar el paquete de Google Play (AAB)
+        run: |
+          npm run build -- --play
+          npx cap sync android
+          cd android && ./gradlew bundleRelease -Pplay --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sendero-play-sin-firmar
+          path: android/app/build/outputs/bundle/release/app-release.aab
+
       # Enlace fijo, sin zip: https://github.com/<repo>/releases/download/apk-latest/sendero.apk
       - name: Publicar la APK más reciente (push a main)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -53,8 +65,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp sendero-debug.apk sendero.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab sendero-play-sin-firmar.aab
           gh release delete apk-latest --yes --cleanup-tag || true
-          gh release create apk-latest sendero.apk \
+          gh release create apk-latest sendero.apk sendero-play-sin-firmar.aab \
             --target "$GITHUB_SHA" --prerelease \
             --title "APK más reciente" \
             --notes "APK de prueba compilada automáticamente desde main ($GITHUB_SHA). Descarga directa: sendero.apk"

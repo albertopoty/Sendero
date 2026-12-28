@@ -10,6 +10,16 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['datos'])
         && request.resource.data.datos is string
         && request.resource.data.datos.size() < 60000;
+      allow delete: if request.auth != null && request.auth.uid == uid; // al eliminar la cuenta
+    }
+
+    // Denuncias de nombres y equipos: un documento por jugador, { avisos:{ objetivo:{ tipo, texto, motivo, fecha } } }.
+    // Solo se leen desde la consola.
+    match /denuncias/{uid} {
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['avisos'])
+        && request.resource.data.avisos is map && request.resource.data.avisos.size() <= 100;
+      allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
     // ---------- Equipos ----------
@@ -82,6 +92,7 @@ service cloud.firestore {
         && request.resource.data.metros is int
         && request.resource.data.metros > 0 && request.resource.data.metros <= 200000
         && (resource == null || request.resource.data.metros >= resource.data.metros);
+      allow delete: if request.auth != null && request.auth.uid == uid; // al eliminar la cuenta
     }
   }
 }
