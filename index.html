@@ -28,7 +28,7 @@
   /* ---------- Menú ---------- */
   .barra{display:flex;justify-content:space-between;align-items:center;gap:10px}
   .chip-perfil{display:flex;align-items:center;gap:10px;background:rgba(255,247,230,.92);padding:6px 14px 6px 6px;border-radius:999px;box-shadow:var(--sombra);text-align:left}
-  .chip-perfil .avatar{width:42px;height:42px;border-radius:50%;background:var(--naranja);display:grid;place-items:center;font-size:24px;border:3px solid #fff}
+  .chip-perfil .avatar{flex:none;width:42px;height:42px;padding:4px;border-radius:50%;background:#fff;border:2px solid var(--crema2)}
   .chip-perfil b{display:block;font-size:16px;line-height:1.1}
   .chip-perfil small{font-size:12px;opacity:.75}
   .der{display:flex;gap:8px;align-items:center}
@@ -326,6 +326,9 @@
   .p-cab .campo{flex:1;min-width:0}
   .p-foto{position:relative;flex:none;width:84px;height:84px;padding:10px;border-radius:50%;background:#fff;border:3px solid var(--crema2)}
   .p-foto em{position:absolute;right:-4px;bottom:-4px;width:30px;height:30px;padding:6px;border-radius:50%;background:var(--verde);color:#fff}
+  .p-fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:10px}
+  .p-fotos button{aspect-ratio:1;padding:9px;border-radius:50%;background:#fff;border:4px solid transparent}
+  .p-fotos button[aria-pressed=true]{border-color:var(--verde)}
   .p-equipo{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:10px 14px;border-radius:16px;background:#fff;color:var(--tinta);text-align:left}
   .p-equipo .escudo{flex:none;width:40px}
   .p-equipo span{flex:1;min-width:0}
@@ -437,7 +440,7 @@
 <div id="menu" class="capa">
   <header class="barra">
     <button id="btnPerfil" class="chip-perfil" aria-label="Perfil">
-      <span class="avatar" id="mAvatar">🦊</span>
+      <span class="avatar cabeza" id="mAvatar"></span>
       <span><b id="mNombre">Zorrito</b><small>Récord <span id="mRecord">0</span> m</small></span>
     </button>
     <div class="der">
@@ -540,7 +543,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { crearNube, hayNube, semanaDe, finDeSemana } from './nube.js';
 import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS } from './equipos.js';
 
-const VERSION = '1.13.0'; // súbela a la vez que version.json: quien tenga una anterior no puede jugar hasta actualizar
+const VERSION = '1.14.0'; // súbela a la vez que version.json: quien tenga una anterior no puede jugar hasta actualizar
 
 /* =========================================================
    Guardado
@@ -580,6 +583,7 @@ function iconoObjeto(obj){
   return svg(`<path d="M16 28 L3 11 Q16 -1 29 11 Z" fill="#ff9db5" stroke="#d9607f" stroke-width="1.3" stroke-linejoin="round"/>${p}<path d="M12 28 h8 l-2 3 h-4z" fill="#f78aa5"/>`);
 }
 const POR_DEFECTO = { nombre:'Zorrito', monedas:0, record:0, partidas:0, metros:0, skin:'rojo', skins:['rojo'],
+  foto:'rojo', // la de perfil: id de SKINS, aunque no se tenga ese animal
   mapa:'campo', mapas:['campo'], objetos:{ margarita:0, pina:0, hielo:0, concha:0 },
   consumibles:{ hucha:[0,0,0], iman:[0,0,0], doble:[0,0,0], escudo:[0,0,0], buscador:[0,0,0] }, // unidades de rango I, II y III
   elegidos:[], // los consumibles que se llevan a la carrera, como mucho MAX_ELEGIDOS
@@ -620,7 +624,7 @@ function cargar(d){
       // antes se llevaban todos: quien aún no ha elegido empieza con los primeros que tenga
       const elegidos = (Array.isArray(d.elegidos) ? [...new Set(d.elegidos)].filter(k => consumibles[k])
         : Object.keys(consumibles).filter(k => consumibles[k].some(Boolean))).slice(0, MAX_ELEGIDOS);
-      return { ...structuredClone(POR_DEFECTO), ...resto, consumibles, elegidos, ajustes:{ ...POR_DEFECTO.ajustes, ...(d.ajustes||{}) }, objetos };
+      return { ...structuredClone(POR_DEFECTO), ...resto, consumibles, elegidos, foto:d.foto || d.skin || POR_DEFECTO.foto, ajustes:{ ...POR_DEFECTO.ajustes, ...(d.ajustes||{}) }, objetos };
     }
   }catch(e){}
   return structuredClone(POR_DEFECTO);
@@ -731,9 +735,9 @@ const costeHTML = coste => `<span class="costes">${Object.entries(coste).map(([k
 // Aviso del menú: una apariencia que ya puedas desbloquear con objetos
 const hayDesbloqueable = () => SKINS.some(k => k.coste && !save.skins.includes(k.id) && tiene(k.coste));
 // Animales en el orden en que salen en Apariencia
-const ESPECIES = [{ id:'zorro', nombre:'Zorro', emo:'🦊' }, { id:'oso', nombre:'Oso', emo:'🐻' }, { id:'perro', nombre:'Perro', emo:'🐶' },
-  { id:'gato', nombre:'Gato', emo:'🐱' }, { id:'cerdo', nombre:'Cerdo', emo:'🐷' }, { id:'oveja', nombre:'Oveja', emo:'🐑' },
-  { id:'vaca', nombre:'Vaca', emo:'🐮' }, { id:'caballo', nombre:'Caballo', emo:'🐴' }, { id:'ardilla', nombre:'Ardilla', emo:'🐿️' }];
+const ESPECIES = [{ id:'zorro', nombre:'Zorro' }, { id:'oso', nombre:'Oso' }, { id:'perro', nombre:'Perro' },
+  { id:'gato', nombre:'Gato' }, { id:'cerdo', nombre:'Cerdo' }, { id:'oveja', nombre:'Oveja' },
+  { id:'vaca', nombre:'Vaca' }, { id:'caballo', nombre:'Caballo' }, { id:'ardilla', nombre:'Ardilla' }];
 // Cabezas en SVG de los animales nuevos (contenido del <svg> de 64x64)
 const CABEZAS = {
   perro: (M, L, D, N, b) => `
@@ -791,6 +795,7 @@ const CABEZAS = {
     <circle cx="24" cy="30" r="1" fill="#fff"/><circle cx="40" cy="30" r="1" fill="#fff"/>`,
 };
 // Cabeza del personaje en SVG con los colores de su apariencia (botón Apariencia y tarjetas)
+const cabezaDe = id => cabezaSVG(SKINS.find(s => s.id === id) || SKINS[0]);
 function cabezaSVG(s){
   const c = n => '#' + n.toString(16).padStart(6, '0');
   const M = c(s.main), L = c(s.light), D = c(s.dark), N = '#15110d', borde = 'stroke="rgba(0,0,0,.18)" stroke-width="1.2" stroke-linejoin="round"';
@@ -2777,9 +2782,8 @@ function refrescarMenu(){
   $('mRecord').textContent = save.record;
   $('mMonedas').textContent = save.monedas;
   refrescarAvisos();
-  const esp = (SKINS.find(k => k.id === save.skin) || SKINS[0]).especie;
-  $('iconoApariencia').innerHTML = cabezaSVG(SKINS.find(k => k.id === save.skin) || SKINS[0]);
-  $('mAvatar').textContent = save.skin === 'polar' ? '🐻‍❄️' : (ESPECIES.find(e => e.id === (esp || 'zorro')) || ESPECIES[0]).emo;
+  $('iconoApariencia').innerHTML = cabezaDe(save.skin);
+  $('mAvatar').innerHTML = cabezaDe(save.foto);
 }
 function abrirMapa(m){
   if(!pagar(costeMapa(m))){ sfx.resbalon(); return; }
@@ -2993,7 +2997,7 @@ function plazoRanking(){
 function rankingHTML(filas){
   const mia = marcaSemana();
   const lista = filas.length ? `<ol class="r-lista">${filas.map((f, i) => `<li class="${f.yo ? 'yo' : ''}"><span class="r-puesto">${i + 1}</span>
-      <i class="cabeza">${cabezaSVG(SKINS.find(s => s.id === f.skin) || SKINS[0])}</i><span class="r-nombre">${esc(nombreDe(f))}${f.yo ? ' (tú)' : ''}</span><span class="r-metros">${f.metros} m</span>${masHTML(f, 'ranking')}</li>`).join('')}</ol>`
+      <i class="cabeza">${cabezaDe(f.skin)}</i><span class="r-nombre">${esc(nombreDe(f))}${f.yo ? ' (tú)' : ''}</span><span class="r-metros">${f.metros} m</span>${masHTML(f, 'ranking')}</li>`).join('')}</ol>`
     : '<p class="r-vacio">Esta semana aún no hay marcas. ¡Estrena tú el ranking!</p>';
   const tuya = mia ? `Tu mejor carrera de esta semana: ${mia} m.` : '';
   return lista + (filas.some(f => f.yo) ? '' : `<p class="r-tuya">${tuya || 'Esta semana aún no has corrido.'}</p>`);
@@ -3053,7 +3057,7 @@ const PANELES = {
     <button class="btn suave" data-accion="ir-menu" data-menu="taller">Ir a la Forja</button>`; },
 
   perfil: () => `${titulo('Perfil')}
-    <div class="p-cab"><button class="p-foto cabeza" data-accion="ir-menu" data-menu="apariencia" aria-label="Foto de perfil: cambiar de animal">${cabezaSVG(SKINS.find(k => k.id === save.skin) || SKINS[0])}<em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></em></button>
+    <div class="p-cab"><button class="p-foto cabeza" data-accion="ver-fotos" aria-label="Cambiar foto de perfil">${cabezaDe(save.foto)}<em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></em></button>
       <label class="campo">Nombre<input id="inNombre" maxlength="14" value="${esc(save.nombre)}" autocomplete="off"></label></div>
     <div id="perfilEquipo">${equipoPerfilHTML()}</div>
     <div class="stats">
@@ -3062,6 +3066,10 @@ const PANELES = {
     </div>
     <div class="coleccion">${MAPAS.map(m => `<div><i class="ico-obj">${iconoObjeto(m.obj)}</i>${save.objetos[m.obj] || 0}<small>${m.objNombre}</small></div>`).join('')}</div>
     <button class="btn" data-accion="cerrar">Listo</button>`,
+
+  foto: () => `${titulo('Foto de perfil', false)}
+    <div class="p-fotos">${SKINS.map(s => `<button class="cabeza" data-accion="foto" data-id="${s.id}" aria-label="${s.nombre}" aria-pressed="${s.id === save.foto}">${cabezaSVG(s)}</button>`).join('')}</div>
+    <button class="btn suave" data-accion="ver-perfil">Volver</button>`,
 
   opciones: () => { const v = visto, oculto = ocultos.has(v.id), quieto = v.enviada || v.aviso === 'Enviando…' ? 'disabled' : ''; return `${titulo(v.tipo === 'equipo' ? 'Denunciar equipo' : oculto ? 'Jugador oculto' : esc(v.texto))}
     <p class="texto">${v.tipo === 'equipo' ? 'Avísanos si el nombre o la descripción del equipo son ofensivos.' : 'Si lo ocultas, dejarás de ver su nombre en este dispositivo.'}</p>
@@ -3325,7 +3333,7 @@ const eqBarra = (nombre, volver) => `<div class="t-cab">${volver ? '<button clas
     ${volver ? '' : `<div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div>`}</div>`;
 const eqFicha = e => `${escudoHTML(e.escudo)}<h3>${esc(e.nombre)}</h3>${e.descripcion ? `<p>${esc(e.descripcion)}</p>` : ''}`;
 const eqMiembros = (e, huecos) => `<div class="eq-sub"><span>Jugadores</span><span>${e.miembros.length} de ${MAX_MIEMBROS}</span></div>
-    <ul class="eq-lista">${e.miembros.map(m => `<li><i class="cabeza">${cabezaSVG(SKINS.find(k => k.id === m.skin) || SKINS[0])}</i><span>${esc(nombreDe(m))}</span>
+    <ul class="eq-lista">${e.miembros.map(m => `<li><i class="cabeza">${cabezaDe(m.skin)}</i><span>${esc(nombreDe(m))}</span>
       ${m.yo ? '<em>Tú</em>' : ''}${m.jefe ? '<em class="jefe">Jefe</em>' : ''}${masHTML(m, 'equipos')}</li>`).join('')}
       ${huecos ? '<li class="libre"><i></i><span>Libre</span></li>'.repeat(Math.max(0, MAX_MIEMBROS - e.miembros.length)) : ''}</ul>`;
 const eqPiezas = (clave, titulo, lista, dibujo) => `<div class="eq-sub">${titulo}</div><div class="eq-piezas">${Object.keys(lista).map(id =>
@@ -3503,6 +3511,9 @@ panel.addEventListener('click', e => {
   if(a === 'cerrar') cerrarPanel();
   else if(a === 'salir') nube.salir();
   else if(a === 'elegir') alternarElegido(b.dataset.id);
+  else if(a === 'ver-fotos'){ apuntarNombre(); abrirPanel('foto'); }
+  else if(a === 'ver-perfil') abrirPanel('perfil');
+  else if(a === 'foto'){ save.foto = b.dataset.id; guardar(); refrescarMenu(); abrirPanel('perfil'); equipos?.cargar(); } // cargar() también se la enseña al equipo
   else if(a === 'ir-menu') irAMenu(b.dataset.menu);
   else if(a === 'ver-ranking') abrirRanking();
   else if(a === 'opciones'){ visto = opciones[b.dataset.i]; abrirPanel('opciones'); }
@@ -3588,11 +3599,11 @@ if(hayNube) nube = crearNube({
     if(v && save.nombre === POR_DEFECTO.nombre){ save.nombre = v.slice(0, 14); guardar(); refrescarMenu(); if(panelActual === 'perfil') repintarPanel(); }
   },
   alCambiar(){ cuentaEquipos(); const c = $('cuenta'), el = $('eliEstado'); if(c) c.innerHTML = cuentaHTML(); if(el) el.textContent = nube.estado; pintarEntrada(); },
-  marca:() => marcaSemana() ? { semana:save.semana.n, metros:marcaSemana(), nombre:save.nombre, skin:save.skin } : null,
+  marca:() => marcaSemana() ? { semana:save.semana.n, metros:marcaSemana(), nombre:save.nombre, skin:save.foto } : null,
   elegir:() => abrirPanel('conflicto'),
 });
 if(nube) equipos = crearEquipos(nube, {
-  ficha:() => ({ nombre:save.nombre, skin:save.skin }),
+  ficha:() => ({ nombre:save.nombre, skin:save.foto }),
   alCambiar(){
     if(panelActual === 'equipos') repintarPanel();
     else if(panelActual === 'perfil') $('perfilEquipo').innerHTML = equipoPerfilHTML(); // solo el equipo: el nombre puede estar a medio escribir
