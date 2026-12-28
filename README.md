@@ -20,6 +20,7 @@ Runner 3D low-poly (estilo Temple Run / Subway Surfers) hecho con Three.js en un
 - La dificultad también sube: el tiempo entre obstáculos baja de 1,05 s a 0,6 s mientras acelera y sigue bajando hasta 0,48 s en el minuto 10. Cuanto más rápido, más irregular es el ritmo y más filas obligan a cambiar de carril o a saltar.
 - Menú con **Perfil** y **Ajustes** arriba. Una barra inferior común permite pasar entre **Tienda**, **Apariencia**, **Inicio**, **Forja** y **Equipos** (Tienda, próximamente) desde cualquiera de ellos, tocando la pestaña o deslizando a los lados; el botón **Jugar** está en Inicio.
 - **Ranking semanal** (botón en Inicio): las 10 carreras más largas de la semana, que empieza el lunes a las 00:00 UTC. Los demás solo ven el nombre del juego (el de Perfil), la foto de perfil y los metros. Las marcas están en Firestore, en `ranking/{semana}/marcas/{uid}`, y las sube el propio juego: las reglas limitan lo que se puede escribir, pero no detectan trampas.
+- **Perfil de un jugador**: se abre al tocarlo en el ranking o en un equipo. Enseña solo lo que ya es público: nombre, foto, marca y puesto de la semana si está entre los 10 primeros, y el equipo si es el tuyo o el que estás viendo.
 - Música propia generada con Web Audio (una tranquila para el menú y otra de acción en partida) y sonido de pasos según el terreno. Se puede quitar en Ajustes.
 - Progreso guardado en el dispositivo: `localStorage` y, en la app Android, también en las preferencias nativas (`@capacitor/preferences`). Funciona como PWA.
 - **Cuenta de Google** (obligatoria): sin entrar no se puede jugar. Guarda la partida en la nube para seguirla en otro dispositivo; lo conseguido antes de entrar pasa a la cuenta. Quien ya ha entrado puede jugar sin conexión. Se cambia de cuenta en Ajustes: la partida se quita del dispositivo cuando la nube ya la tiene entera, y sin conexión no se puede cambiar. Si dos dispositivos avanzan por separado, el juego pregunta con qué partida seguir.
@@ -32,7 +33,7 @@ Runner 3D low-poly (estilo Temple Run / Subway Surfers) hecho con Three.js en un
 
   - El paquete de Google Play no usa nada de esto: pregunta a la tienda si hay versión nueva y se actualiza desde ella (`TiendaPlugin.java`).
 - **Eliminar la cuenta** (Ajustes, o `eliminar-cuenta.html` sin tener el juego): borra la cuenta, la partida, las marcas, las denuncias y el sitio en el equipo.
-- **Denunciar y ocultar**: el botón ⋯ del ranking y de los equipos. Las denuncias llegan a la colección `denuncias` de Firestore y se revisan en la consola de Firebase: ahí se borra la marca o el equipo, y en *Authentication* se puede inhabilitar la cuenta.
+- **Denunciar y ocultar**: en el perfil del jugador. Las denuncias llegan a la colección `denuncias` de Firestore y se revisan en la consola de Firebase: ahí se borra la marca o el equipo, y en *Authentication* se puede inhabilitar la cuenta.
 - `privacidad.html`, `condiciones.html` y `eliminar-cuenta.html` están enlazadas desde el juego y desde la ficha de Google Play: no cambies sus direcciones. Si el juego empieza a guardar otros datos, actualiza la política y el formulario *Seguridad de los datos* de Play Console.
 
 ## Controles
