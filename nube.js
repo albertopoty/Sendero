@@ -147,12 +147,24 @@ export function crearNube(juego){
   // ---------- Partida ----------
   const FIRESTORE = 'https://firestore.googleapis.com/v1/';
   const RUTA = `projects/${CONFIG.projectId}/databases/(default)/documents`;
-  async function leerFila(){
+  // Documento suelto, o null si no existe
+  async function leer(ruta){
     const t = await token();
-    try{
-      const d = await pedir(`${FIRESTORE}${RUTA}/partidas/${sesion.uid}`, { token:t });
-      return { data:JSON.parse(d.fields.datos.stringValue), version:d.updateTime };
-    }catch(e){ if(e.estado === 404) return null; throw e; }
+    try{ return await pedir(`${FIRESTORE}${RUTA}/${ruta}`, { token:t }); }
+    catch(e){ if(e.estado === 404) return null; throw e; }
+  }
+  // Varios cambios a la vez, o todos o ninguno: { ruta, campos, mascara, existe } o { borrar:ruta }.
+  // Con `mascara` solo se tocan esos campos; los que no vengan en `campos` se borran.
+  async function confirmar(cambios){
+    const t = await token();
+    return pedir(`${FIRESTORE}${RUTA}:commit`, { token:t, cuerpo:{ writes:cambios.map(c => c.borrar ? { delete:`${RUTA}/${c.borrar}` } : {
+      update:{ name:`${RUTA}/${c.ruta}`, fields:c.campos },
+      ...(c.mascara && { updateMask:{ fieldPaths:c.mascara } }),
+      ...(c.existe !== undefined && { currentDocument:{ exists:c.existe } }) }) } });
+  }
+  async function leerFila(){
+    const d = await leer(`partidas/${sesion.uid}`);
+    return d && { data:JSON.parse(d.fields.datos.stringValue), version:d.updateTime };
   }
   // Solo escribe si la nube sigue en la versión que se conoce; devuelve false si otro dispositivo se adelantó.
   async function escribir(contenido, version){
@@ -264,7 +276,8 @@ export function crearNube(juego){
     await sincronizar();
   }
 
-  return { arrancar, preparar, entrar, salir, programar, resolver, ranking,
+  return { arrancar, preparar, entrar, salir, programar, resolver, leer, confirmar, ranking,
+    get uid(){ return sesion?.uid || null; },
     get cuenta(){ return sesion && { nombre:sesion.nombre, correo:sesion.correo }; },
     get estado(){ return estado; },
     get conflicto(){ return conflicto?.data || null; } };

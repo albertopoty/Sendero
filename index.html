@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#2f5d3a">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Sendero</title>
-<meta name="claude:search" content="Juego de correr sin fin en 3D low-poly, al estilo Temple Run o Subway Surfers. Un zorro corre por un sendero de tres carriles entre campo y bosque, salta troncos, esquiva rocas y recoge monedas. Menú con perfil, ajustes, apariencia del personaje y equipo online.">
+<meta name="claude:search" content="Juego de correr sin fin en 3D low-poly, al estilo Temple Run o Subway Surfers. Un zorro corre por un sendero de tres carriles entre campo y bosque, salta troncos, esquiva rocas y recoge monedas. Menú con perfil, ajustes, apariencia del personaje y equipos de hasta 5 jugadores.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg">
 <style>
@@ -222,7 +222,7 @@
   #velo.apariencia,#velo.taller,#velo.pagina{bottom:var(--alto-nav);z-index:1;animation:none}
   #velo.apariencia{padding:0;align-items:stretch;background:var(--crema)}
   #velo.apariencia .panel{max-width:none;max-height:none;border-radius:0;box-shadow:none;padding:0}
-  /* Tienda y Equipos, mientras no estén hechos */
+  /* Tienda (aún sin hacer) y Equipos */
   #velo.pagina{padding:0;align-items:stretch;background:var(--crema)}
   #velo.pagina .panel{max-width:none;max-height:none;border-radius:0;box-shadow:none;padding:0;display:flex;flex-direction:column}
   #velo.pagina .t-cab{padding-bottom:16px;background:linear-gradient(#3d7050,var(--verde2))}
@@ -231,6 +231,47 @@
   .proximo>svg{display:block;width:104px;height:104px;margin:0 auto 18px;color:var(--verde)}
   .proximo .pronto{font-size:15px;padding:5px 16px}
   .proximo p{margin:16px 0 0;font-size:17px;line-height:1.45}
+  .eq-cab{background:linear-gradient(#3d7050,var(--verde2));border-radius:0 0 24px 24px;box-shadow:0 5px 0 var(--crema2);color:var(--crema);text-align:center;padding:0 20px 22px}
+  .eq-cab .t-cab{margin:0 -20px;background:none!important}
+  .eq-cab .escudo{display:block;width:clamp(104px,19vh,150px);margin:0 auto;filter:drop-shadow(0 6px 5px rgba(0,0,0,.3))}
+  .escudo svg{display:block;width:100%;height:auto;overflow:visible}
+  .eq-cab h3{margin:12px 0 0;font-size:26px;font-weight:900;line-height:1.15;overflow-wrap:anywhere}
+  .eq-cab p{margin:6px auto 0;max-width:420px;font-size:16px;line-height:1.4;overflow-wrap:anywhere}
+  .eq-trio{display:flex;justify-content:center;align-items:center;margin:4px 0 6px}
+  .eq-trio .escudo{width:96px;margin:0 -12px}
+  .eq-trio .escudo:nth-child(2){width:132px;z-index:1}
+  .eq{width:100%;max-width:520px;margin:0 auto;padding:18px 16px 30px}
+  .eq-volver{width:40px;height:40px;margin:-4px 10px -4px -4px;border-radius:12px;background:rgba(0,0,0,.22);font-size:26px;font-weight:900;line-height:1;padding-bottom:4px}
+  .t-cab .eq-volver+h2{margin-right:auto!important}
+  .eq-error{margin:12px 0 0;padding:10px 14px;border-radius:14px;background:#fbe0da;color:#8f2a1c;font-size:15px;font-weight:700;text-align:center}
+  .eq-nota{margin:14px 4px 0;font-size:14px;line-height:1.4;text-align:center;color:#6b6047}
+  .eq-codigo{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;border-radius:18px;background:#fff}
+  .eq-codigo div{flex:1;min-width:0}
+  .eq-codigo small{display:block;font-size:13px;font-weight:700;color:#6b6047}
+  .eq-codigo b{font-size:25px;font-weight:900;letter-spacing:.12em;user-select:text;-webkit-user-select:text}
+  .eq-codigo .btn{width:auto;margin:0 0 5px;padding:11px 16px;font-size:16px}
+  .eq-sub{display:flex;justify-content:space-between;margin:20px 4px 8px;font-size:17px;font-weight:900}
+  .eq-lista{margin:0;padding:0;list-style:none;border-radius:18px;background:#fff;overflow:hidden}
+  .eq-lista li{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;font-size:17px;font-weight:800}
+  .eq-lista li+li{border-top:2px solid var(--crema)}
+  .eq-lista .cabeza{width:42px;height:42px;flex:none}
+  .eq-lista span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .eq-lista em{font-style:normal;font-size:13px;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--crema2)}
+  .eq-lista em.jefe{background:var(--oro);color:#4a2c00}
+  .eq-lista .libre{color:#8a7f64;font-weight:700}
+  .eq-lista .libre i{width:42px;height:42px;flex:none;border-radius:50%;border:3px dashed #d9c79d}
+  .eq label.campo+label.campo{margin-top:16px}
+  .eq .campo span{float:right;font-weight:700;color:#6b6047}
+  .eq .campo textarea{display:block;width:100%;height:84px;margin-top:6px;padding:12px 14px;border-radius:14px;border:3px solid var(--crema2);font:inherit;font-size:17px;font-weight:700;color:inherit;background:#fff;resize:none;user-select:text;-webkit-user-select:text}
+  .eq .campo input:focus,.eq .campo textarea:focus{outline:none;border-color:var(--verde)}
+  .eq .campo input.codigo{font-size:28px;font-weight:900;letter-spacing:.2em;text-align:center;text-transform:uppercase}
+  .eq-piezas{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px}
+  .eq-piezas button{aspect-ratio:1;padding:6px;border-radius:14px;background:#fff;border:3px solid transparent;display:grid;place-items:center}
+  .eq-piezas button[aria-pressed=true]{border-color:var(--verde)}
+  .eq-piezas i{display:block;width:100%;height:100%}
+  .eq-piezas .color{border-radius:50%}
+  .eq-piezas svg{display:block;width:100%;height:100%}
+  .eq button:focus-visible,.eq-cab button:focus-visible{outline:3px solid #2d8cff;outline-offset:2px}
   .vitrina{position:sticky;top:0;z-index:1;background:linear-gradient(#3d7050,var(--verde2));border-radius:0 0 24px 24px;padding-bottom:14px;box-shadow:0 5px 0 var(--crema2)}
   .escenario{position:relative;width:min(100% - 28px,560px);height:clamp(130px,24vh,230px);margin:12px auto 0;border-radius:18px;overflow:hidden;background:#a8dcef;box-shadow:0 0 0 3px var(--crema)}
   .escenario canvas{display:block;width:100%;height:100%}
@@ -432,8 +473,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { crearNube, hayNube, semanaDe, finDeSemana } from './nube.js';
+import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS } from './equipos.js';
 
-const VERSION = '1.7.0';
+const VERSION = '1.8.0';
 
 /* =========================================================
    Guardado
@@ -2243,6 +2285,7 @@ function saltar(){
 function bajar(){ if(estado === 'jugando' && !P.enSuelo) P.vy = Math.min(P.vy, -20); }
 
 addEventListener('keydown', e => {
+  if(e.target.matches?.('input,textarea')) return; // se está escribiendo
   const k = e.key.toLowerCase();
   if(k === 'arrowleft' || k === 'a') izquierda();
   else if(k === 'arrowright' || k === 'd') derecha();
@@ -2837,7 +2880,7 @@ const PANELES = {
 
   tienda: () => proximamente('tienda', 'Tienda', 'Aquí podrás gastar tus monedas.'),
 
-  equipos: () => proximamente('equipos', 'Equipos', 'Crea un equipo con tus amigos o únete con un código. Los metros que recorráis se sumarán al marcador del equipo.'),
+  equipos: () => equiposHTML(),
 
   pausa: () => `${titulo('Pausa', false)}
     <div class="resumen"><div class="stat"><b>${Math.floor(distancia)} m</b><span>Distancia</span></div><div class="stat"><b>${monedasRun}</b><span>Monedas</span></div></div>
@@ -3007,6 +3050,136 @@ function crearEnMesa(){
   }, 2100);
 }
 
+/* ---------- Equipos ---------- */
+// El escudo se guarda como texto, forma-color-emblema. Se pueden añadir piezas; quitar una cambia los escudos que la lleven.
+// Cada forma: contorno y mitad derecha, que va más oscura (lienzo de 100x112)
+const FORMAS = {
+  clasico:{ nombre:'Clásico', todo:'M50 4 94 16V54Q94 90 50 108 6 90 6 54V16Z', mitad:'M50 4 94 16V54Q94 90 50 108Z' },
+  hexagono:{ nombre:'Hexágono', todo:'M50 4 95 30V82L50 108 5 82V30Z', mitad:'M50 4 95 30V82L50 108Z' },
+  redondo:{ nombre:'Redondo', todo:'M50 6A50 50 0 0 1 50 106 50 50 0 0 1 50 6Z', mitad:'M50 6A50 50 0 0 1 50 106Z' },
+  estandarte:{ nombre:'Estandarte', todo:'M8 6H92V106L50 88 8 106Z', mitad:'M50 6H92V106L50 88Z' },
+};
+const COLORES = { rojo:['Rojo', '#d8483b'], naranja:['Naranja', '#f07a2a'], amarillo:['Amarillo', '#f2bd35'], verde:['Verde', '#4c9a48'],
+  turquesa:['Turquesa', '#2fa39a'], azul:['Azul', '#2f7fc0'], morado:['Morado', '#7d56b8'], negro:['Negro', '#3a3d47'] };
+const EMBLEMAS = Object.fromEntries([
+  ...ESPECIES.map(e => [e.id, { nombre:e.nombre, svg:cabezaSVG(SKINS.find(k => (k.especie || 'zorro') === e.id)) }]),
+  ...MAPAS.map(m => [m.obj, { nombre:m.objNombre, svg:iconoObjeto(m.obj) }])]);
+function escudoHTML(texto){
+  const [f, c, e] = texto.split('-'), forma = FORMAS[f] || FORMAS.clasico, color = (COLORES[c] || COLORES.verde)[1];
+  return `<i class="escudo"><svg viewBox="0 0 100 112" aria-hidden="true"><path d="${forma.todo}" fill="${color}"/><path d="${forma.mitad}" fill="#000" opacity=".16"/>
+    <path d="${forma.todo}" fill="none" stroke="#fff7e6" stroke-width="6" stroke-linejoin="round"/>
+    ${(EMBLEMAS[e] || EMBLEMAS.zorro).svg.replace('<svg', '<svg x="23" y="27" width="54" height="54"')}</svg></i>`;
+}
+const azarDe = lista => { const k = Object.keys(lista); return k[Math.floor(Math.random() * k.length)]; };
+const borradorNuevo = () => ({ nombre:'', descripcion:'', forma:azarDe(FORMAS), color:azarDe(COLORES), emblema:azarDe(EMBLEMAS) });
+let equipos = null; // equipos.js; se crea al arrancar, con la nube
+// vista: null (mi equipo, o las dos opciones), 'crear', 'editar' o 'unirse'
+const eq = { vista:null, borrador:borradorNuevo(), codigo:'', hallado:null, aviso:'', confirmar:false, copiado:false, uid:null };
+const escudoBorrador = () => [eq.borrador.forma, eq.borrador.color, eq.borrador.emblema].join('-');
+function verEquipos(vista){ Object.assign(eq, { vista, codigo:'', hallado:null, aviso:'', confirmar:false, copiado:false }); equipos.olvidarError(); }
+
+const eqBarra = (nombre, volver) => `<div class="t-cab">${volver ? '<button class="eq-volver" data-accion="eq-volver" aria-label="Volver">‹</button>' : ''}<h2>${nombre}</h2>
+    ${volver ? '' : `<div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div>`}</div>`;
+const eqFicha = e => `${escudoHTML(e.escudo)}<h3>${esc(e.nombre)}</h3>${e.descripcion ? `<p>${esc(e.descripcion)}</p>` : ''}`;
+const eqMiembros = (e, huecos) => `<div class="eq-sub"><span>Jugadores</span><span>${e.miembros.length} de ${MAX_MIEMBROS}</span></div>
+    <ul class="eq-lista">${e.miembros.map(m => `<li><i class="cabeza">${cabezaSVG(SKINS.find(k => k.id === m.skin) || SKINS[0])}</i><span>${esc(m.nombre)}</span>
+      ${m.yo ? '<em>Tú</em>' : ''}${m.jefe ? '<em class="jefe">Jefe</em>' : ''}</li>`).join('')}
+      ${huecos ? '<li class="libre"><i></i><span>Libre</span></li>'.repeat(Math.max(0, MAX_MIEMBROS - e.miembros.length)) : ''}</ul>`;
+const eqPiezas = (clave, titulo, lista, dibujo) => `<div class="eq-sub">${titulo}</div><div class="eq-piezas">${Object.keys(lista).map(id =>
+    `<button class="${clave}" data-accion="eq-pieza" data-clave="${clave}" data-id="${id}" aria-pressed="${eq.borrador[clave] === id}" aria-label="${lista[id].nombre || lista[id][0]}"><i>${dibujo(id)}</i></button>`).join('')}</div>`;
+
+function equiposHTML(){
+  const trio = `<div class="eq-trio">${escudoHTML('clasico-azul-oso')}${escudoHTML('hexagono-verde-zorro')}${escudoHTML('redondo-morado-gato')}</div>`;
+  if(!nube?.uid) return `<div class="eq-cab">${eqBarra('Equipos')}${trio}<p>Juega en un equipo de hasta ${MAX_MIEMBROS} jugadores.</p></div>
+    <div class="eq"><p class="eq-nota">Para crear un equipo o unirte a uno, entra con tu cuenta.</p><div id="cuenta">${cuentaHTML()}</div></div>`;
+  const { equipo, ocupado } = equipos, aviso = eq.aviso || equipos.error;
+  const error = `<div role="alert">${aviso ? `<p class="eq-error">${esc(aviso)}</p>` : ''}</div>`, quieto = ocupado ? 'disabled' : '';
+  if(eq.vista === 'crear' || eq.vista === 'editar'){
+    const b = eq.borrador, crea = eq.vista === 'crear';
+    return `<div class="eq-cab">${eqBarra(crea ? 'Crear equipo' : 'Editar equipo', true)}${escudoHTML(escudoBorrador())}</div>
+      <div class="eq"><label class="campo">Nombre de equipo<input id="eqNombre" maxlength="${LARGO.nombre}" value="${esc(b.nombre)}" autocomplete="off" enterkeyhint="done"></label>
+      <label class="campo">Descripción<span id="eqCuenta">${b.descripcion.length}/${LARGO.descripcion}</span><textarea id="eqDescripcion" maxlength="${LARGO.descripcion}">${esc(b.descripcion)}</textarea></label>
+      ${eqPiezas('emblema', 'Emblema', EMBLEMAS, id => EMBLEMAS[id].svg)}
+      ${eqPiezas('color', 'Color', COLORES, id => `<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="${COLORES[id][1]}"/></svg>`)}
+      ${eqPiezas('forma', 'Forma', FORMAS, id => `<svg viewBox="0 0 100 112"><path d="${FORMAS[id].todo}" fill="${COLORES[b.color][1]}"/></svg>`)}
+      ${error}<button class="btn naranja" data-accion="eq-guardar" ${quieto}>${ocupado ? 'Guardando…' : crea ? 'Crear equipo' : 'Guardar cambios'}</button></div>`;
+  }
+  if(eq.vista === 'unirse'){
+    const e = eq.hallado, lleno = e?.miembros.length >= MAX_MIEMBROS;
+    if(e) return `<div class="eq-cab">${eqBarra('Unirse a un equipo', true)}${eqFicha(e)}</div>
+      <div class="eq">${eqMiembros(e)}${error}<button class="btn naranja" data-accion="eq-entrar" ${lleno ? 'disabled' : quieto}>${lleno ? 'Equipo completo' : ocupado ? 'Entrando…' : 'Unirme'}</button></div>`;
+    return `<div class="eq-cab">${eqBarra('Unirse a un equipo', true)}</div>
+      <div class="eq"><label class="campo">Código del equipo<input id="eqCodigo" class="codigo" value="${esc(eq.codigo)}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search"></label>
+      ${error}<button class="btn naranja" data-accion="eq-buscar" ${quieto}>${ocupado ? 'Buscando…' : 'Buscar equipo'}</button>
+      <p class="eq-nota">Pídeselo a alguien del equipo: lo tiene en su pestaña Equipos.</p></div>`;
+  }
+  if(equipo) return `<div class="eq-cab">${eqBarra('Equipos')}${eqFicha(equipo)}</div>
+    <div class="eq"><div class="eq-codigo"><div><small>Código para unirse</small><b>${equipo.codigo}</b></div>
+      <button class="btn" data-accion="eq-compartir">${eq.copiado ? 'Copiado' : navigator.share ? 'Compartir' : 'Copiar'}</button></div>
+    ${eqMiembros(equipo, true)}${error}
+    ${equipo.jefe === nube.uid ? `<button class="btn suave" data-accion="eq-editar" ${quieto}>Editar equipo</button>` : ''}
+    <button class="btn ${eq.confirmar ? 'peligro' : 'suave'}" data-accion="eq-salir" ${quieto}>${!eq.confirmar ? 'Salir del equipo' : equipo.miembros.length === 1 ? 'Toca otra vez: el equipo se borrará' : 'Toca otra vez para salir'}</button></div>`;
+  return `<div class="eq-cab">${eqBarra('Equipos')}${trio}<p>Juega en un equipo de hasta ${MAX_MIEMBROS} jugadores.</p></div>
+    <div class="eq">${equipo === null ? `${error}<button class="btn naranja" data-accion="eq-crear" ${quieto}>Crear equipo</button><button class="btn" data-accion="eq-unirse" ${quieto}>Unirse a un equipo</button>
+      <p class="eq-nota">En el equipo te verán como <b>${esc(save.nombre)}</b>. Puedes cambiarlo en tu perfil.</p>`
+    : aviso ? `${error}<button class="btn suave" data-accion="eq-cargar">Reintentar</button>` : '<p class="eq-nota" role="status">Buscando tu equipo…</p>'}</div>`;
+}
+async function accionEquipos(a, d){
+  if(equipos.ocupado) return;
+  const confirmado = eq.confirmar;
+  eq.aviso = ''; eq.confirmar = false; equipos.olvidarError();
+  if(a === 'eq-cargar') return equipos.cargar();
+  if(a === 'eq-volver'){ if(eq.hallado) eq.hallado = null; else verEquipos(null); }
+  else if(a === 'eq-crear') verEquipos('crear'); // si ya había empezado uno, sigue como lo dejó
+  else if(a === 'eq-unirse') verEquipos('unirse');
+  else if(a === 'eq-editar'){
+    const { nombre, descripcion, escudo } = equipos.equipo, [f, c, e] = escudo.split('-');
+    eq.borrador = { nombre, descripcion, forma:FORMAS[f] ? f : 'clasico', color:COLORES[c] ? c : 'verde', emblema:EMBLEMAS[e] ? e : 'zorro' };
+    verEquipos('editar');
+  }
+  else if(a === 'eq-pieza') eq.borrador[d.clave] = d.id;
+  else if(a === 'eq-guardar'){
+    const junto = t => t.replace(/\s+/g, ' ').trim(), nombre = junto(eq.borrador.nombre), descripcion = junto(eq.borrador.descripcion);
+    if(nombre.length < LARGO.nombreMin) eq.aviso = `El nombre necesita al menos ${LARGO.nombreMin} letras.`;
+    else if(await equipos[eq.vista]({ nombre, descripcion, escudo:escudoBorrador() })){
+      if(eq.vista === 'crear') sfx.fabricar();
+      verEquipos(null); eq.borrador = borradorNuevo();
+    }
+  }
+  else if(a === 'eq-buscar') eq.hallado = await equipos.buscar(eq.codigo);
+  else if(a === 'eq-entrar'){ if(await equipos.unirse(eq.hallado.codigo)){ sfx.fabricar(); verEquipos(null); } }
+  else if(a === 'eq-salir'){ if(confirmado) await equipos.salir(); else eq.confirmar = true; }
+  else if(a === 'eq-compartir'){
+    const { nombre, codigo } = equipos.equipo, text = `Únete a mi equipo «${nombre}» en Sendero con el código ${codigo}`;
+    try{ if(navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(codigo); eq.copiado = true; } }
+    catch(e){ if(e.name !== 'AbortError') eq.aviso = 'No se ha podido copiar. Apunta el código.'; }
+  }
+  if(panelActual === 'equipos') repintarPanel();
+  if(['eq-crear', 'eq-unirse', 'eq-editar', 'eq-volver', 'eq-guardar', 'eq-buscar', 'eq-entrar'].includes(a) && !eq.aviso && !equipos.error) panel.scrollTop = 0;
+}
+// Al abrir la pestaña se vuelve a leer el equipo, salvo con un formulario a medias
+function entrarEnEquipos(){
+  if(!nube?.uid) nube?.preparar();
+  else if(!eq.vista) equipos.cargar();
+}
+// La sesión ha cambiado: lo que hubiera a medias era de otra cuenta
+function cuentaEquipos(){
+  if(eq.uid === nube.uid) return;
+  eq.uid = nube.uid;
+  verEquipos(null);
+  if(panelActual === 'equipos'){ repintarPanel(); entrarEnEquipos(); }
+}
+panel.addEventListener('input', e => {
+  if(e.target.id === 'eqNombre') eq.borrador.nombre = e.target.value;
+  else if(e.target.id === 'eqDescripcion'){ eq.borrador.descripcion = e.target.value; $('eqCuenta').textContent = `${e.target.value.length}/${LARGO.descripcion}`; }
+  else if(e.target.id === 'eqCodigo') eq.codigo = e.target.value = limpiarCodigo(e.target.value);
+});
+panel.addEventListener('keydown', e => {
+  if(e.key !== 'Enter' || e.isComposing) return;
+  if(e.target.id === 'eqNombre') e.target.blur();
+  else if(e.target.id === 'eqCodigo') accionEquipos('eq-buscar');
+});
+
 function abrirPanel(tipo, datos){
   panelActual = tipo; confirmarBorrado = false;
   panel.innerHTML = PANELES[tipo](datos);
@@ -3017,6 +3190,7 @@ function abrirPanel(tipo, datos){
   panel.scrollTop = 0;
   velo.classList.remove('oculto');
   marcarMenu();
+  if(tipo === 'equipos') entrarEnEquipos();
 }
 // ---------- Barra común: cada pestaña abre el panel con su mismo nombre, salvo Inicio ----------
 const nav = $('nav'), MENUS = [...nav.children].map(b => b.dataset.menu);
@@ -3073,6 +3247,7 @@ function cerrarPanel(){
   if(panelActual === 'perfil') apuntarNombre();
   if(panelActual === 'apariencia') aplicarSkin(save.skin);
   if(panelActual === 'taller') vaciarMesa();
+  eq.confirmar = eq.copiado = false;
   panelActual = null;
   velo.classList.add('oculto');
   marcarMenu();
@@ -3111,6 +3286,7 @@ panel.addEventListener('click', e => {
     }
   }
   else if(a.startsWith('mesa-')) accionMesa(a, b.dataset);
+  else if(a.startsWith('eq-')) accionEquipos(a, b.dataset);
   else if(a === 'reanudar') reanudar();
   else if(a === 'menu') alMenu();
   else if(a === 'otra') empezar();
@@ -3158,9 +3334,13 @@ if(hayNube) nube = crearNube({
     if(v && save.nombre === POR_DEFECTO.nombre){ save.nombre = v.slice(0, 14); guardar(); refrescarMenu(); if(panelActual === 'perfil') repintarPanel(); }
   },
   // solo se repinta la cuenta: el nombre puede estar a medio escribir
-  alCambiar(){ const c = $('cuenta'); if(c) c.innerHTML = cuentaHTML(); },
+  alCambiar(){ cuentaEquipos(); const c = $('cuenta'); if(c) c.innerHTML = cuentaHTML(); },
   marca:() => marcaSemana() ? { semana:save.semana.n, metros:marcaSemana(), nombre:save.nombre, skin:save.skin } : null,
   elegir:() => abrirPanel('conflicto'),
+});
+if(nube) equipos = crearEquipos(nube, {
+  ficha:() => ({ nombre:save.nombre, skin:save.skin }),
+  alCambiar(){ if(panelActual === 'equipos') repintarPanel(); },
 });
 nube?.arrancar();
 

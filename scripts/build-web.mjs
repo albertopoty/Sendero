@@ -14,7 +14,7 @@ const threeVersion = JSON.parse(readFileSync(join(threeDir, 'package.json'), 'ut
 rmSync(www, { recursive: true, force: true });
 mkdirSync(www, { recursive: true });
 
-for (const f of ['manifest.json', 'sw.js', 'nube.js', 'icon.svg', 'icon-192.png', 'icon-512.png']) {
+for (const f of ['manifest.json', 'sw.js', 'nube.js', 'equipos.js', 'icon.svg', 'icon-192.png', 'icon-512.png']) {
   cpSync(join(raiz, f), join(www, f));
 }
 
