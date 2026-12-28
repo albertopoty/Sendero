@@ -677,34 +677,34 @@ if(save.enCurso){ sumarCarrera(save.enCurso); save.enCurso = null; }
 if(!nativo) navigator.storage?.persist?.().catch(() => {});
 
 // El primero de cada especie es el animal base; los demás son sus variantes, que piden tenerlo antes.
-// `coste` lleva monedas y objetos de los mapas; el zorro rojo es el único que se tiene desde el principio.
+// `coste` pide una sola cosa, monedas o un objeto; solo el Arcoíris las pide todas. El zorro rojo es el único que se tiene desde el principio.
 const SKINS = [
   { id:'rojo', nombre:'Zorro rojo', variante:'Rojo', main:0xe8742a, light:0xfff1dc, dark:0x3b2418 },
-  { id:'otono', nombre:'Zorro otoñal', variante:'Otoñal', coste:{ monedas:150, pina:5 }, main:0xb04e25, light:0xf6d7a7, dark:0x4a2a12 },
-  { id:'primavera', nombre:'Zorro primavera', variante:'Primavera', coste:{ monedas:200, margarita:15 }, main:0xf7f4ea, light:0xffd84a, dark:0x7d9a3c },
-  { id:'plateado', nombre:'Zorro plateado', variante:'Plateado', coste:{ monedas:300, pina:10 }, main:0x5b6270, light:0xe9edf2, dark:0x1d2027 },
-  { id:'artico', nombre:'Zorro ártico', variante:'Ártico', coste:{ monedas:350, hielo:10 }, main:0xeef2f7, light:0xffffff, dark:0x93a3b6 },
-  { id:'glaciar', nombre:'Zorro glaciar', variante:'Glaciar', coste:{ monedas:500, hielo:15 }, main:0x8fd0f0, light:0xf0faff, dark:0x2c6a94 },
-  { id:'dorado', nombre:'Zorro dorado', variante:'Dorado', coste:{ monedas:1000, concha:10 }, main:0xe9b73c, light:0xfff6d6, dark:0x6b4a12 },
+  { id:'otono', nombre:'Zorro otoñal', variante:'Otoñal', coste:{ monedas:250 }, main:0xb04e25, light:0xf6d7a7, dark:0x4a2a12 },
+  { id:'primavera', nombre:'Zorro primavera', variante:'Primavera', coste:{ margarita:20 }, main:0xf7f4ea, light:0xffd84a, dark:0x7d9a3c },
+  { id:'plateado', nombre:'Zorro plateado', variante:'Plateado', coste:{ monedas:500 }, main:0x5b6270, light:0xe9edf2, dark:0x1d2027 },
+  { id:'artico', nombre:'Zorro ártico', variante:'Ártico', coste:{ hielo:25 }, main:0xeef2f7, light:0xffffff, dark:0x93a3b6 },
+  { id:'glaciar', nombre:'Zorro glaciar', variante:'Glaciar', coste:{ hielo:35 }, main:0x8fd0f0, light:0xf0faff, dark:0x2c6a94 },
+  { id:'dorado', nombre:'Zorro dorado', variante:'Dorado', coste:{ monedas:2000 }, main:0xffb52e, light:0xffe9a8, dark:0x8a5a14, metal:true },
   { id:'arcoiris', nombre:'Zorro arcoíris', variante:'Arcoíris', coste:{ monedas:1500, margarita:10, pina:10, hielo:10, concha:10 }, main:0xa55cf0, light:0xffe46b, dark:0x2fb6d8 },
-  { id:'gato', nombre:'Gato naranja', variante:'Naranja', coste:{ monedas:250, margarita:10 }, main:0xeb9a3e, light:0xfff1dc, dark:0xb15a1c, especie:'gato' },
-  { id:'gatogris', nombre:'Gato gris', variante:'Gris', coste:{ monedas:450, pina:15 }, main:0x8c919b, light:0xeef0f3, dark:0x4c5059, especie:'gato' },
-  { id:'perro', nombre:'Perro canela', variante:'Canela', coste:{ monedas:250, margarita:10 }, main:0xc98a4b, light:0xf6e6cc, dark:0x6b4123, especie:'perro' },
-  { id:'collie', nombre:'Perro pastor', variante:'Pastor', coste:{ monedas:450, pina:15 }, main:0x2b2a2e, light:0xf4f1ea, dark:0x17161a, especie:'perro' },
-  { id:'cerdo', nombre:'Cerdo rosa', variante:'Rosa', coste:{ monedas:300, margarita:10, pina:5 }, main:0xf4abb3, light:0xffd3d8, dark:0xd77d89, especie:'cerdo' },
-  { id:'iberico', nombre:'Cerdo ibérico', variante:'Ibérico', coste:{ monedas:500, pina:15 }, main:0x4e4042, light:0x7d6a6c, dark:0x2a2123, especie:'cerdo' },
-  { id:'ardilla', nombre:'Ardilla roja', variante:'Roja', coste:{ monedas:350, pina:10 }, main:0xc85a22, light:0xf8e4c6, dark:0x7a3212, especie:'ardilla' },
-  { id:'ardillagris', nombre:'Ardilla gris', variante:'Gris', coste:{ monedas:550, hielo:15 }, main:0x8e9096, light:0xf3f3f3, dark:0x56585e, especie:'ardilla' },
-  { id:'oso', nombre:'Oso pardo', variante:'Pardo', coste:{ monedas:400, pina:15 }, main:0x7a4a2a, light:0xc99d70, dark:0x452a17, especie:'oso' },
-  { id:'musgo', nombre:'Oso musgo', variante:'Musgo', coste:{ monedas:500, pina:20 }, main:0x5f7a3a, light:0xbccb8c, dark:0x33401f, especie:'oso' },
-  { id:'polar', nombre:'Oso polar', variante:'Polar', coste:{ monedas:600, hielo:15 }, main:0xf2f1ea, light:0xfdfcf7, dark:0xc9cdc6, especie:'oso' },
-  { id:'coral', nombre:'Oso coral', variante:'Coral', coste:{ monedas:700, concha:15 }, main:0xf29ab0, light:0xffe1e9, dark:0xa94a66, especie:'oso' },
-  { id:'oveja', nombre:'Oveja blanca', variante:'Blanca', coste:{ monedas:400, hielo:10 }, main:0xf6f3ea, light:0xf1dcc4, dark:0x3a302a, especie:'oveja' },
-  { id:'ovejanegra', nombre:'Oveja negra', variante:'Negra', coste:{ monedas:600, hielo:15 }, main:0x3d3735, light:0x2a2422, dark:0x161210, especie:'oveja' },
-  { id:'vaca', nombre:'Vaca lechera', variante:'Lechera', coste:{ monedas:500, margarita:15, pina:10 }, main:0xf5f3ee, light:0xf2b8b6, dark:0x1f1c1c, especie:'vaca' },
-  { id:'vacaparda', nombre:'Vaca parda', variante:'Parda', coste:{ monedas:700, pina:20 }, main:0x9a6438, light:0xead0b0, dark:0x5a3519, especie:'vaca' },
-  { id:'caballo', nombre:'Caballo alazán', variante:'Alazán', coste:{ monedas:800, concha:15 }, main:0xa8582b, light:0xf6ead8, dark:0x3a2214, especie:'caballo' },
-  { id:'tordo', nombre:'Caballo tordo', variante:'Tordo', coste:{ monedas:1200, concha:20 }, main:0xcdd0d6, light:0xf7f8fa, dark:0x585c64, especie:'caballo' },
+  { id:'gato', nombre:'Gato naranja', variante:'Naranja', coste:{ margarita:20 }, main:0xeb9a3e, light:0xfff1dc, dark:0xb15a1c, especie:'gato' },
+  { id:'gatogris', nombre:'Gato gris', variante:'Gris', coste:{ monedas:600 }, main:0x8c919b, light:0xeef0f3, dark:0x4c5059, especie:'gato' },
+  { id:'perro', nombre:'Perro canela', variante:'Canela', coste:{ monedas:400 }, main:0xc98a4b, light:0xf6e6cc, dark:0x6b4123, especie:'perro' },
+  { id:'collie', nombre:'Perro pastor', variante:'Pastor', coste:{ pina:30 }, main:0x2b2a2e, light:0xf4f1ea, dark:0x17161a, especie:'perro' },
+  { id:'cerdo', nombre:'Cerdo rosa', variante:'Rosa', coste:{ monedas:500 }, main:0xf4abb3, light:0xffd3d8, dark:0xd77d89, especie:'cerdo' },
+  { id:'iberico', nombre:'Cerdo ibérico', variante:'Ibérico', coste:{ pina:35 }, main:0x4e4042, light:0x7d6a6c, dark:0x2a2123, especie:'cerdo' },
+  { id:'ardilla', nombre:'Ardilla roja', variante:'Roja', coste:{ pina:25 }, main:0xc85a22, light:0xf8e4c6, dark:0x7a3212, especie:'ardilla' },
+  { id:'ardillagris', nombre:'Ardilla gris', variante:'Gris', coste:{ monedas:700 }, main:0x8e9096, light:0xf3f3f3, dark:0x56585e, especie:'ardilla' },
+  { id:'oso', nombre:'Oso pardo', variante:'Pardo', coste:{ monedas:600 }, main:0x7a4a2a, light:0xc99d70, dark:0x452a17, especie:'oso' },
+  { id:'musgo', nombre:'Oso musgo', variante:'Musgo', coste:{ pina:40 }, main:0x5f7a3a, light:0xbccb8c, dark:0x33401f, especie:'oso' },
+  { id:'polar', nombre:'Oso polar', variante:'Polar', coste:{ hielo:40 }, main:0xf2f1ea, light:0xfdfcf7, dark:0xc9cdc6, especie:'oso' },
+  { id:'coral', nombre:'Oso coral', variante:'Coral', coste:{ concha:40 }, main:0xf29ab0, light:0xffe1e9, dark:0xa94a66, especie:'oso' },
+  { id:'oveja', nombre:'Oveja blanca', variante:'Blanca', coste:{ margarita:30 }, main:0xf6f3ea, light:0xf1dcc4, dark:0x3a302a, especie:'oveja' },
+  { id:'ovejanegra', nombre:'Oveja negra', variante:'Negra', coste:{ monedas:800 }, main:0x3d3735, light:0x2a2422, dark:0x161210, especie:'oveja' },
+  { id:'vaca', nombre:'Vaca lechera', variante:'Lechera', coste:{ margarita:40 }, main:0xf5f3ee, light:0xf2b8b6, dark:0x1f1c1c, especie:'vaca' },
+  { id:'vacaparda', nombre:'Vaca parda', variante:'Parda', coste:{ monedas:900 }, main:0x9a6438, light:0xead0b0, dark:0x5a3519, especie:'vaca' },
+  { id:'caballo', nombre:'Caballo alazán', variante:'Alazán', coste:{ monedas:1000 }, main:0xa8582b, light:0xf6ead8, dark:0x3a2214, especie:'caballo' },
+  { id:'tordo', nombre:'Caballo tordo', variante:'Tordo', coste:{ concha:50 }, main:0xcdd0d6, light:0xf7f8fa, dark:0x585c64, especie:'caballo' },
 ];
 // Consumibles de la Forja: se forjan con objetos y se gastan en la carrera.
 // Para subir de nivel se pone el consumible en el centro de la mesa, con los objetos de su receta alrededor.
@@ -1607,6 +1607,24 @@ const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.65, 18),
   new THREE.MeshBasicMaterial({ color:0x000000, transparent:true, opacity:0.22, depthWrite:false }));
 sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.03; scene.add(sombra);
 
+// Lo que reflejan los animales de metal (`metal` en SKINS): cielo claro, horizonte brillante, suelo oscuro y dos focos
+const reflejo = (() => {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 128);
+  for(const [p, k] of [[0, '#ffffff'], [.3, '#b9c6cf'], [.46, '#fffdf2'], [.52, '#6b5a40'], [.7, '#2c2115'], [1, '#574428']]) g.addColorStop(p, k);
+  x.fillStyle = g; x.fillRect(0, 0, 256, 128);
+  for(const [cx, an] of [[40, 22], [150, 34]]){ // focos altos, con sombra al lado para que el metal tenga contraste
+    x.fillStyle = 'rgba(40,30,18,.75)'; x.fillRect(cx + an, 12, an, 46);
+    x.fillStyle = '#fff'; x.fillRect(cx, 12, an, 46);
+  }
+  const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+function ponerMetal(m, si){
+  if(!m.userData.mate) m.userData.mate = { roughness:m.roughness, metalness:m.metalness, flatShading:m.flatShading, envMap:null };
+  if(!!m.envMap === si) return;
+  Object.assign(m, si ? { roughness:0.24, metalness:1, flatShading:false, envMap:reflejo, envMapIntensity:1.5 } : m.userData.mate);
+  m.needsUpdate = true;
+}
 let skinPuesta = SKINS[0]; // la que lleva el modelo: la equipada o la que se está probando
 function aplicarSkin(id){
   const s = skinPuesta = SKINS.find(k => k.id === id) || SKINS[0];
@@ -1619,6 +1637,7 @@ function aplicarSkin(id){
   zorro.mats.main.color.setHex(s.main);
   zorro.mats.light.color.setHex(s.light);
   zorro.mats.dark.color.setHex(s.dark);
+  for(const k of ['main', 'light', 'dark']) ponerMetal(zorro.mats[k], !!s.metal);
 }
 aplicarSkin(save.skin);
 
