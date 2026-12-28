@@ -22,7 +22,7 @@ const DIA = 864e5;
 export const semanaDe = ms => Math.floor((ms + 3 * DIA) / (7 * DIA));
 export const finDeSemana = semana => (semana + 1) * 7 * DIA - 3 * DIA;
 const PRIMERA_SEMANA = 2973; // la del estreno del ranking: antes no hay marcas que borrar
-const TOPE_METROS = 200000; // el mismo que en firestore.rules
+const TOPE_METROS = 200000, TOPE_TOTAL = 1e9; // los mismos que en firestore.rules
 const MAX_PUNTUAN = 10;     // jugadores que pueden puntuar con un equipo en una semana, contando a los que se van; también en firestore.rules
 export const PREMIOS = [500, 250, 100]; // monedas para los tres primeros, de jugadores y de equipos
 const PRIMERA_PREMIADA = 2974; // la del 28 de diciembre de 2026: las anteriores no tenían premio
@@ -50,8 +50,9 @@ async function pedir(url, { token, cuerpo } = {}){
 //   estrenar(nombre)   primera vez que la cuenta juega, con el nombre de Google
 //   vaciar()           la cuenta ha salido y su partida ya está en la nube: se quita de este dispositivo
 //   alCambiar()        hay que repintar la cuenta
-//   marca()            { semana, metros, nombre, skin } con lo mejor de esta semana, o null; es lo único que ven los demás
+//   marca()            { semana, metros, nombre, skin } con lo mejor de esta semana, o null; es lo que sale en el ranking
 //                      (`skin` es la foto de perfil: el campo se llama así desde que era el animal puesto)
+//   perfil()           { record, metros }: lo que ven los demás en su perfil, además del nombre y la foto
 //   premiada()         última semana cuyos premios ya se han mirado, o undefined
 //   puedePremiar()     true si se le puede enseñar un premio ahora
 //   premiar(premios, semana)  suma los premios, [{ semana, puesto (desde 0), monedas, equipo }], y anota la última semana mirada
@@ -60,7 +61,7 @@ export function crearNube(juego){
   const plugins = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins : null;
   const prefs = plugins?.Preferences;
   let ventana = null;    // web: promesa con la función que abre la ventana de Google
-  let sesion = null;     // { access, refresh, caduca, uid, nombre, correo, copia:{ version, contenido }, marca }; la versión es el updateTime de Firestore
+  let sesion = null;     // { access, refresh, caduca, uid, nombre, correo, copia:{ version, contenido }, marca, perfil }; la versión es el updateTime de Firestore
   let conflicto = null;  // fila de la nube que choca con la partida de aquí
   let estado = '';       // texto para el jugador
   let lista = false;     // ya se sabe si había una sesión guardada
@@ -187,7 +188,7 @@ export function crearNube(juego){
       if(!await dejarEquipo()) throw new Error('No se ha podido salir del equipo');
       const semanas = Array.from({ length:semanaDe(Date.now()) - PRIMERA_SEMANA + 1 }, (_, i) => PRIMERA_SEMANA + i);
       const equipos = await dejarDePuntuar(semanas);
-      await confirmar([...equipos, ...[`partidas/${nueva.uid}`, `denuncias/${nueva.uid}`, ...semanas.map(n => `ranking/${n}/marcas/${nueva.uid}`)].map(borrar => ({ borrar }))]);
+      await confirmar([...equipos, ...[`partidas/${nueva.uid}`, `denuncias/${nueva.uid}`, `perfiles/${nueva.uid}`, ...semanas.map(n => `ranking/${n}/marcas/${nueva.uid}`)].map(borrar => ({ borrar }))]);
       await pedir(`https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${CONFIG.apiKey}`, { cuerpo:{ idToken:nueva.access } });
       sesion = conflicto = null; top = {};
       if(aqui){ await guardarSesion(); juego.vaciar(); }
@@ -398,6 +399,25 @@ export function crearNube(juego){
     if(puede() && sesion.uid === uid) juego.premiar(premios, hasta);
   }
 
+  // ---------- Perfil público ----------
+  const textoPerfil = () => {
+    const { record, metros } = juego.perfil(), entero = (n, tope) => Math.max(0, Math.min(tope, Math.floor(n) || 0));
+    return JSON.stringify({ record:entero(record, TOPE_METROS), metros:entero(metros, TOPE_TOTAL) });
+  };
+  const faltaPerfil = () => textoPerfil() !== sesion.perfil;
+  async function subirPerfil(){
+    if(!sesion || conflicto || pendiente || !faltaPerfil()) return;
+    const texto = textoPerfil(), campos = Object.entries(JSON.parse(texto)).map(([k, n]) => [k, { integerValue:String(n) }]);
+    await confirmar([{ ruta:`perfiles/${sesion.uid}`, campos:Object.fromEntries(campos) }]);
+    sesion.perfil = texto;
+    await guardarSesion();
+  }
+  // Lo público de otro jugador, o null si aún no ha jugado con una versión que lo suba
+  async function perfil(uid){
+    const d = await leer(`perfiles/${uid}`);
+    return d && { record:Number(d.fields.record.integerValue), metros:Number(d.fields.metros.integerValue) };
+  }
+
   // ---------- Denuncias ----------
   // Un documento por jugador con todas las suyas, por objetivo (uid o código de equipo). Solo se leen en la consola de Firebase.
   async function denunciar(objetivo, { tipo, texto, motivo }){
@@ -415,8 +435,9 @@ export function crearNube(juego){
         let vueltas = 0;
         do{ repetir = false; await pasada(); }while(repetir && sesion && !juego.enCarrera() && ++vueltas < 3);
         poner(conflicto ? 'Hay dos partidas distintas.' : repetir ? 'La nube no responde bien. Se intentará más tarde.' : pendiente ? '' : 'Partida guardada en la nube.');
-        // si el ranking falla, la partida ya está a salvo: se reintenta en la próxima sincronización
+        // si el ranking o el perfil fallan, la partida ya está a salvo: se reintenta en la próxima sincronización
         await subirMarca().catch(e => console.warn('Ranking:', e.message));
+        await subirPerfil().catch(e => console.warn('Perfil:', e.message));
         await repartirPremios().catch(e => console.warn('Premios:', e.message));
       }catch(e){
         if(sesion) poner(e.estado ? 'La nube no responde bien. Se intentará más tarde.' : 'Sin conexión. Se guardará en la nube más tarde.');
@@ -424,7 +445,7 @@ export function crearNube(juego){
     })().finally(() => { enMarcha = null; });
     return enMarcha;
   }
-  const hayCambios = () => pendiente || faltaMarca() || faltanPremios() || sesion.copia?.contenido !== juego.contenido();
+  const hayCambios = () => pendiente || faltaMarca() || faltaPerfil() || faltanPremios() || sesion.copia?.contenido !== juego.contenido();
   function programar(){
     clearTimeout(temporizador);
     if(!sesion || conflicto || juego.enCarrera()) return;
@@ -452,7 +473,7 @@ export function crearNube(juego){
     await sincronizar();
   }
 
-  return { arrancar, preparar, entrar, salir, eliminar, programar, resolver, leer, confirmar, ranking, rankingEquipos, contarConEquipo, denunciar,
+  return { arrancar, preparar, entrar, salir, eliminar, programar, resolver, leer, confirmar, ranking, rankingEquipos, contarConEquipo, perfil, denunciar,
     get uid(){ return sesion?.uid || null; },
     get cuenta(){ return sesion && { nombre:sesion.nombre, correo:sesion.correo }; },
     get lista(){ return lista; },
