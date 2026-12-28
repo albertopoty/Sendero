@@ -27,6 +27,8 @@ Runner 3D low-poly (estilo Temple Run / Subway Surfers) hecho con Three.js en un
   - Web: `albertopoty.github.io` tiene que estar en *Authentication → Settings → Authorized domains*.
   - APK: la huella SHA-1 de `android/app/sendero.keystore` tiene que estar en la app Android del proyecto de Firebase. Si cambia la clave de firma, hay que añadir la nueva.
 - **Equipos** (con cuenta de Google): crear un equipo de hasta 5 jugadores con escudo, nombre y descripción, o unirse a uno con su código de 6 letras y números. El código está en `equipos.js`; el tope de jugadores y que nadie esté en dos equipos lo garantizan las reglas de `firestore.rules`.
+- **Actualización obligatoria**: al abrir el juego, al volver a él y al terminar cada carrera se mira la versión publicada. Si es más nueva, no se puede jugar hasta actualizar (la APK abre la descarga; la web se recarga). Una carrera en marcha no se corta. Sin conexión se puede jugar, salvo que ya se hubiera visto una versión nueva.
+  - **En cada cambio que se publique hay que subir a la vez `VERSION` (index.html) y `version.json`**; si no se suben, nadie recibe el aviso. El build falla si no coinciden.
 
 ## Controles
 - Móvil: desliza ← → para cambiar de carril, ↑ para saltar, ↓ para bajar rápido.

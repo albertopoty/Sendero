@@ -373,6 +373,12 @@
   .r-tuya{margin:14px 2px 0;text-align:center;font-size:15px;font-weight:700;line-height:1.4}
   .texto{font-size:15px;line-height:1.45}
   .version{text-align:center;font-size:12px;opacity:.5;margin-top:14px}
+  /* ---------- Actualización obligatoria ---------- */
+  #actualizar{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,30,20,.75)}
+  #actualizar .panel{text-align:center}
+  #actualizar h2{display:block;margin:4px 0 10px}
+  #actualizar p{margin:0 0 6px}
+  #actualizar a.btn{box-sizing:border-box;text-decoration:none}
   #cargando{position:fixed;inset:0;z-index:4;display:grid;place-items:center;background:#a8dcef;color:#fff;font-weight:900;font-size:22px;text-shadow:0 2px 0 rgba(0,0,0,.25)}
 </style>
 <script type="importmap">
@@ -466,6 +472,14 @@
 </div>
 
 <div id="velo" class="oculto"><div class="panel" id="panel"></div></div>
+<div id="actualizar" class="oculto" role="alertdialog" aria-modal="true" aria-labelledby="actTitulo" aria-describedby="actTexto">
+  <div class="panel">
+    <h2 id="actTitulo">Hay una versión nueva</h2>
+    <p id="actTexto" class="texto"></p>
+    <a id="actBoton" class="btn naranja">Actualizar</a>
+    <div id="actVersion" class="version"></div>
+  </div>
+</div>
 <div id="cargando">Cargando el sendero…</div>
 
 <script type="module">
@@ -475,7 +489,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { crearNube, hayNube, semanaDe, finDeSemana } from './nube.js';
 import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS } from './equipos.js';
 
-const VERSION = '1.8.0';
+const VERSION = '1.9.0'; // súbela a la vez que version.json: quien tenga una anterior no puede jugar hasta actualizar
 
 /* =========================================================
    Guardado
@@ -2686,8 +2700,53 @@ function abrirMapa(m){
   sfx.fabricar(); vibrar(40);
   reiniciarMundo(); construirFondoMenu(mapaActual); refrescarMenu();
 }
+// ---------- Actualización obligatoria ----------
+// La APK mira el version.json de la etiqueta apk-latest, que solo cambia cuando la APK nueva ya se puede descargar;
+// la web, el que se publica junto a ella. Sin conexión no se puede saber si hay otra y se deja jugar, salvo que ya se hubiera visto.
+const APK = !!window.Capacitor?.isNativePlatform?.();
+const URL_VERSION = APK ? 'https://raw.githubusercontent.com/albertopoty/Sendero/apk-latest/version.json' : './version.json';
+const URL_APK = 'https://github.com/albertopoty/Sendero/releases/download/apk-latest/sendero.apk';
+const VERSION_KEY = 'sendero3d.version';
+let publicada = null, comprobada = false, esperandoVersion = false;
+try{ publicada = localStorage.getItem(VERSION_KEY); }catch(e){}
+function hayVersionNueva(){
+  const a = String(publicada || '').split('.').map(Number), b = VERSION.split('.').map(Number);
+  if(a.length !== 3 || a.some(Number.isNaN)) return false;
+  const i = a.findIndex((n, k) => n !== b[k]);
+  return i >= 0 && a[i] > b[i];
+}
+async function comprobarVersion(){
+  try{
+    const r = await fetch(URL_VERSION, { cache:'no-cache', signal:AbortSignal.timeout(4000) });
+    if(r.ok){ publicada = (await r.json()).version; localStorage.setItem(VERSION_KEY, publicada); }
+  }catch(e){} // sin conexión: vale lo último que se supo
+  comprobada = true;
+  if(estado === 'menu' && hayVersionNueva()) exigirActualizar(); // una carrera en marcha no se corta
+}
+// Se ha pulsado Jugar antes de tener respuesta (4 s como mucho)
+async function esperarVersion(){
+  if(esperandoVersion) return;
+  esperandoVersion = $('btnJugar').disabled = true;
+  await primeraComprobacion;
+  esperandoVersion = $('btnJugar').disabled = false;
+  if(estado === 'menu' && !panelActual) empezar();
+}
+function exigirActualizar(){
+  $('actTexto').textContent = APK ? 'Para seguir jugando, descarga la nueva versión e instálala encima de esta. Tu partida se conserva.'
+    : 'Para seguir jugando, carga la nueva versión. Tu partida se conserva.';
+  $('actVersion').textContent = `Tienes la v${VERSION} · Nueva: v${publicada}`;
+  $('actBoton').href = APK ? URL_APK : location.href;
+  for(const el of [menuEl, nav, velo]) el.inert = true;
+  $('actualizar').classList.remove('oculto');
+  $('actBoton').focus();
+}
+$('actBoton').onclick = e => { if(!APK){ e.preventDefault(); location.reload(); } }; // en la APK el enlace se abre en el navegador
+$('actualizar').addEventListener('touchstart', e => e.stopPropagation(), { passive:true }); // que no se deslicen los menús de detrás
+document.addEventListener('visibilitychange', () => { if(!document.hidden) comprobarVersion(); });
 function empezar(){
   if(estado === 'menu' && !save.mapas.includes(MAPAS[mapaVista].id)){ abrirMapa(MAPAS[mapaVista]); return; }
+  if(!comprobada){ esperarVersion(); return; }
+  if(hayVersionNueva()){ exigirActualizar(); return; }
   sfx.boton();
   cerrarPanel();
   reiniciarMundo();
@@ -2766,6 +2825,7 @@ function finPartida(){
   sumarCarrera(carrera);
   const abribles = MAPAS.filter(mapaPagable);
   guardar();
+  comprobarVersion();
   hudEl.classList.add('oculto'); // la distancia y lo recogido ya salen en el resumen
   abrirPanel('fin', { metros, recordAntes, nuevoRecord, abribles, objetos:{ ...objetosRun } });
 }
@@ -2776,6 +2836,7 @@ function alMenu(){
   guardar(); // una carrera abandonada desde la pausa no se cobra
   hudEl.classList.add('oculto'); menuEl.classList.remove('oculto');
   refrescarMenu();
+  if(hayVersionNueva()) exigirActualizar();
 }
 
 /* =========================================================
@@ -3312,6 +3373,7 @@ actualizarAmbiente(0, true);
 refrescarMenu();
 guardar(); // iguala las dos copias (y pasa a la nativa las partidas de versiones anteriores)
 $('cargando').remove();
+const primeraComprobacion = comprobarVersion();
 requestAnimationFrame(t => { ultimo = t; bucle(t); });
 
 // Cuenta de Google: va aparte del arranque para que el juego nunca espere a la red
