@@ -68,5 +68,20 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == uid
         && (!existsAfter(equipo(resource.data.equipo)) || !(uid in getAfter(equipo(resource.data.equipo)).data.miembros));
     }
+
+    // Ranking semanal: lo puede ver cualquiera, de 10 en 10. Cada jugador solo escribe su marca,
+    // en la semana en curso (la misma cuenta que semanaDe en nube.js), y nunca para bajarla.
+    match /ranking/{semana}/marcas/{uid} {
+      allow list: if request.query.limit <= 10;
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && semana == string(int((request.time.toMillis() + 259200000) / 604800000))
+        && request.resource.data.keys().hasOnly(['nombre', 'skin', 'metros'])
+        && nombreValido(request.resource.data.nombre)
+        && request.resource.data.skin is string && request.resource.data.skin.size() <= 20
+        && request.resource.data.metros is int
+        && request.resource.data.metros > 0 && request.resource.data.metros <= 200000
+        && (resource == null || request.resource.data.metros >= resource.data.metros);
+    }
   }
 }

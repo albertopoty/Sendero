@@ -16,6 +16,13 @@ const SESION_PERDIDA = /TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRE
 
 export const hayNube = Boolean(CONFIG.apiKey);
 
+// Semana del ranking: va de lunes a lunes en hora UTC y se numera desde 1970 (el 1 de enero fue jueves).
+// firestore.rules hace la misma cuenta con la hora del servidor.
+const DIA = 864e5;
+export const semanaDe = ms => Math.floor((ms + 3 * DIA) / (7 * DIA));
+export const finDeSemana = semana => (semana + 1) * 7 * DIA - 3 * DIA;
+const TOPE_METROS = 200000; // el mismo que en firestore.rules
+
 class ErrorHttp extends Error { constructor(estado, texto){ super(texto); this.estado = estado; } }
 
 async function pedir(url, { token, cuerpo } = {}){
@@ -37,14 +44,16 @@ async function pedir(url, { token, cuerpo } = {}){
 //   adoptar(datos)     cambia la partida por la de la nube
 //   estrenar(nombre)   primera vez que la cuenta juega, con el nombre de Google
 //   alCambiar()        hay que repintar la cuenta
+//   marca()            { semana, metros, nombre, skin } con lo mejor de esta semana, o null; es lo único que ven los demás
 //   elegir()           las dos partidas han avanzado por separado: que decida el jugador
 export function crearNube(juego){
   const plugins = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins : null;
   const prefs = plugins?.Preferences;
   let ventana = null;    // web: promesa con la función que abre la ventana de Google
-  let sesion = null;     // { access, refresh, caduca, uid, nombre, correo, copia:{ version, contenido } }; la versión es el updateTime de Firestore
+  let sesion = null;     // { access, refresh, caduca, uid, nombre, correo, copia:{ version, contenido }, marca }; la versión es el updateTime de Firestore
   let conflicto = null;  // fila de la nube que choca con la partida de aquí
   let estado = '';       // texto para el perfil
+  let top = null;        // último ranking leído: { semana, hasta, filas }
   let temporizador = 0, enMarcha = null, repetir = false, pendiente = false;
 
   const poner = texto => { estado = texto; juego.alCambiar(); };
@@ -192,6 +201,38 @@ export function crearNube(juego){
     conflicto = fila;
     if(nuevo) juego.elegir();
   }
+
+  // ---------- Ranking semanal ----------
+  const textoMarca = () => { const m = juego.marca(); return m && JSON.stringify(m); };
+  const faltaMarca = () => { const m = textoMarca(); return Boolean(m) && m !== sesion.marca; };
+  // Solo con la partida ya al día: si hay otra en la cuenta, aún no se sabe cuál vale
+  async function subirMarca(){
+    if(!sesion || conflicto || pendiente || !faltaMarca()) return;
+    const texto = textoMarca(), { semana, metros, nombre, skin } = juego.marca(), t = await token();
+    const doc = `${RUTA}/ranking/${semana}/marcas/${sesion.uid}`;
+    let antes = 0; // otro dispositivo puede haber llegado más lejos
+    try{ antes = Number((await pedir(FIRESTORE + doc, { token:t })).fields.metros.integerValue); }
+    catch(e){ if(e.estado !== 404) throw e; }
+    await pedir(`${FIRESTORE}${RUTA}:commit`, { token:t, cuerpo:{ writes:[{ update:{ name:doc, fields:{
+      nombre:{ stringValue:nombre }, skin:{ stringValue:skin },
+      metros:{ integerValue:String(Math.max(antes, Math.min(metros, TOPE_METROS))) } } } }] } });
+    top = null;
+    sesion.marca = texto;
+    await guardarSesion();
+  }
+  // Las 10 mejores marcas de la semana. Se pueden ver sin cuenta.
+  async function ranking(){
+    if(sesion && hayCambios()) await sincronizar();
+    const semana = semanaDe(Date.now());
+    if(top?.semana !== semana || top.hasta < Date.now()){
+      const r = await pedir(`${FIRESTORE}${RUTA}/ranking/${semana}:runQuery`, { cuerpo:{ structuredQuery:{
+        from:[{ collectionId:'marcas' }], orderBy:[{ field:{ fieldPath:'metros' }, direction:'DESCENDING' }], limit:10 } } });
+      top = { semana, hasta:Date.now() + 60000, filas:r.filter(x => x.document).map(({ document:{ name, fields:f } }) => ({
+        uid:name.split('/').pop(), nombre:f.nombre.stringValue, skin:f.skin.stringValue, metros:Number(f.metros.integerValue) })) };
+    }
+    return top.filas.map(({ uid, ...fila }) => ({ ...fila, yo:uid === sesion?.uid }));
+  }
+
   function sincronizar(){
     if(!sesion || juego.enCarrera()) return Promise.resolve();
     if(enMarcha){ repetir = true; return enMarcha; }
@@ -201,13 +242,15 @@ export function crearNube(juego){
         let vueltas = 0;
         do{ repetir = false; await pasada(); }while(repetir && sesion && !juego.enCarrera() && ++vueltas < 3);
         poner(conflicto ? 'Hay dos partidas distintas.' : repetir ? 'La nube no responde bien. Se intentará más tarde.' : pendiente ? '' : 'Partida guardada en la nube.');
+        // si el ranking falla, la partida ya está a salvo: se reintenta en la próxima sincronización
+        await subirMarca().catch(e => console.warn('Ranking:', e.message));
       }catch(e){
         if(sesion) poner(e.estado ? 'La nube no responde bien. Se intentará más tarde.' : 'Sin conexión. Se guardará en la nube más tarde.');
       }
     })().finally(() => { enMarcha = null; });
     return enMarcha;
   }
-  const hayCambios = () => pendiente || sesion.copia?.contenido !== juego.contenido();
+  const hayCambios = () => pendiente || faltaMarca() || sesion.copia?.contenido !== juego.contenido();
   function programar(){
     clearTimeout(temporizador);
     if(!sesion || conflicto || juego.enCarrera()) return;
@@ -233,7 +276,7 @@ export function crearNube(juego){
     await sincronizar();
   }
 
-  return { arrancar, preparar, entrar, salir, programar, resolver, leer, confirmar,
+  return { arrancar, preparar, entrar, salir, programar, resolver, leer, confirmar, ranking,
     get uid(){ return sesion?.uid || null; },
     get cuenta(){ return sesion && { nombre:sesion.nombre, correo:sesion.correo }; },
     get estado(){ return estado; },
