@@ -2,7 +2,12 @@
 // El juego funciona igual sin cuenta y sin conexión: aquí solo se copia la partida cuando se puede.
 // Se habla con Firebase por REST; de su SDK solo se usa, en la web, la ventana de Google.
 // Estos datos son públicos: lo que protege las partidas son las reglas de firestore.rules.
-const CONFIG = { apiKey:'', authDomain:'', projectId:'', webClientId:'' };
+const CONFIG = {
+  apiKey:'AIzaSyCgXCD6VFv5Qvpr_TwHulo1mX2yW05BXZU',
+  authDomain:'sendero-orion.firebaseapp.com',
+  projectId:'sendero-orion',
+  webClientId:'1041574284833-te68oqdb3rj5scle3b4au3g9ml6is4h2.apps.googleusercontent.com', // para el selector de cuentas de la APK
+};
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/'; // solo web
 const K_SESION = 'sendero3d.sesion';
 const ESPERA_SUBIR = 2500;
