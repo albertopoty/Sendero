@@ -21,6 +21,7 @@ export const hayNube = Boolean(CONFIG.apiKey);
 const DIA = 864e5;
 export const semanaDe = ms => Math.floor((ms + 3 * DIA) / (7 * DIA));
 export const finDeSemana = semana => (semana + 1) * 7 * DIA - 3 * DIA;
+const PRIMERA_SEMANA = 2973; // la del estreno del ranking: antes no hay marcas que borrar
 const TOPE_METROS = 200000; // el mismo que en firestore.rules
 
 class ErrorHttp extends Error { constructor(estado, texto){ super(texto); this.estado = estado; } }
@@ -56,6 +57,7 @@ export function crearNube(juego){
   let estado = '';       // texto para el jugador
   let lista = false;     // ya se sabe si había una sesión guardada
   let trayendo = false;  // acaba de entrar y aún no se sabe si la cuenta tenía partida
+  let borrando = false;  // se está eliminando la cuenta: no se sincroniza
   let top = null;        // último ranking leído: { semana, hasta, filas }
   let temporizador = 0, enMarcha = null, repetir = false, pendiente = false;
 
@@ -95,8 +97,9 @@ export function crearNube(juego){
   }
 
   // Web: el SDK se carga al pedir la cuenta, porque el navegador solo deja abrir la ventana nada más tocar el botón
-  function preparar(){
-    if(plugins || sesion) return;
+  // Con la sesión abierta solo hace falta para eliminar la cuenta, que pide entrar otra vez
+  function preparar(conSesion = false){
+    if(plugins || (sesion && !conSesion)) return;
     ventana ??= Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js')]).then(([app, auth]) => {
       const { webClientId, ...config } = CONFIG;
       const a = auth.initializeAuth(app.initializeApp(config), {
@@ -122,19 +125,23 @@ export function crearNube(juego){
     return { access:r.idToken, refresh:r.refreshToken, caduca:Date.now() + r.expiresIn * 1000,
       uid:r.localId, nombre:r.displayName || '', correo:r.email || '' };
   }
-  async function entrar(){
-    preparar();
-    try{
-      const nueva = plugins ? await entrarNativo() : await (await ventana)();
-      sesion = { ...nueva, copia:null }; conflicto = null;
-      await guardarSesion();
-    }catch(e){
+  // La sesión que elija el jugador, o null si no ha entrado (el motivo queda en `estado`)
+  async function pedirCuenta(){
+    preparar(true);
+    try{ return plugins ? await entrarNativo() : await (await ventana)(); }
+    catch(e){
       const cancelado = /cancel|popup-closed/i.test(`${e.code} ${e.message}`);
       console.warn('Entrar con Google:', e.code || '', e.message);
       poner(cancelado ? '' : e.code === 'auth/popup-blocked' ? 'El navegador ha bloqueado la ventana de Google. Vuelve a tocar el botón.'
         : navigator.onLine === false ? 'Sin conexión. Conéctate para entrar.' : 'No se ha podido entrar. Inténtalo otra vez.');
-      return;
+      return null;
     }
+  }
+  async function entrar(){
+    const nueva = await pedirCuenta();
+    if(!nueva) return;
+    sesion = { ...nueva, copia:null }; conflicto = null;
+    await guardarSesion();
     trayendo = true;
     try{ await sincronizar(); }finally{ trayendo = false; juego.alCambiar(); }
   }
@@ -153,6 +160,36 @@ export function crearNube(juego){
     poner('');
     plugins?.SocialLogin.logout({ provider:'google' })?.catch?.(() => {});
     preparar(); // por si quiere entrar con otra cuenta
+  }
+  // Borra la cuenta y todo lo que hay de ella en la nube. Google pide haber entrado hace poco para eliminarla,
+  // así que se vuelve a entrar, y eso sirve también de confirmación. Devuelve true si se ha borrado todo.
+  //   dejarEquipo()  saca al jugador de su equipo; devuelve true si ya no está en ninguno
+  async function eliminar(dejarEquipo){
+    if(borrando) return false;
+    const nueva = await pedirCuenta();
+    if(!nueva) return false;
+    if(sesion && nueva.uid !== sesion.uid){ poner('Esa no es la cuenta con la que juegas. Elige la misma.'); return false; }
+    borrando = true;
+    clearTimeout(temporizador);
+    try{
+      await enMarcha;
+      const guardada = await leerSesion(), aqui = guardada?.uid === nueva.uid; // si este dispositivo jugaba con ella
+      sesion = { ...(aqui && guardada), ...nueva };
+      poner('Eliminando la cuenta…');
+      if(!await dejarEquipo()) throw new Error('No se ha podido salir del equipo');
+      const semanas = Array.from({ length:semanaDe(Date.now()) - PRIMERA_SEMANA + 1 }, (_, i) => PRIMERA_SEMANA + i);
+      await confirmar([`partidas/${nueva.uid}`, `denuncias/${nueva.uid}`, ...semanas.map(n => `ranking/${n}/marcas/${nueva.uid}`)].map(borrar => ({ borrar })));
+      await pedir(`https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${CONFIG.apiKey}`, { cuerpo:{ idToken:nueva.access } });
+      sesion = conflicto = top = null;
+      if(aqui){ await guardarSesion(); juego.vaciar(); }
+      plugins?.SocialLogin.logout({ provider:'google' })?.catch?.(() => {});
+      poner('Tu cuenta y tus datos se han eliminado.');
+      return true;
+    }catch(e){
+      console.warn('Eliminar cuenta:', e.message);
+      poner(e.estado || navigator.onLine !== false ? 'No se ha podido eliminar todo. Inténtalo otra vez.' : 'Sin conexión. Conéctate para eliminar la cuenta.');
+      return false;
+    }finally{ borrando = false; preparar(); }
   }
 
   // ---------- Partida ----------
@@ -241,11 +278,19 @@ export function crearNube(juego){
       top = { semana, hasta:Date.now() + 60000, filas:r.filter(x => x.document).map(({ document:{ name, fields:f } }) => ({
         uid:name.split('/').pop(), nombre:f.nombre.stringValue, skin:f.skin.stringValue, metros:Number(f.metros.integerValue) })) };
     }
-    return top.filas.map(({ uid, ...fila }) => ({ ...fila, yo:uid === sesion?.uid }));
+    return top.filas.map(fila => ({ ...fila, yo:fila.uid === sesion?.uid }));
+  }
+
+  // ---------- Denuncias ----------
+  // Un documento por jugador con todas las suyas, por objetivo (uid o código de equipo). Solo se leen en la consola de Firebase.
+  async function denunciar(objetivo, { tipo, texto, motivo }){
+    const aviso = { tipo, texto, motivo, fecha:new Date().toISOString() };
+    await confirmar([{ ruta:`denuncias/${sesion.uid}`, mascara:['avisos.`' + objetivo + '`'], campos:{ avisos:{ mapValue:{ fields:{ [objetivo]:{ mapValue:{
+      fields:Object.fromEntries(Object.entries(aviso).map(([k, v]) => [k, { stringValue:v }])) } } } } } } }]);
   }
 
   function sincronizar(){
-    if(!sesion || juego.enCarrera()) return Promise.resolve();
+    if(!sesion || borrando || juego.enCarrera()) return Promise.resolve();
     if(enMarcha){ repetir = true; return enMarcha; }
     enMarcha = (async () => {
       poner('Guardando en la nube…');
@@ -289,7 +334,7 @@ export function crearNube(juego){
     await sincronizar();
   }
 
-  return { arrancar, preparar, entrar, salir, programar, resolver, leer, confirmar, ranking,
+  return { arrancar, preparar, entrar, salir, eliminar, programar, resolver, leer, confirmar, ranking, denunciar,
     get uid(){ return sesion?.uid || null; },
     get cuenta(){ return sesion && { nombre:sesion.nombre, correo:sesion.correo }; },
     get lista(){ return lista; },

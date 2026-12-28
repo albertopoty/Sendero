@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eliminar tu cuenta · Sendero</title>
+<link rel="icon" href="icon.svg">
+<style>
+  :root{color-scheme:light}
+  body{margin:0;background:#fff7e6;color:#2b2618;font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:680px;margin:0 auto;padding:32px 20px 64px}
+  h1{font-size:30px;line-height:1.2;margin:0 0 4px}
+  h2{font-size:20px;margin:32px 0 8px}
+  a{color:#2f6127;font-weight:700}
+  .fecha{margin:0 0 24px;opacity:.7}
+  li{margin:6px 0}
+  button{display:block;width:100%;margin:28px 0 0;padding:16px;border:0;border-radius:16px;background:#b93f3b;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+  button:disabled{opacity:.5;cursor:default}
+  #estado{min-height:1.6em;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>Eliminar tu cuenta de Sendero</h1>
+<p>Aquí puedes borrar tu cuenta del juego Sendero y todos sus datos, sin tener el juego instalado. No se puede deshacer.</p>
+<p>Se borrarán:</p>
+<ul>
+  <li>tu cuenta de Sendero (de Orion Club Games), con el nombre y el correo que nos dio Google;</li>
+  <li>tu partida: monedas, objetos, animales, récord y distancia;</li>
+  <li>tus marcas del ranking y tus denuncias;</li>
+  <li>tu sitio en el equipo, y el equipo si no hay nadie más.</li>
+</ul>
+<p>Tu cuenta de Google no cambia. Para confirmar que eres tú, entra con la cuenta con la que juegas.</p>
+<button id="eliminar">Entrar con Google y eliminar mi cuenta</button>
+<p id="estado" role="status"></p>
+<p>También puedes hacerlo en el juego, en Ajustes → Eliminar cuenta. Más información en la <a href="privacidad.html">política de privacidad</a>.</p>
+</main>
+<script type="module">
+import { crearNube } from './nube.js';
+import { crearEquipos } from './equipos.js';
+const boton = document.getElementById('eliminar'), estado = document.getElementById('estado');
+const nube = crearNube({
+  vaciar:() => localStorage.removeItem('sendero3d.v1'), // la partida guardada en este navegador
+  enCarrera:() => false,
+  alCambiar:() => { estado.textContent = nube.estado; },
+});
+const equipos = crearEquipos(nube, { ficha:() => ({}), alCambiar(){} });
+nube.preparar();
+boton.onclick = async () => {
+  boton.disabled = true;
+  const hecho = await nube.eliminar(async () => { await equipos.salir(); return equipos.equipo === null; });
+  boton.disabled = hecho;
+};
+</script>
+</body>
+</html>

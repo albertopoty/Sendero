@@ -30,6 +30,11 @@ Runner 3D low-poly (estilo Temple Run / Subway Surfers) hecho con Three.js en un
 - **Actualización obligatoria**: al abrir el juego, al volver a él y al terminar cada carrera se mira la versión publicada. Si es más nueva, no se puede jugar hasta actualizar (la APK abre la descarga; la web se recarga). Una carrera en marcha no se corta. Sin conexión se puede jugar, salvo que ya se hubiera visto una versión nueva.
   - **En cada cambio que se publique hay que subir a la vez `VERSION` (index.html) y `version.json`**; si no se suben, nadie recibe el aviso. El build falla si no coinciden.
 
+  - El paquete de Google Play no usa nada de esto: pregunta a la tienda si hay versión nueva y se actualiza desde ella (`TiendaPlugin.java`).
+- **Eliminar la cuenta** (Ajustes, o `eliminar-cuenta.html` sin tener el juego): borra la cuenta, la partida, las marcas, las denuncias y el sitio en el equipo.
+- **Denunciar y ocultar**: el botón ⋯ del ranking y de los equipos. Las denuncias llegan a la colección `denuncias` de Firestore y se revisan en la consola de Firebase: ahí se borra la marca o el equipo, y en *Authentication* se puede inhabilitar la cuenta.
+- `privacidad.html`, `condiciones.html` y `eliminar-cuenta.html` están enlazadas desde el juego y desde la ficha de Google Play: no cambies sus direcciones. Si el juego empieza a guardar otros datos, actualiza la política y el formulario *Seguridad de los datos* de Play Console.
+
 ## Controles
 - Móvil: desliza ← → para cambiar de carril, ↑ para saltar, ↓ para bajar rápido.
 - Teclado: flechas o WASD, espacio para saltar, Esc/P para pausar.
@@ -54,5 +59,14 @@ La app Android usa [Capacitor](https://capacitorjs.com/) y empaqueta el mismo `i
 - Tras cambiar `index.html`, ejecuta `npm run android:sync` para copiarlo a la app.
 - Los iconos y el splash salen de `assets/`; para regenerarlos: `npx @capacitor/assets generate --android`.
 - Si actualizas Three.js, cambia la versión en el importmap de `index.html` y en `package.json` a la vez (el build avisa si no coinciden).
+
+## Google Play
+Cada compilación deja en *Actions* el artefacto `sendero-play-sin-firmar`, un AAB hecho con `npm run build -- --play`. Antes de subirlo a Play Console se firma con la clave de subida, que **no está en el repositorio** y no se debe subir a él:
+
+```
+jarsigner -keystore subida.keystore -sigalg SHA256withRSA -digestalg SHA-256 app-release.aab subida
+```
+
+La versión de la tienda la firma Google con otra clave: su huella SHA-1 (Play Console → *Firma de aplicaciones*) tiene que estar en la app Android de Firebase, además de la de `sendero.keystore`, o no se podrá entrar con Google. Por esa misma firma distinta, la versión de la tienda no se instala encima de la APK directa: hay que desinstalar antes, y la partida vuelve al entrar con la cuenta.
 
 La versión web anterior está en la rama `web-legacy`.
