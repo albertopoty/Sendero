@@ -512,7 +512,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { crearNube, hayNube, semanaDe, finDeSemana } from './nube.js';
 import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS } from './equipos.js';
 
-const VERSION = '1.11.0'; // súbela a la vez que version.json: quien tenga una anterior no puede jugar hasta actualizar
+const VERSION = '1.12.0'; // súbela a la vez que version.json: quien tenga una anterior no puede jugar hasta actualizar
 
 /* =========================================================
    Guardado
@@ -665,8 +665,8 @@ const CONSUMIBLES = [
     segundos:[20, 50, 120],
     desc: r => `Puedes saltar otra vez en el aire durante ${[20, 50, 120][r]} segundos.` },
   { id:'escudo', nombre:'Escudo', recetas:[{ margarita:4, pina:1 }, { margarita:2, pina:2, hielo:2 }, { pina:1, hielo:3, concha:1 }],
-    golpes:[1, 3, 6],
-    desc: r => `Aguanta ${['un golpe', 'tres golpes', 'seis golpes'][r]} sin chocar.` },
+    segundos:[30, 60, 90], golpes:[1, 3, 6],
+    desc: r => `Aguanta ${['un golpe', 'tres golpes', 'seis golpes'][r]} sin chocar durante ${[30, 60, 90][r]} segundos.` },
   { id:'buscador', nombre:'Lupa', recetas:[{ margarita:3, pina:3 }, { margarita:3, pina:1, hielo:2 }, { margarita:2, hielo:1, concha:2 }],
     hallazgos:[10, 18, 30],
     desc: r => `Hace aparecer ${[10, 18, 30][r]} objetos del mapa más adelante.` },
@@ -1611,7 +1611,7 @@ function actualizarFondoMenu(){
 /* =========================================================
    Estado de partida
    ========================================================= */
-const P = { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, escudos:0, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, hundido:false, efectos:{}, buscar:0, rangos:{} };
+const P = { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, escudos:0, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, hundido:false, efectos:{}, buscar:0, lupaZ:0, lupa:0, lupaTotal:0, rangos:{} };
 let estado = 'menu';          // menu | jugando | pausa | choque | fin
 let vel = V0, velMult = 1, tJuego = 0, distancia = 0, monedasRun = 0;
 let filaZ = 0, decorZ = 0, fase = 0, tiempo = 0, mezclaCam = 0, tChoque = 0;
@@ -1972,8 +1972,25 @@ function ponerObjeto(carril, z, uso){
   return true;
 }
 function quitarObjeto(i){
+  if(objetosMapa[i].lupa) P.lupa--;
   scene.remove(objetosMapa[i].g);
   objetosMapa[i] = objetosMapa[objetosMapa.length - 1]; objetosMapa.pop();
+}
+// Lupa: reparte sus objetos por todo el camino ya generado, también en pasillos, slaloms y placas de hielo.
+// P.buscar son los que faltan por poner y P.lupa los que faltan por pasar (lo que enseña el anillo del botón).
+function carrilDespejado(c, z){
+  const x = c * CARRIL, cerca = o => Math.abs(o.x - x) < o.ancho + 0.3 && Math.abs(o.z - z) < o.prof + 4;
+  return !obst.some(cerca) && !terrenos.some(t => t.tipo === 'arena' && cerca(t));
+}
+function sembrarLupa(){
+  // hasta 6 m antes de la próxima fila, que aún no se sabe qué carriles ocupará
+  while(P.buscar > 0 && P.lupaZ > filaZ + 6){
+    const z = P.lupaZ, libres = objetosMapa.some(o => Math.abs(o.g.position.z - z) < 8) ? [] : [-1, 0, 1].filter(c => carrilDespejado(c, z));
+    if(libres.length && ponerObjeto(pick(libres), z)){
+      objetosMapa[objetosMapa.length - 1].lupa = true;
+      P.buscar--; P.lupaZ -= Math.max(14, vel * 0.9);
+    } else P.lupaZ -= 1.5;
+  }
 }
 function ponerMoneda(carril, z, y){
   const x = carril * CARRIL;
@@ -2110,13 +2127,10 @@ function generarFila(z, hueco){
     const libres = carriles.filter(c => ocupado[c] !== 'roca');
     if(libres.length && ponerObjeto(pick(libres), z - hueco * 0.5, pick(CONSUMIBLES).id)){ proxUsoZ = z - rnd(...USO_CADA); return 0; }
   }
-  // objeto único del mapa: uno cada 150-260 m (o en cada fila con la Lupa), a mitad de hueco y en un carril sin roca
-  if(z < proxObjetoZ || P.buscar > 0){
+  // objeto único del mapa: uno cada 150-260 m, a mitad de hueco y en un carril sin roca
+  if(z < proxObjetoZ){
     const libres = carriles.filter(c => ocupado[c] !== 'roca');
-    if(libres.length && ponerObjeto(pick(libres), z - hueco * 0.5)) {
-      if(P.buscar > 0) P.buscar--;
-      if(z < proxObjetoZ) proxObjetoZ = z - rnd(150, 260);
-    }
+    if(libres.length && ponerObjeto(pick(libres), z - hueco * 0.5)) proxObjetoZ = z - rnd(150, 260);
   }
   return 0;
 }
@@ -2137,7 +2151,7 @@ function reiniciarMundo(){
   limpiarDetras(-Infinity);
   objetosRun = {}; proxObjetoZ = -120; proxUsoZ = -rnd(...USO_PRIMERO);
   zonas.length = 1; zonas[0].bioma = mapaActual;
-  Object.assign(P, { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, escudos:0, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, hundido:false, efectos:{}, buscar:0, rangos:{} });
+  Object.assign(P, { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, escudos:0, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, hundido:false, efectos:{}, buscar:0, lupaZ:0, lupa:0, lupaTotal:0, rangos:{} });
   velMult = 1; carrilSeguro = 0;
   vel = V0; tJuego = 0; distancia = 0; monedasRun = 0;
   decorZ = 14; filaZ = -50;
@@ -2370,10 +2384,12 @@ function romperObstaculo(i){
   devolver(o.m); obst[i] = obst[obst.length - 1]; obst.pop();
   gastarEscudo();
 }
+function pintarEscudos(){ hEsc.textContent = P.escudos; hEscPill.classList.toggle('oculto', P.escudos <= 0); }
 function gastarEscudo(){
   P.escudos--; P.tInvul = 0.6;
+  if(P.escudos <= 0) delete P.efectos.escudo;
   sfx.escudo(); vibrar([30, 30, 30]);
-  hEsc.textContent = P.escudos; hEscPill.classList.toggle('oculto', P.escudos <= 0);
+  pintarEscudos();
   hEscPill.classList.remove('salta'); void hEscPill.offsetWidth; hEscPill.classList.add('salta');
 }
 function actualizarJuego(dt){
@@ -2414,10 +2430,14 @@ function actualizarJuego(dt){
     else { hundirse(); return; }
   }
 
-  for(const [id, ef] of Object.entries(P.efectos)) if((ef.t -= dt) <= 0) delete P.efectos[id];
+  for(const [id, ef] of Object.entries(P.efectos)) if((ef.t -= dt) <= 0){
+    delete P.efectos[id];
+    if(id === 'escudo'){ P.escudos = 0; pintarEscudos(); }
+  }
   pintarEfectos();
 
   while(filaZ > P.z - HORIZONTE)siguienteFila();
+  sembrarLupa();
   generarDecor(P.z - HORIZONTE);
 
   // choques
@@ -2653,7 +2673,8 @@ function bucle(ahora){
   if(burbuja.visible){
     burbuja.position.set(P.x, P.y + 0.75, P.z);
     burbuja.rotation.y = tiempo; burbuja.scale.setScalar(1 + Math.sin(tiempo * 4) * 0.04 + Math.max(0, P.tInvul) * 0.6);
-    const op = P.escudos > 0 ? 1 : P.tInvul / 0.6;
+    // los últimos 4 segundos parpadea: se va a acabar
+    const op = P.escudos > 0 ? (P.efectos.escudo.t < 4 && Math.sin(tiempo * 12) < 0 ? 0.25 : 1) : P.tInvul / 0.6;
     burbuja.material.opacity = 0.3 * op; burbuja.children[0].material.opacity = 0.55 * op;
   }
   zorro.raiz.visible = !(estado === 'jugando' && P.tInvul > 0 && Math.sin(tiempo * 40) > 0);
@@ -2808,14 +2829,14 @@ function empezar(){
   reiniciarMundo();
   estado = 'jugando';
   hDist.textContent = '0'; hMon.textContent = '0'; hObjPill.classList.add('oculto');
-  hEsc.textContent = P.escudos; hEscPill.classList.toggle('oculto', P.escudos <= 0);
+  pintarEscudos();
   pintarUsos();
   menuEl.classList.add('oculto'); hudEl.classList.remove('oculto');
 }
 // ---------- Consumibles en la carrera ----------
 // Un botón por tipo; se gasta primero el de rango más alto
 const hUsos = $('hUsos');
-const usoActivo = id => id === 'escudo' ? P.escudos > 0 : id === 'buscador' ? P.buscar > 0 : !!P.efectos[id];
+const usoActivo = id => id === 'buscador' ? P.lupa > 0 : !!P.efectos[id];
 function pintarUsos(){
   hUsos.innerHTML = CONSUMIBLES.map(c => {
     const n = save.consumibles[c.id], total = n[0] + n[1] + n[2], rango = n.findLastIndex(Boolean);
@@ -2827,7 +2848,7 @@ function pintarUsos(){
 function pintarEfectos(){
   for(const b of hUsos.children){
     const id = b.dataset.id, ef = P.efectos[id], activo = usoActivo(id);
-    b.style.setProperty('--p', ef ? Math.ceil(ef.t / ef.total * 100) : activo ? 100 : 0);
+    b.style.setProperty('--p', ef ? Math.ceil(ef.t / ef.total * 100) : activo ? Math.ceil(P.lupa / P.lupaTotal * 100) : 0);
     if(b.classList.contains('agotado') && !activo) b.remove();
   }
 }
@@ -2839,10 +2860,12 @@ function activarConsumible(id, rango){
   if(c.segundos){
     const t = c.segundos[rango] + (suma ? P.efectos[id].t : 0);
     P.efectos[id] = { t, total:t, rango:P.rangos[id] };
-  } else if(id === 'escudo'){
-    P.escudos = c.golpes[rango] + (suma ? P.escudos : 0);
-    hEsc.textContent = P.escudos; hEscPill.classList.remove('oculto');
-  } else P.buscar = c.hallazgos[rango] + (suma ? P.buscar : 0);
+    if(id === 'escudo'){ P.escudos = c.golpes[rango] + (suma ? P.escudos : 0); pintarEscudos(); }
+  } else {
+    if(!suma){ P.buscar = P.lupa = 0; for(const o of objetosMapa) o.lupa = false; }
+    if(!P.buscar) P.lupaZ = Math.min(P.z - Math.max(14, vel), ...objetosMapa.filter(o => o.lupa).map(o => o.g.position.z - 14)); // empieza a la vista, a un segundo
+    P.buscar += c.hallazgos[rango]; P.lupa += c.hallazgos[rango]; P.lupaTotal = P.lupa;
+  }
   sfx.usar(); vibrar(25); pintarUsos();
 }
 function usarConsumible(id){
