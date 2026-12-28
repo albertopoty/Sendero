@@ -1,0 +1,228 @@
+// Cuenta de Google y copia de la partida en la nube (Firebase: Authentication y Firestore).
+// El juego funciona igual sin cuenta y sin conexión: aquí solo se copia la partida cuando se puede.
+// Se habla con Firebase por REST; de su SDK solo se usa, en la web, la ventana de Google.
+// Estos datos son públicos: lo que protege las partidas son las reglas de firestore.rules.
+const CONFIG = {
+  apiKey:'AIzaSyCgXCD6VFv5Qvpr_TwHulo1mX2yW05BXZU',
+  authDomain:'sendero-orion.firebaseapp.com',
+  projectId:'sendero-orion',
+  webClientId:'1041574284833-te68oqdb3rj5scle3b4au3g9ml6is4h2.apps.googleusercontent.com', // para el selector de cuentas de la APK
+};
+const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/'; // solo web
+const K_SESION = 'sendero3d.sesion';
+const ESPERA_SUBIR = 2500;
+// Respuestas que obligan a volver a entrar; con cualquier otra se conserva la sesión y se reintenta
+const SESION_PERDIDA = /TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN/;
+
+export const hayNube = Boolean(CONFIG.apiKey);
+
+class ErrorHttp extends Error { constructor(estado, texto){ super(texto); this.estado = estado; } }
+
+async function pedir(url, { token, cuerpo } = {}){
+  const r = await fetch(url, {
+    method:cuerpo ? 'POST' : 'GET', cache:'no-store', signal:AbortSignal.timeout(15000),
+    headers:{ ...(token && { Authorization:`Bearer ${token}` }), ...(cuerpo && { 'Content-Type':'application/json' }) },
+    body:cuerpo && JSON.stringify(cuerpo) });
+  const texto = await r.text();
+  if(!r.ok) throw new ErrorHttp(r.status, texto);
+  return JSON.parse(texto);
+}
+
+// juego: lo que la nube necesita de la partida
+//   contenido()        texto con el progreso actual (sin ajustes, que son de cada dispositivo)
+//   normalizar(datos)  el mismo texto para una partida bajada
+//   vacia()            true si aún no hay progreso que perder
+//   enCarrera()        true mientras se juega: no se sincroniza
+//   puedeCambiar()     true si se puede cambiar la partida por la de la nube sin molestar
+//   adoptar(datos)     cambia la partida por la de la nube
+//   estrenar(nombre)   primera vez que la cuenta juega, con el nombre de Google
+//   alCambiar()        hay que repintar la cuenta
+//   elegir()           las dos partidas han avanzado por separado: que decida el jugador
+export function crearNube(juego){
+  const plugins = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins : null;
+  const prefs = plugins?.Preferences;
+  let ventana = null;    // web: promesa con la función que abre la ventana de Google
+  let sesion = null;     // { access, refresh, caduca, uid, nombre, correo, copia:{ version, contenido } }; la versión es el updateTime de Firestore
+  let conflicto = null;  // fila de la nube que choca con la partida de aquí
+  let estado = '';       // texto para el perfil
+  let temporizador = 0, enMarcha = null, repetir = false, pendiente = false;
+
+  const poner = texto => { estado = texto; juego.alCambiar(); };
+
+  // ---------- Sesión ----------
+  async function leerSesion(){
+    try{
+      const raw = prefs ? (await prefs.get({ key:K_SESION })).value : localStorage.getItem(K_SESION);
+      const s = JSON.parse(raw);
+      return s?.refresh && s.uid ? s : null;
+    }catch(e){ return null; }
+  }
+  async function guardarSesion(){
+    try{
+      if(prefs) await (sesion ? prefs.set({ key:K_SESION, value:JSON.stringify(sesion) }) : prefs.remove({ key:K_SESION }));
+      else if(sesion) localStorage.setItem(K_SESION, JSON.stringify(sesion));
+      else localStorage.removeItem(K_SESION);
+    }catch(e){}
+  }
+  async function token(){
+    if(sesion.caduca - Date.now() > 60000) return sesion.access;
+    // otra pestaña puede haberla renovado ya
+    const guardada = await leerSesion();
+    if(guardada?.uid === sesion.uid && guardada.caduca > sesion.caduca) sesion = guardada;
+    if(sesion.caduca - Date.now() > 60000) return sesion.access;
+    try{
+      const r = await pedir(`https://securetoken.googleapis.com/v1/token?key=${CONFIG.apiKey}`,
+        { cuerpo:{ grant_type:'refresh_token', refresh_token:sesion.refresh } });
+      sesion = { ...sesion, access:r.id_token, refresh:r.refresh_token, caduca:Date.now() + r.expires_in * 1000 };
+      await guardarSesion();
+      return sesion.access;
+    }catch(e){
+      if(SESION_PERDIDA.test(e.message)){ sesion = null; conflicto = null; await guardarSesion(); poner('La sesión ha caducado. Vuelve a entrar.'); }
+      throw e;
+    }
+  }
+
+  // Web: el SDK se carga al abrir el perfil, porque el navegador solo deja abrir la ventana nada más tocar el botón
+  function preparar(){
+    if(plugins || sesion) return;
+    ventana ??= Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js')]).then(([app, auth]) => {
+      const { webClientId, ...config } = CONFIG;
+      const a = auth.initializeAuth(app.initializeApp(config), {
+        persistence:auth.inMemoryPersistence, popupRedirectResolver:auth.browserPopupRedirectResolver });
+      const google = new auth.GoogleAuthProvider();
+      google.setCustomParameters({ prompt:'select_account' });
+      return async () => {
+        const { user } = await auth.signInWithPopup(a, google);
+        return { access:await user.getIdToken(), refresh:user.refreshToken, caduca:Date.now() + 3600e3,
+          uid:user.uid, nombre:user.displayName || '', correo:user.email || '' };
+      };
+    });
+    ventana.catch(() => { ventana = null; }); // sin conexión: se reintenta la próxima vez
+  }
+  // APK: Google no deja entrar desde un WebView, así que se usa el selector de cuentas de Android
+  async function entrarNativo(){
+    const { SocialLogin } = plugins;
+    await SocialLogin.initialize({ google:{ webClientId:CONFIG.webClientId, skipAuthOnlyAuthorizationAfterSignIn:true } });
+    const { result } = await SocialLogin.login({ provider:'google', options:{ style:'standard' } });
+    const r = await pedir(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=${CONFIG.apiKey}`, { cuerpo:{
+      postBody:new URLSearchParams({ id_token:result.idToken, providerId:'google.com' }).toString(),
+      requestUri:'http://localhost', returnSecureToken:true } });
+    return { access:r.idToken, refresh:r.refreshToken, caduca:Date.now() + r.expiresIn * 1000,
+      uid:r.localId, nombre:r.displayName || '', correo:r.email || '' };
+  }
+  async function entrar(){
+    preparar();
+    try{
+      const nueva = plugins ? await entrarNativo() : await (await ventana)();
+      sesion = { ...nueva, copia:null }; conflicto = null;
+      await guardarSesion();
+    }catch(e){
+      const cancelado = /cancel|popup-closed/i.test(`${e.code} ${e.message}`);
+      console.warn('Entrar con Google:', e.code || '', e.message);
+      poner(cancelado ? '' : e.code === 'auth/popup-blocked' ? 'El navegador ha bloqueado la ventana de Google. Vuelve a tocar el botón.'
+        : 'No se ha podido entrar. Inténtalo otra vez.');
+      return;
+    }
+    await sincronizar();
+  }
+  async function salir(){
+    clearTimeout(temporizador);
+    await sincronizar();
+    sesion = null; conflicto = null; pendiente = false;
+    await guardarSesion();
+    poner('');
+    plugins?.SocialLogin.logout({ provider:'google' })?.catch?.(() => {});
+    preparar(); // por si quiere entrar con otra cuenta
+  }
+
+  // ---------- Partida ----------
+  const FIRESTORE = 'https://firestore.googleapis.com/v1/';
+  const RUTA = `projects/${CONFIG.projectId}/databases/(default)/documents`;
+  async function leerFila(){
+    const t = await token();
+    try{
+      const d = await pedir(`${FIRESTORE}${RUTA}/partidas/${sesion.uid}`, { token:t });
+      return { data:JSON.parse(d.fields.datos.stringValue), version:d.updateTime };
+    }catch(e){ if(e.estado === 404) return null; throw e; }
+  }
+  // Solo escribe si la nube sigue en la versión que se conoce; devuelve false si otro dispositivo se adelantó.
+  async function escribir(contenido, version){
+    const t = await token();
+    const currentDocument = version ? { updateTime:version } : { exists:false };
+    try{
+      const d = await pedir(`${FIRESTORE}${RUTA}:commit`, { token:t, cuerpo:{ writes:[{ currentDocument,
+        update:{ name:`${RUTA}/partidas/${sesion.uid}`, fields:{ datos:{ stringValue:contenido } } } }] } });
+      await anotar(d.writeResults[0].updateTime, contenido);
+      return true;
+    }catch(e){ if(/ALREADY_EXISTS|FAILED_PRECONDITION|NOT_FOUND/.test(e.message)) return false; throw e; }
+  }
+  function anotar(version, contenido){
+    conflicto = null; pendiente = false;
+    sesion.copia = { version, contenido };
+    return guardarSesion();
+  }
+  async function pasada(){
+    const fila = await leerFila();
+    if(juego.enCarrera()){ pendiente = true; return; }
+    const copia = sesion.copia;
+    if(!fila) juego.estrenar(sesion.nombre);
+    const aqui = juego.contenido();
+    if(!fila){ if(!await escribir(aqui, null)) repetir = true; return; }
+    const alli = juego.normalizar(fila.data);
+    if(alli === aqui) return anotar(fila.version, aqui);
+    if(copia?.version === fila.version){ if(!await escribir(aqui, fila.version)) repetir = true; return; }
+    if(!juego.puedeCambiar()){ pendiente = true; return; }
+    if(copia?.contenido === aqui || juego.vacia()){
+      juego.adoptar(fila.data);
+      return anotar(fila.version, alli);
+    }
+    const nuevo = conflicto?.version !== fila.version;
+    conflicto = fila;
+    if(nuevo) juego.elegir();
+  }
+  function sincronizar(){
+    if(!sesion || juego.enCarrera()) return Promise.resolve();
+    if(enMarcha){ repetir = true; return enMarcha; }
+    enMarcha = (async () => {
+      poner('Guardando en la nube…');
+      try{
+        let vueltas = 0;
+        do{ repetir = false; await pasada(); }while(repetir && sesion && !juego.enCarrera() && ++vueltas < 3);
+        poner(conflicto ? 'Hay dos partidas distintas.' : repetir ? 'La nube no responde bien. Se intentará más tarde.' : pendiente ? '' : 'Partida guardada en la nube.');
+      }catch(e){
+        if(sesion) poner(e.estado ? 'La nube no responde bien. Se intentará más tarde.' : 'Sin conexión. Se guardará en la nube más tarde.');
+      }
+    })().finally(() => { enMarcha = null; });
+    return enMarcha;
+  }
+  const hayCambios = () => pendiente || sesion.copia?.contenido !== juego.contenido();
+  function programar(){
+    clearTimeout(temporizador);
+    if(!sesion || conflicto || juego.enCarrera()) return;
+    temporizador = setTimeout(() => { if(sesion && !juego.enCarrera() && hayCambios()) sincronizar(); }, ESPERA_SUBIR);
+  }
+  async function resolver(cual){
+    if(!conflicto || !sesion) return;
+    const fila = conflicto;
+    if(cual === 'nube'){
+      juego.adoptar(fila.data);
+      await anotar(fila.version, juego.normalizar(fila.data));
+    }else sesion.copia = { version:fila.version, contenido:null }; // la de aquí pasa a ser la buena
+    conflicto = null;
+    await sincronizar();
+  }
+
+  // ---------- Arranque ----------
+  async function arrancar(){
+    document.addEventListener('visibilitychange', () => { if(sesion && (!document.hidden || hayCambios())) sincronizar(); });
+    addEventListener('online', () => sincronizar());
+    const guardada = await leerSesion();
+    sesion ??= guardada;
+    await sincronizar();
+  }
+
+  return { arrancar, preparar, entrar, salir, programar, resolver,
+    get cuenta(){ return sesion && { nombre:sesion.nombre, correo:sesion.correo }; },
+    get estado(){ return estado; },
+    get conflicto(){ return conflicto?.data || null; } };
+}

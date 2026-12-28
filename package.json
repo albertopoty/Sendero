@@ -24,7 +24,8 @@
   "dependencies": {
     "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0",
-    "@capacitor/preferences": "^9.0.3"
+    "@capacitor/preferences": "^9.0.3",
+    "@capgo/capacitor-social-login": "^9.0.3"
   },
   "devDependencies": {
     "@capacitor/cli": "^9.2.0",

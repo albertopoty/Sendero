@@ -1,5 +1,5 @@
-const CACHE_NAME = 'sendero3d-v3';
-const ASSETS = ['./index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = 'sendero3d-v4';
+const ASSETS = ['./index.html', './nube.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -21,6 +21,8 @@ self.addEventListener('activate', (event) => {
 // the cached copy when there's no connection, so updates show up right away
 // instead of waiting on a new service worker install to refresh the cache.
 self.addEventListener('fetch', (event) => {
+  // La cuenta y la partida en la nube nunca salen de la caché: una copia vieja se tomaría por la actual.
+  if (new URL(event.request.url).hostname.endsWith('.googleapis.com')) return;
   event.respondWith(
     fetch(event.request)
       .then((response) => {
