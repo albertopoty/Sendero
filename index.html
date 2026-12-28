@@ -3017,7 +3017,7 @@ let ocultos = new Set();
 try{ ocultos = new Set(JSON.parse(localStorage.getItem(OCULTOS_KEY)) || []); }catch(e){}
 const nombreDe = j => !j.yo && ocultos.has(j.uid) ? 'Jugador oculto' : j.nombre;
 // visto: de quién se abre el perfil o las opciones, { id, tipo:'jugador' | 'equipo', texto, desde (panel al que se vuelve), aviso, enviada }.
-// Los jugadores llevan además skin, yo, metros y puesto (undefined = cargando, 0 = fuera de los 10 primeros, -1 = no se sabe)
+// Los jugadores llevan además skin, yo, total ({ record, metros }; undefined = cargando, null = aún no lo ha subido, false = no se sabe), metros y puesto (undefined = cargando, 0 = fuera de los 10 primeros, -1 = no se sabe)
 let visto = null, opciones = [];
 const verHTML = (j, desde) => `<button class="ver" data-accion="jugador" data-i="${opciones.push({ id:j.uid, tipo:'jugador', texto:j.nombre, skin:j.skin, yo:j.yo, desde }) - 1}" aria-label="Ver el perfil de ${esc(nombreDe(j))}"></button>`;
 const denunciaEquipoHTML = e => `<button class="btn suave" data-accion="opciones" data-i="${opciones.push({ id:e.codigo, tipo:'equipo', texto:[e.nombre, e.descripcion].filter(Boolean).join(' · '), desde:'equipos' }) - 1}">Denunciar equipo</button>`;
@@ -3039,12 +3039,14 @@ async function accionVisto(a, d){
   repintarPanel();
 }
 // ---------- Perfil de un jugador ----------
-// Solo enseña lo que ya se ve en el ranking y en los equipos: la partida de los demás es privada (firestore.rules).
+// Enseña lo que se ve en el ranking y en los equipos, más su récord y su distancia: el resto de la partida es privado (firestore.rules).
 async function abrirJugador(){
   const v = visto, pintar = () => { if(panelActual === 'jugador' && visto === v) repintarPanel(); };
-  v.puesto = undefined;
+  v.puesto = v.total = undefined;
   abrirPanel('jugador');
   if(equipos.equipo === undefined) equipos.cargar().then(pintar); // para saber si es de mi equipo
+  (v.yo ? Promise.resolve({ record:save.record, metros:save.metros }) : nube.perfil(v.id))
+    .catch(e => { console.warn('Perfil:', e.message); return false; }).then(t => { v.total = t; pintar(); });
   try{
     const filas = await nube.ranking();
     v.puesto = filas.findIndex(f => f.uid === v.id) + 1;
@@ -3107,10 +3109,14 @@ const PANELES = {
   jugador: () => { const v = visto; return `${titulo('Perfil')}
     <div class="p-cab"><i class="p-foto cabeza">${cabezaDe(v.skin)}</i><div class="j-nombre">${esc(nombreDe({ uid:v.id, nombre:v.texto, yo:v.yo }))}${v.yo ? '<small>Así te ven los demás</small>' : ''}</div></div>
     ${equipoDeHTML(v.id)}
-    <div role="status">${v.puesto > 0 ? `<div class="stats">
-      <div class="stat"><b>${v.metros} m</b><span>Mejor marca</span></div>
+    <div role="status">${v.total ? `<div class="stats">
+      <div class="stat"><b>${marcaHTML(v.total.record)}</b><span>Récord</span></div>
+      <div class="stat"><b>${enKm(v.total.metros, 1)}</b><span>Distancia total</span></div></div>`
+    : `<p class="j-nota">${v.total === undefined ? 'Cargando…' : v.total === null ? 'Su récord saldrá cuando vuelva a jugar.' : 'Ahora mismo no se puede ver su récord.'}</p>`}
+    ${v.puesto > 0 ? `<div class="stats">
+      <div class="stat"><b>${v.metros} m</b><span>Esta semana</span></div>
       <div class="stat"><b>${v.puesto}.º</b><span>Ranking semanal</span></div></div>`
-    : `<p class="j-nota">${v.puesto === undefined ? 'Cargando…' : v.puesto ? `Ahora mismo no se puede ver ${v.yo ? 'tu' : 'su'} marca.` : `Esta semana no ${v.yo ? 'estás' : 'está'} entre los 10 primeros.`}</p>`}</div>
+    : v.puesto === undefined ? '' : `<p class="j-nota">${v.puesto ? `Ahora mismo no se puede ver ${v.yo ? 'tu' : 'su'} marca semanal.` : `Esta semana no ${v.yo ? 'estás' : 'está'} entre los 10 primeros.`}</p>`}</div>
     <button class="btn" data-accion="visto-volver">Volver</button>
     ${v.yo || !nube.uid ? '' : '<button class="btn suave" data-accion="visto-opciones">Ocultar o denunciar</button>'}`; },
 
@@ -3644,6 +3650,7 @@ if(hayNube) nube = crearNube({
   },
   alCambiar(){ cuentaEquipos(); const c = $('cuenta'), el = $('eliEstado'); if(c) c.innerHTML = cuentaHTML(); if(el) el.textContent = nube.estado; pintarEntrada(); },
   marca:() => marcaSemana() ? { semana:save.semana.n, metros:marcaSemana(), nombre:save.nombre, skin:save.foto } : null,
+  perfil:() => save,
   elegir:() => abrirPanel('conflicto'),
 });
 if(nube) equipos = crearEquipos(nube, {

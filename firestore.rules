@@ -94,5 +94,16 @@ service cloud.firestore {
         && (resource == null || request.resource.data.metros >= resource.data.metros);
       allow delete: if request.auth != null && request.auth.uid == uid; // al eliminar la cuenta
     }
+
+    // Lo que el perfil de cada jugador enseña a los demás. Se lee de uno en uno; puede bajar si borra su progreso.
+    match /perfiles/{uid} {
+      allow get: if request.auth != null;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['record', 'metros'])
+        && request.resource.data.record is int && request.resource.data.metros is int
+        && request.resource.data.record >= 0 && request.resource.data.record <= 200000
+        && request.resource.data.metros >= 0 && request.resource.data.metros <= 1000000000;
+      allow delete: if request.auth != null && request.auth.uid == uid; // al eliminar la cuenta
+    }
   }
 }
