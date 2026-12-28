@@ -413,6 +413,18 @@
   .legal{margin:12px 0 0;text-align:center;font-size:13px;line-height:1.5}
   .legal a{color:inherit;font-weight:800}
   .r-metros{flex:none;font-weight:900;font-variant-numeric:tabular-nums}
+  .r-metros small{display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:13px;opacity:.8}
+  .r-metros .moneda,.premio .moneda{width:14px;height:14px}
+  .r-tipos{margin-bottom:20px}
+  .r-tipos button{flex:1}
+  .r-lista .escudo{flex:none;width:32px}
+  .r-lista .escudo + .r-nombre{white-space:normal;line-height:1.2}
+  .premio{display:flex;align-items:center;gap:12px;margin-top:8px;padding:12px 14px;border-radius:14px;background:#fff;font-weight:800}
+  .premio span:first-child{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:900}
+  .premio div{flex:1;min-width:0;overflow-wrap:anywhere}
+  .premio small{display:block;font-size:13px;opacity:.75}
+  .premio b{display:flex;align-items:center;gap:6px;font-size:20px;font-weight:900}
+  .premio .moneda{width:20px;height:20px}
   .r-vacio{margin:0;padding:28px 12px;text-align:center;font-weight:700;line-height:1.45}
   .r-tuya{margin:14px 2px 0;text-align:center;font-size:15px;font-weight:700;line-height:1.4}
   .texto{font-size:15px;line-height:1.45}
@@ -540,10 +552,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { crearNube, hayNube, semanaDe, finDeSemana } from './nube.js';
+import { crearNube, hayNube, semanaDe, finDeSemana, PREMIOS } from './nube.js';
 import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS } from './equipos.js';
 
-const VERSION = '1.14.0'; // súbela a la vez que version.json: quien tenga una anterior no puede jugar hasta actualizar
+const VERSION = '1.16.0'; // súbela a la vez que version.json: quien tenga una anterior no puede jugar hasta actualizar
 
 /* =========================================================
    Guardado
@@ -2994,10 +3006,22 @@ function plazoRanking(){
   const horas = Math.ceil((finDeSemana(semanaDe(Date.now())) - Date.now()) / 36e5), dias = Math.floor(horas / 24);
   return dias > 1 ? `Quedan ${dias} días.` : dias ? 'Queda 1 día.' : horas > 1 ? `Quedan ${horas} horas.` : 'Queda menos de 1 hora.';
 }
+let rankingDe = 'jugadores'; // o 'equipos': la pestaña abierta
+const premioHTML = i => PREMIOS[i] ? `<small><i class="moneda"></i>${PREMIOS[i]}</small>` : '';
+function rankingEquiposHTML({ filas, mio }){
+  const lista = filas.length ? `<ol class="r-lista">${filas.map((f, i) => `<li class="${f.yo ? 'yo' : ''}"><span class="r-puesto">${i + 1}</span>
+      ${escudoHTML(f.escudo)}<span class="r-nombre">${esc(f.nombre)}</span><span class="r-metros">${f.metros} m${premioHTML(i)}</span>${f.yo || !nube.uid ? ''
+        : `<button class="mas" data-accion="opciones" data-i="${opciones.push({ id:f.id, tipo:'equipo', texto:f.nombre, desde:'ranking' }) - 1}" aria-label="Opciones de ${esc(f.nombre)}">⋯</button>`}</li>`).join('')}</ol>`
+    : '<p class="r-vacio">Esta semana aún no puntúa ningún equipo. Hacen falta dos jugadores con marca.</p>';
+  const tuyo = filas.some(f => f.yo) ? '' : !mio ? 'Entra en un equipo para participar.'
+    : mio.puntuan > 1 ? `${mio.nombre}: ${mio.metros} m.`
+    : `A ${mio.nombre} le ${mio.puntuan ? 'falta otro jugador' : 'faltan dos jugadores'} con marca para puntuar.`;
+  return lista + (tuyo && `<p class="r-tuya">${esc(tuyo)}</p>`);
+}
 function rankingHTML(filas){
   const mia = marcaSemana();
   const lista = filas.length ? `<ol class="r-lista">${filas.map((f, i) => `<li class="${f.yo ? 'yo' : ''}"><span class="r-puesto">${i + 1}</span>
-      <i class="cabeza">${cabezaDe(f.skin)}</i><span class="r-nombre">${esc(nombreDe(f))}${f.yo ? ' (tú)' : ''}</span><span class="r-metros">${f.metros} m</span>${masHTML(f, 'ranking')}</li>`).join('')}</ol>`
+      <i class="cabeza">${cabezaDe(f.skin)}</i><span class="r-nombre">${esc(nombreDe(f))}${f.yo ? ' (tú)' : ''}</span><span class="r-metros">${f.metros} m${premioHTML(i)}</span>${masHTML(f, 'ranking')}</li>`).join('')}</ol>`
     : '<p class="r-vacio">Esta semana aún no hay marcas. ¡Estrena tú el ranking!</p>';
   const tuya = mia ? `Tu mejor carrera de esta semana: ${mia} m.` : '';
   return lista + (filas.some(f => f.yo) ? '' : `<p class="r-tuya">${tuya || 'Esta semana aún no has corrido.'}</p>`);
@@ -3027,10 +3051,11 @@ async function accionVisto(a, d){
   }
   repintarPanel();
 }
-async function abrirRanking(){
+async function abrirRanking(de = rankingDe){
+  rankingDe = de;
   abrirPanel('ranking');
   const hueco = $('ranking'); // si se cierra el panel mientras carga, este elemento ya no está a la vista
-  try{ hueco.innerHTML = rankingHTML(await nube.ranking()); }
+  try{ hueco.innerHTML = de === 'equipos' ? rankingEquiposHTML(await nube.rankingEquipos()) : rankingHTML(await nube.ranking()); }
   catch(e){
     console.warn('Ranking:', e.message);
     hueco.innerHTML = `<p class="r-vacio">${e.estado ? 'El ranking no responde ahora mismo.' : 'Sin conexión no se puede ver el ranking.'}</p>
@@ -3092,8 +3117,17 @@ const PANELES = {
     ${opcionPartida('local', 'La de este dispositivo', save)}`,
 
   ranking: () => `${titulo('Ranking semanal')}
-    <p class="r-plazo">Las 10 carreras más largas. ${plazoRanking()}</p>
+    <div class="segmento r-tipos">${[['jugadores', 'Jugadores'], ['equipos', 'Equipos']].map(([id, nombre]) =>
+      `<button class="${rankingDe === id ? 'on' : ''}" data-accion="ver-ranking" data-id="${id}" aria-pressed="${rankingDe === id}">${nombre}</button>`).join('')}</div>
+    <p class="r-plazo">${rankingDe === 'equipos' ? 'Cuenta la segunda mejor marca del equipo, y el premio es para cada jugador.' : 'Las 10 carreras más largas.'} ${plazoRanking()}</p>
     <div id="ranking" role="status"><p class="r-vacio">Cargando…</p></div>`,
+
+  premio: premios => `${titulo(premios.length > 1 ? '¡Premios semanales!' : '¡Premio semanal!', false)}
+    <p class="texto">Así quedaste en el ranking. Las monedas ya son tuyas.</p>
+    ${premios.map(p => `<div class="premio"><span style="background:${['#ffc83d', '#cfd6de', '#e0a070'][p.puesto]}">${p.puesto + 1}.º</span>
+      <div>${p.equipo ? esc(p.equipo) : 'Jugadores'}<small>${p.equipo ? 'Con tu equipo, s' : 'S'}emana del ${new Date(finDeSemana(p.semana - 1)).toLocaleDateString('es', { day:'numeric', month:'long', timeZone:'UTC' })}</small></div>
+      <b><i class="moneda"></i>+${p.monedas}</b></div>`).join('')}
+    <button class="btn" data-accion="cerrar">Genial</button>`,
 
   ajustes: () => `${titulo('Ajustes')}
     <div class="fila">Sonido<button class="toggle ${save.ajustes.sonido ? 'on' : ''}" data-accion="toggle" data-clave="sonido" aria-label="Sonido"></button></div>
@@ -3515,7 +3549,7 @@ panel.addEventListener('click', e => {
   else if(a === 'ver-perfil') abrirPanel('perfil');
   else if(a === 'foto'){ save.foto = b.dataset.id; guardar(); refrescarMenu(); abrirPanel('perfil'); equipos?.cargar(); } // cargar() también se la enseña al equipo
   else if(a === 'ir-menu') irAMenu(b.dataset.menu);
-  else if(a === 'ver-ranking') abrirRanking();
+  else if(a === 'ver-ranking') abrirRanking(b.dataset.id);
   else if(a === 'opciones'){ visto = opciones[b.dataset.i]; abrirPanel('opciones'); }
   else if(a.startsWith('visto-')) accionVisto(a, b.dataset);
   else if(a === 'eliminar'){ abrirPanel('eliminar'); nube.preparar(true); }
@@ -3527,7 +3561,8 @@ panel.addEventListener('click', e => {
   else if(a === 'calidad'){ save.ajustes.calidad = b.dataset.valor; guardar(); aplicarCalidad(); repintarPanel(); }
   else if(a === 'borrar'){
     if(!confirmarBorrado){ confirmarBorrado = true; panel.innerHTML = PANELES.ajustes(); return; }
-    save = { ...structuredClone(POR_DEFECTO), rev:save.rev }; guardar(); aplicarSkin(save.skin); aplicarCalidad(); confirmarBorrado = false; repintarPanel(); refrescarMenu();
+    save = { ...structuredClone(POR_DEFECTO), rev:save.rev, ...(save.premiada && { premiada:save.premiada }) }; guardar(); // los premios ya cobrados no se cobran otra vez
+    aplicarSkin(save.skin); aplicarCalidad(); confirmarBorrado = false; repintarPanel(); refrescarMenu();
   }
   else if(a === 'probar'){ aplicarSkin(b.dataset.id); $('skinVista').textContent = skinPuesta.nombre; }
   else if(a === 'equipar'){ e.stopPropagation(); save.skin = b.dataset.id; guardar(); aplicarSkin(save.skin); repintarPanel(); refrescarMenu(); }
@@ -3600,6 +3635,16 @@ if(hayNube) nube = crearNube({
   },
   alCambiar(){ cuentaEquipos(); const c = $('cuenta'), el = $('eliEstado'); if(c) c.innerHTML = cuentaHTML(); if(el) el.textContent = nube.estado; pintarEntrada(); },
   marca:() => marcaSemana() ? { semana:save.semana.n, metros:marcaSemana(), nombre:save.nombre, skin:save.foto } : null,
+  premiada:() => save.premiada,
+  puedePremiar:() => estado === 'menu' && !panelActual && $('entrar').classList.contains('oculto') && $('actualizar').classList.contains('oculto'),
+  premiar(premios, semana){
+    save.premiada = semana; // va en la misma partida que las monedas
+    for(const p of premios) save.monedas += p.monedas;
+    guardar();
+    if(!premios.length) return;
+    refrescarMenu(); sfx.fabricar();
+    abrirPanel('premio', premios);
+  },
   elegir:() => abrirPanel('conflicto'),
 });
 if(nube) equipos = crearEquipos(nube, {
