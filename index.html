@@ -36,6 +36,8 @@
   .moneda{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,var(--oro) 45%,var(--oro2));box-shadow:inset 0 0 0 2px rgba(150,95,0,.5);display:inline-block}
   .icono{width:46px;height:46px;border-radius:14px;background:rgba(255,247,230,.92);display:grid;place-items:center;box-shadow:var(--sombra)}
   .icono svg{width:26px;height:26px}
+  .ranking{position:absolute;right:14px;top:calc(env(safe-area-inset-top) + 70px);height:40px;padding:0 14px 0 9px;border-radius:999px;background:rgba(255,247,230,.92);box-shadow:var(--sombra);display:flex;align-items:center;gap:6px;font-size:15px;font-weight:900}
+  .ranking svg{width:26px;height:26px}
   .logo{margin:5vh auto 0;width:min(90vw,460px);line-height:0}
   .logo svg{display:block;width:100%;height:auto;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
   .cabeza svg{width:100%;height:100%;display:block}
@@ -314,6 +316,20 @@
   }
   @media (prefers-reduced-motion:reduce){.f-barra i{animation:none}}
   .pronto{display:inline-block;background:#2d8cff;color:#fff;border-radius:999px;font-size:12px;padding:3px 10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+  /* ---------- Ranking semanal ---------- */
+  .r-plazo{margin:-8px 0 12px;font-size:14px;font-weight:700;opacity:.75}
+  .r-lista{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+  .r-lista li{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 8px;border-radius:14px;background:#fff;font-weight:800}
+  .r-lista li.yo{box-shadow:inset 0 0 0 3px var(--verde)}
+  .r-puesto{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:15px;font-weight:900;font-variant-numeric:tabular-nums}
+  .r-lista li:nth-child(1) .r-puesto{background:#ffc83d}
+  .r-lista li:nth-child(2) .r-puesto{background:#cfd6de}
+  .r-lista li:nth-child(3) .r-puesto{background:#e0a070}
+  .r-lista .cabeza{flex:none;width:32px;height:32px}
+  .r-nombre{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .r-metros{flex:none;font-weight:900;font-variant-numeric:tabular-nums}
+  .r-vacio{margin:0;padding:28px 12px;text-align:center;font-weight:700;line-height:1.45}
+  .r-tuya{margin:14px 2px 0;text-align:center;font-size:15px;font-weight:700;line-height:1.4}
   .texto{font-size:15px;line-height:1.45}
   .version{text-align:center;font-size:12px;opacity:.5;margin-top:14px}
   #cargando{position:fixed;inset:0;z-index:4;display:grid;place-items:center;background:#a8dcef;color:#fff;font-weight:900;font-size:22px;text-shadow:0 2px 0 rgba(0,0,0,.25)}
@@ -342,6 +358,10 @@
       </button>
     </div>
   </header>
+  <button id="btnRanking" class="ranking oculto">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5H3v2a4 4 0 0 0 4 4M18 5h3v2a4 4 0 0 1-4 4" fill="none" stroke="#d98a00" stroke-width="2"/><path d="M6 3h12v6a6 6 0 0 1-12 0z" fill="#ffc83d"/><path d="M12 3h6v6a6 6 0 0 1-6 6z" fill="#f0ab1d"/><path d="M10.5 14.5h3V18h-3z" fill="#d98a00"/><path d="M7 18h10v3H7z" fill="#7a4a2a"/></svg>
+    <span>Ranking</span>
+  </button>
   <h1 class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 278" role="img" aria-label="Sendero">
   <defs><path id="sd-t" d="M68.4 213.4Q71.2 215.7 78.2 219.6Q85.2 223.4 91.6 223.4Q97.9 223.4 97.9 218.5Q97.9 216.3 96.1 214.5Q94.3 212.8 89.5 210.6Q84.7 208.3 82.3 207Q79.9 205.8 76 202.8Q72 199.9 69.9 196.8Q63.9 188.2 63.9 175Q63.9 161.8 73.7 152.7Q83.5 143.7 99.4 143.7Q110.2 143.7 119.4 146Q128.5 148.3 128.8 152.1Q128.8 152.5 128.8 152.9Q128.8 158.2 125.5 166.2Q122.2 174.3 120.9 175.2Q111.3 170.2 103.7 170.2Q96.1 170.2 96.1 175.6Q96.1 178.9 101.7 181.4Q102.9 182.1 105.1 183.1Q107.4 184.2 110.3 185.6Q113.2 187 116.6 189.2Q120 191.3 123.9 194.9Q131.8 202.4 131.8 214.8Q131.8 230.8 123 241Q114.1 251.2 95.7 251.5Q86.7 251.5 79.4 250Q72.1 248.5 66.7 244.2Q61.3 239.8 61.3 233.7Q61.3 227.5 63.6 221.4Q65.8 215.3 68.4 213.4M179.5 186.7L198.9 186.7Q201.7 186.7 201.7 197.2Q201.7 200.3 201.1 204.6Q200.4 208.9 198.6 208.9L179.5 208.9L179.5 223.9L207.1 223.9Q209.7 223.9 210.6 230.5Q211 233.3 211 236.6Q211 239.8 210.1 244.9Q209.2 250 207.1 250L155.8 250Q150.1 250 150.1 245.3L150.1 148.9Q150.1 145 153.6 145L207.3 145Q210.4 145 210.4 158.3Q210.4 171.6 207.3 171.6L179.5 171.6M312.3 147.9L312.3 246.7Q312.3 249.8 298.2 249.8Q284.1 249.8 282.9 247.6L257.8 200.8L257.8 247.4Q257.8 250.2 243.9 250.2Q230.1 250.2 230.1 247.4L230.1 147.1Q230.1 144.9 241.9 144.9Q246.6 144.9 252.8 145.7Q259 146.5 260.4 148.8L284.4 194.9L284.4 147.9Q284.4 145 298.3 145Q312.3 145 312.3 147.9M333.3 243.1L333.3 153.1Q333.3 149.4 335.1 147.2Q337 145 340 145L365.1 145Q388.9 145 401.3 157Q413.7 169 413.7 194.8Q413.7 250 366.6 250L340.9 250Q333.3 250 333.3 243.1M363.6 173.5L362.1 173.5L362.1 218.3Q362.1 221.5 362.5 222.3Q363 223.2 365.2 223.2Q373.5 223.2 377.8 217Q382 210.8 382 196.5Q382 182.2 377.6 177.9Q373.2 173.5 363.6 173.5M461.1 186.7L480.4 186.7Q483.3 186.7 483.3 197.2Q483.3 200.3 482.6 204.6Q481.9 208.9 480.1 208.9L461.1 208.9L461.1 223.9L488.7 223.9Q491.2 223.9 492.1 230.5Q492.6 233.3 492.6 236.6Q492.6 239.8 491.7 244.9Q490.8 250 488.7 250L437.4 250Q431.7 250 431.7 245.3L431.7 148.9Q431.7 145 435.1 145L488.8 145Q492 145 492 158.3Q492 171.6 488.8 171.6L461.1 171.6M540.3 213.8L540.3 247.9Q540.3 250.3 526 250.3Q511.6 250.3 511.6 248.1L511.6 150.3Q511.6 145 517.2 145L545.8 145Q585.3 145 585.3 175.8Q585.3 185.1 581.7 192.6Q578.1 200.2 571.5 204.7L590.4 236.2Q589.2 239.8 582.6 244.4Q573.6 250.9 567.7 250.9Q561.9 250.9 559 246.7L544.9 213.8L540.3 213.8M543.4 171.6L540.3 171.6L540.3 194.1L541 194.1Q555.3 194.1 555.3 182.2Q555.3 176.8 552.5 174.2Q549.7 171.6 543.4 171.6M650.8 251.5Q629.7 251.5 616.4 237.7Q603.1 223.9 603.1 197.4Q603.1 170.9 616.5 157.3Q630 143.7 651.2 143.7Q672.4 143.7 685.5 157.1Q698.5 170.5 698.5 197.7Q698.5 224.9 685.2 238.2Q671.8 251.5 650.8 251.5M650.8 172.4Q643.6 172.4 638.8 179.1Q633.9 185.7 633.9 197.6Q633.9 209.5 638.5 215.9Q643.2 222.3 650.8 222.3Q658.3 222.3 663 215.8Q667.8 209.3 667.8 197.3Q667.8 185.4 662.9 178.9Q658 172.4 650.8 172.4"/><clipPath id="sd-c"><use href="#sd-t"/></clipPath></defs>
   <g transform="translate(318 -6) scale(.24)"><g >
@@ -411,9 +431,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { crearNube, hayNube } from './nube.js';
+import { crearNube, hayNube, semanaDe, finDeSemana } from './nube.js';
 
-const VERSION = '1.6.0';
+const VERSION = '1.7.0';
 
 /* =========================================================
    Guardado
@@ -494,9 +514,12 @@ function cargar(d){
   return structuredClone(POR_DEFECTO);
 }
 // Suma al total lo conseguido en una carrera
-function sumarCarrera({ metros, monedas, objetos }){
+function sumarCarrera({ metros, monedas, objetos, semana }){
   save.monedas += monedas; save.partidas++; save.metros += metros;
   save.record = Math.max(save.record, metros);
+  // Lo mejor de la semana, para el ranking. No está en POR_DEFECTO: aparece con la primera carrera
+  const mejor = save.semana?.n === semana ? save.semana.metros : 0;
+  if(semana >= (save.semana?.n || 0) && metros > mejor) save.semana = { n:semana, metros };
   for(const [k, n] of Object.entries(objetos)) save.objetos[k] = (save.objetos[k] || 0) + n;
 }
 function guardar(){
@@ -2681,7 +2704,7 @@ hUsos.addEventListener('click', e => {
   const b = e.target.closest('.uso');
   if(b && performance.now() - tDesliz > 300) usarConsumible(b.dataset.id);
 });
-const carreraActual = () => ({ metros:Math.floor(distancia), monedas:monedasRun, objetos:{ ...objetosRun } });
+const carreraActual = () => ({ metros:Math.floor(distancia), monedas:monedasRun, objetos:{ ...objetosRun }, semana:semanaDe(Date.now()) });
 setInterval(() => { if(estado === 'jugando') guardar(); }, 5000);
 function pausar(){ estado = 'pausa'; guardar(); abrirPanel('pausa'); }
 function reanudar(){ cerrarPanel(); estado = 'jugando'; ultimo = performance.now(); }
@@ -2728,12 +2751,39 @@ function cuentaHTML(){
   if(!nube) return '';
   const { cuenta, estado:aviso, conflicto } = nube;
   if(!cuenta) return `<button class="btn google" data-accion="entrar">${LOGO_GOOGLE}Continuar con Google</button>
-    <p class="cuenta-txt" role="status">${esc(aviso || 'Guarda tu partida en tu cuenta y síguela en otro dispositivo.')}</p>`;
+    <p class="cuenta-txt" role="status">${esc(aviso || 'Guarda tu partida, síguela en otro dispositivo y sal en el ranking semanal con tu nombre del juego.')}</p>`;
   return `<div class="cuenta">${LOGO_GOOGLE}<div><b>${esc(cuenta.nombre || cuenta.correo)}</b><small role="status">${esc(aviso)}</small></div>
     <button data-accion="${conflicto ? 'ver-conflicto' : 'salir'}">${conflicto ? 'Elegir' : 'Salir'}</button></div>`;
 }
 const opcionPartida = (cual, nombre, d) => `<button class="opcion" data-accion="partida" data-id="${cual}"><b>${nombre}</b>
     <span>Récord ${Number(d.record) || 0} m · ${Number(d.monedas) || 0} monedas · ${Number(d.partidas) || 0} partidas</span></button>`;
+
+// ---------- Ranking semanal ----------
+const marcaSemana = () => save.semana?.n === semanaDe(Date.now()) ? save.semana.metros : 0;
+function plazoRanking(){
+  const horas = Math.ceil((finDeSemana(semanaDe(Date.now())) - Date.now()) / 36e5), dias = Math.floor(horas / 24);
+  return dias > 1 ? `Quedan ${dias} días.` : dias ? 'Queda 1 día.' : horas > 1 ? `Quedan ${horas} horas.` : 'Queda menos de 1 hora.';
+}
+function rankingHTML(filas){
+  const mia = marcaSemana();
+  const lista = filas.length ? `<ol class="r-lista">${filas.map((f, i) => `<li class="${f.yo ? 'yo' : ''}"><span class="r-puesto">${i + 1}</span>
+      <i class="cabeza">${cabezaSVG(SKINS.find(s => s.id === f.skin) || SKINS[0])}</i><span class="r-nombre">${esc(f.nombre)}${f.yo ? ' (tú)' : ''}</span><span class="r-metros">${f.metros} m</span></li>`).join('')}</ol>`
+    : '<p class="r-vacio">Esta semana aún no hay marcas. ¡Estrena tú el ranking!</p>';
+  const tuya = mia ? `Tu mejor carrera de esta semana: ${mia} m.` : '';
+  if(!nube.cuenta) return `${lista}<p class="r-tuya">${tuya} Entra con Google para salir en el ranking con tu nombre del juego.</p>
+    <button class="btn" data-accion="ver-perfil">Ir a mi perfil</button>`;
+  return lista + (filas.some(f => f.yo) ? '' : `<p class="r-tuya">${tuya || 'Esta semana aún no has corrido.'}</p>`);
+}
+async function abrirRanking(){
+  abrirPanel('ranking');
+  const hueco = $('ranking'); // si se cierra el panel mientras carga, este elemento ya no está a la vista
+  try{ hueco.innerHTML = rankingHTML(await nube.ranking()); }
+  catch(e){
+    console.warn('Ranking:', e.message);
+    hueco.innerHTML = `<p class="r-vacio">${e.estado ? 'El ranking no responde ahora mismo.' : 'Sin conexión no se puede ver el ranking.'}</p>
+      <button class="btn" data-accion="ver-ranking">Reintentar</button>`;
+  }
+}
 
 const PANELES = {
   perfil: () => `${titulo('Perfil')}
@@ -2752,6 +2802,10 @@ const PANELES = {
     <p class="cuenta-txt">Tu cuenta ya tiene otra partida. La que no elijas se pierde.</p>
     ${opcionPartida('nube', 'La de tu cuenta', nube.conflicto)}
     ${opcionPartida('local', 'La de este dispositivo', save)}`,
+
+  ranking: () => `${titulo('Ranking semanal')}
+    <p class="r-plazo">Las 10 carreras más largas. ${plazoRanking()}</p>
+    <div id="ranking" role="status"><p class="r-vacio">Cargando…</p></div>`,
 
   ajustes: () => `${titulo('Ajustes')}
     <div class="fila">Sonido<button class="toggle ${save.ajustes.sonido ? 'on' : ''}" data-accion="toggle" data-clave="sonido" aria-label="Sonido"></button></div>
@@ -3033,6 +3087,8 @@ panel.addEventListener('click', e => {
   if(a === 'cerrar') cerrarPanel();
   else if(a === 'entrar'){ apuntarNombre(); nube.entrar(); }
   else if(a === 'salir'){ apuntarNombre(); nube.salir(); }
+  else if(a === 'ver-perfil') verPerfil();
+  else if(a === 'ver-ranking') abrirRanking();
   else if(a === 'ver-conflicto'){ apuntarNombre(); abrirPanel('conflicto'); }
   else if(a === 'partida'){ nube.resolver(b.dataset.id); abrirPanel('perfil'); }
   else if(a === 'toggle'){ save.ajustes[b.dataset.clave] = !save.ajustes[b.dataset.clave]; guardar(); repintarPanel(); }
@@ -3064,7 +3120,10 @@ velo.addEventListener('click', e => {
 });
 
 $('btnJugar').onclick = empezar;
-$('btnPerfil').onclick = () => { sfx.boton(); abrirPanel('perfil'); nube?.preparar(); };
+function verPerfil(){ abrirPanel('perfil'); nube?.preparar(); }
+$('btnPerfil').onclick = () => { sfx.boton(); verPerfil(); };
+$('btnRanking').onclick = () => { sfx.boton(); abrirRanking(); };
+$('btnRanking').classList.toggle('oculto', !hayNube);
 $('btnAjustes').onclick = () => { sfx.boton(); abrirPanel('ajustes'); };
 $('btnPausa').onclick = () => { if(estado === 'jugando'){ sfx.boton(); pausar(); } };
 
@@ -3100,6 +3159,7 @@ if(hayNube) nube = crearNube({
   },
   // solo se repinta la cuenta: el nombre puede estar a medio escribir
   alCambiar(){ const c = $('cuenta'); if(c) c.innerHTML = cuentaHTML(); },
+  marca:() => marcaSemana() ? { semana:save.semana.n, metros:marcaSemana(), nombre:save.nombre, skin:save.skin } : null,
   elegir:() => abrirPanel('conflicto'),
 });
 nube?.arrancar();

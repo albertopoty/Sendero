@@ -1,12 +1,30 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Nombre del juego (el de Perfil): es lo único de un jugador que ven los demás
+    function nombreValido(n) { return n is string && n.size() > 0 && n.size() <= 14; }
+
     match /partidas/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['datos'])
         && request.resource.data.datos is string
         && request.resource.data.datos.size() < 60000;
+    }
+
+    // Ranking semanal: lo puede ver cualquiera, de 10 en 10. Cada jugador solo escribe su marca,
+    // en la semana en curso (la misma cuenta que semanaDe en nube.js), y nunca para bajarla.
+    match /ranking/{semana}/marcas/{uid} {
+      allow list: if request.query.limit <= 10;
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && semana == string(int((request.time.toMillis() + 259200000) / 604800000))
+        && request.resource.data.keys().hasOnly(['nombre', 'skin', 'metros'])
+        && nombreValido(request.resource.data.nombre)
+        && request.resource.data.skin is string && request.resource.data.skin.size() <= 20
+        && request.resource.data.metros is int
+        && request.resource.data.metros > 0 && request.resource.data.metros <= 200000
+        && (resource == null || request.resource.data.metros >= resource.data.metros);
     }
   }
 }
