@@ -351,17 +351,22 @@
   .segmento{display:flex;background:var(--crema2);border-radius:12px;padding:3px}
   .segmento button{padding:7px 14px;border-radius:10px;font-weight:800;background:transparent}
   .segmento button.on{background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.1)}
-  /* Apariencia: el animal base ocupa la columna izquierda y sus variantes, la derecha */
-  .familia{display:grid;grid-template-columns:minmax(104px,3fr) 8fr;gap:8px;padding:8px;border-radius:20px;background:var(--crema2)}
+  /* Apariencia: el animal base ocupa la columna izquierda y sus variantes, una fila a la derecha que se desliza si no caben */
+  .familia{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;padding:8px;border-radius:20px;background:var(--crema2)}
   .familia+.familia{margin-top:12px}
-  .variantes{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+  .variantes{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y;border-radius:14px}
+  /* el borde derecho se difumina mientras queden variantes por ver */
+  .variantes{animation:queda-mas linear both;animation-timeline:scroll(self x);animation-range:calc(100% - 32px) 100%}
+  @keyframes queda-mas{from,to{mask-image:linear-gradient(90deg,#000 calc(100% - 32px),#0000);mask-repeat:no-repeat} from{mask-size:100% 100%} to{mask-size:calc(100% + 32px) 100%}}
+  .variantes .skin{flex:none;width:92px}
+  .variantes .skin.ancha{width:122px}
+  @media (pointer:coarse){.variantes{scrollbar-width:none}}
   .skin{position:relative;min-width:0;background:#fff;border-radius:14px;padding:8px 3px;border:3px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:inherit}
   .skin[aria-pressed=true]{border-color:var(--naranja)}
   .skin.equipada{border-color:var(--verde)}
   .skin b{font-size:13px;font-weight:800;line-height:1.2}
   .skin small{font-size:12px;font-weight:700;color:var(--verde2)}
   .skin .cabeza{width:42px;height:42px}
-  .familia>.skin{justify-content:flex-start;padding-top:16px}
   .familia>.skin .cabeza{width:64px;height:64px}
   .familia>.skin b{font-size:17px;font-weight:900}
   .skin:not(.suya) .cabeza{opacity:.5}
@@ -369,7 +374,8 @@
   .skin .costes{justify-content:center;gap:1px 6px}
   .skin .coste{background:none;padding:0;font-size:12px}
   .skin .coste .ico-obj,.coste .moneda{width:14px;height:14px}
-  .skin:focus-visible,.v-accion button:focus-visible{outline:3px solid #2d8cff;outline-offset:2px}
+  .skin:focus-visible{outline:3px solid #2d8cff;outline-offset:-3px} /* por dentro: la fila recorta lo que sobresale */
+  .v-accion button:focus-visible{outline:3px solid #2d8cff;outline-offset:2px}
   .v-accion{display:flex;align-items:center;gap:10px;width:min(100% - 28px,560px);min-height:44px;margin:12px auto 0}
   .v-accion .costes{flex:1}
   .v-accion p{flex:1;margin:0;color:var(--crema);font-size:15px;font-weight:700;line-height:1.25}
@@ -3069,7 +3075,7 @@ function equipoPerfilHTML(){
 // ---------- Apariencia: cada animal base a la izquierda y sus variantes a la derecha ----------
 const CANDADO = '<svg class="candado" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="10.5" width="16" height="11" rx="3" fill="currentColor"/></svg>';
 const skinHTML = (s, nombre) => { const suya = esSuya(s), puesta = save.skin === s.id;
-  return `<button class="skin ${suya ? 'suya' : ''} ${puesta ? 'equipada' : ''}" data-accion="probar" data-id="${s.id}" aria-pressed="${s === skinPuesta}">
+  return `<button class="skin ${suya ? 'suya' : ''} ${puesta ? 'equipada' : ''} ${!suya && Object.keys(s.coste).length > 2 ? 'ancha' : ''}" data-accion="probar" data-id="${s.id}" aria-pressed="${s === skinPuesta}">
     <i class="cabeza">${cabezaSVG(s)}</i>${suya ? '' : CANDADO}<b>${nombre}</b>${puesta ? '<small>Equipado</small>' : suya ? '<small>Lo tienes</small>' : costeHTML(s.coste)}</button>`; };
 // Lo que se puede hacer con el animal del escenario
 function accionSkinHTML(){
@@ -3487,7 +3493,8 @@ function irAMenu(menu){
 // Deslizar a los lados pasa al menú vecino; si el dedo empieza en vertical, es desplazamiento de la lista
 let desliz = null;
 addEventListener('touchstart', e => {
-  const libre = estado === 'menu' && (!panelActual || menuActual() !== 'inicio') && e.touches.length === 1;
+  const fila = e.target.closest?.('.variantes'), filaDesliza = fila && fila.scrollWidth > fila.clientWidth; // ahí el dedo mueve las variantes
+  const libre = estado === 'menu' && (!panelActual || menuActual() !== 'inicio') && e.touches.length === 1 && !filaDesliza;
   desliz = libre ? { x:e.touches[0].clientX, y:e.touches[0].clientY, horizontal:false } : null;
 }, { passive:true });
 addEventListener('touchmove', e => {
@@ -3508,9 +3515,11 @@ addEventListener('touchcancel', () => { desliz = null; });
 nav.addEventListener('click', e => { const b = e.target.closest('button'); if(b) irAMenu(b.dataset.menu); });
 function repintarPanel(){
   const bajado = panel.querySelector('.poderes')?.scrollTop, alto = panel.scrollTop; // la lista de la Forja sigue donde estaba
+  const filas = [...panel.querySelectorAll('.variantes')].map(f => f.scrollLeft); // y las variantes, también
   panel.innerHTML = PANELES[panelActual]();
   if(bajado) panel.querySelector('.poderes').scrollTop = bajado;
   panel.scrollTop = alto;
+  panel.querySelectorAll('.variantes').forEach((f, i) => { f.scrollLeft = filas[i] || 0; });
   refrescarAvisos();
 }
 function apuntarNombre(){
