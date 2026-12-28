@@ -234,7 +234,6 @@
   .coste{display:inline-flex;align-items:center;gap:3px;background:var(--crema);border-radius:999px;padding:3px 8px 3px 4px;font-weight:900;font-size:13px}
   .coste.falta{color:#c0392b}
   .coste .ico-obj{width:18px;height:18px}
-  .skin .costes{justify-content:center}
 
   /* ---------- HUD ---------- */
   #hud{display:flex;justify-content:space-between;align-items:flex-start}
@@ -301,7 +300,7 @@
   .eq-piezas svg{display:block;width:100%;height:100%}
   .eq button:focus-visible,.eq-cab button:focus-visible{outline:3px solid #2d8cff;outline-offset:2px}
   .vitrina{position:sticky;top:0;z-index:1;background:linear-gradient(#3d7050,var(--verde2));border-radius:0 0 24px 24px;padding-bottom:14px;box-shadow:0 5px 0 var(--crema2)}
-  .escenario{position:relative;width:min(100% - 28px,560px);height:clamp(130px,24vh,230px);margin:12px auto 0;border-radius:18px;overflow:hidden;background:#a8dcef;box-shadow:0 0 0 3px var(--crema)}
+  .escenario{position:relative;width:min(100% - 28px,560px);height:clamp(110px,22vh,230px);margin:12px auto 0;border-radius:18px;overflow:hidden;background:#a8dcef;box-shadow:0 0 0 3px var(--crema)}
   .escenario canvas{display:block;width:100%;height:100%}
   .escenario b{position:absolute;left:10px;bottom:10px;background:var(--crema);border-radius:999px;padding:4px 12px;font-size:15px}
   .armario{max-width:760px;margin:0 auto;padding:18px 14px 30px}
@@ -352,18 +351,32 @@
   .segmento{display:flex;background:var(--crema2);border-radius:12px;padding:3px}
   .segmento button{padding:7px 14px;border-radius:10px;font-weight:800;background:transparent}
   .segmento button.on{background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.1)}
-  .skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
-  .skin{background:#fff;border-radius:18px;padding:12px;text-align:center;border:3px solid transparent;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800}
+  /* Apariencia: el animal base ocupa la columna izquierda y sus variantes, la derecha */
+  .familia{display:grid;grid-template-columns:minmax(104px,3fr) 8fr;gap:8px;padding:8px;border-radius:20px;background:var(--crema2)}
+  .familia+.familia{margin-top:12px}
+  .variantes{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+  .skin{position:relative;min-width:0;background:#fff;border-radius:14px;padding:8px 3px;border:3px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:inherit}
+  .skin[aria-pressed=true]{border-color:var(--naranja)}
   .skin.equipada{border-color:var(--verde)}
-  .especie{margin:16px 2px 8px;font-size:15px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;opacity:.7;display:flex;align-items:center;gap:8px}
-  .especie:first-of-type{margin-top:4px}
-  .especie::after{content:"";flex:1;height:2px;background:var(--crema2);border-radius:2px}
-  .skin .cabeza{width:58px;height:58px}
-  .skin .accion{width:100%;padding:8px;border-radius:12px;font-weight:900;background:var(--naranja);color:#fff;display:flex;align-items:center;justify-content:center;gap:5px}
-  .skin .accion.equipar{background:var(--verde)}
-  .skin .accion.ya{background:var(--crema2);color:var(--tinta)}
-  .skin .accion:disabled{opacity:.45}
-  .skin .accion .moneda{width:16px;height:16px}
+  .skin b{font-size:13px;font-weight:800;line-height:1.2}
+  .skin small{font-size:12px;font-weight:700;color:var(--verde2)}
+  .skin .cabeza{width:42px;height:42px}
+  .familia>.skin{justify-content:flex-start;padding-top:16px}
+  .familia>.skin .cabeza{width:64px;height:64px}
+  .familia>.skin b{font-size:17px;font-weight:900}
+  .skin:not(.suya) .cabeza{opacity:.5}
+  .skin .candado{position:absolute;top:6px;right:6px;width:15px;height:15px;color:#8a7f64}
+  .skin .costes{justify-content:center;gap:1px 6px}
+  .skin .coste{background:none;padding:0;font-size:12px}
+  .skin .coste .ico-obj,.coste .moneda{width:14px;height:14px}
+  .skin:focus-visible,.v-accion button:focus-visible{outline:3px solid #2d8cff;outline-offset:2px}
+  .v-accion{display:flex;align-items:center;gap:10px;width:min(100% - 28px,560px);min-height:44px;margin:12px auto 0}
+  .v-accion .costes{flex:1}
+  .v-accion p{flex:1;margin:0;color:var(--crema);font-size:15px;font-weight:700;line-height:1.25}
+  .accion{flex:none;margin-left:auto;padding:11px 18px;border-radius:14px;font-weight:900;font-size:16px;background:var(--naranja);color:#fff}
+  .accion.equipar{background:#69ac55}
+  .accion.ya{background:var(--crema2);color:var(--tinta)}
+  .accion:disabled{opacity:.55}
   .resumen{display:flex;gap:10px;margin:6px 0 4px}
   .resumen .stat{flex:1}
   /* Fin de carrera: sin tarjeta, el resumen va directamente sobre la escena */
@@ -543,7 +556,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { crearNube, hayNube, semanaDe, finDeSemana } from './nube.js';
 import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS } from './equipos.js';
 
-const VERSION = '1.14.0'; // súbela a la vez que version.json: quien tenga una anterior no puede jugar hasta actualizar
+const VERSION = '1.15.0'; // súbela a la vez que version.json: quien tenga una anterior no puede jugar hasta actualizar
 
 /* =========================================================
    Guardado
@@ -657,34 +670,35 @@ if(save.enCurso){ sumarCarrera(save.enCurso); save.enCurso = null; }
 // En la web, pide al navegador que no borre los datos si le falta espacio
 if(!nativo) navigator.storage?.persist?.().catch(() => {});
 
+// El primero de cada especie es el animal base; los demás son sus variantes, que piden tenerlo antes.
+// `coste` lleva monedas y objetos de los mapas; el zorro rojo es el único que se tiene desde el principio.
 const SKINS = [
-  { id:'rojo',     nombre:'Zorro rojo',     variante:'Rojo',     precio:0,    main:0xe8742a, light:0xfff1dc, dark:0x3b2418 },
-  { id:'artico',   nombre:'Zorro ártico',   variante:'Ártico',   precio:150,  main:0xeef2f7, light:0xffffff, dark:0x93a3b6 },
-  { id:'plateado', nombre:'Zorro plateado', variante:'Plateado', precio:300,  main:0x5b6270, light:0xe9edf2, dark:0x1d2027 },
-  { id:'otono',    nombre:'Zorro otoñal',   variante:'Otoñal',   precio:500,  main:0xb04e25, light:0xf6d7a7, dark:0x4a2a12 },
-  { id:'dorado',   nombre:'Zorro dorado',   variante:'Dorado',   precio:800,  main:0xe9b73c, light:0xfff6d6, dark:0x6b4a12 },
-  { id:'oso',      nombre:'Oso pardo',      variante:'Pardo',    precio:400,  main:0x7a4a2a, light:0xc99d70, dark:0x452a17, especie:'oso' },
-  { id:'polar',    nombre:'Oso polar',      variante:'Polar',    precio:650,  main:0xf2f1ea, light:0xfdfcf7, dark:0xc9cdc6, especie:'oso' },
-  { id:'perro',    nombre:'Perro canela',   variante:'Canela',   precio:250,  main:0xc98a4b, light:0xf6e6cc, dark:0x6b4123, especie:'perro' },
-  { id:'collie',   nombre:'Perro pastor',   variante:'Pastor',   precio:450,  main:0x2b2a2e, light:0xf4f1ea, dark:0x17161a, especie:'perro' },
-  { id:'gato',     nombre:'Gato naranja',   variante:'Naranja',  precio:250,  main:0xeb9a3e, light:0xfff1dc, dark:0xb15a1c, especie:'gato' },
-  { id:'gatogris', nombre:'Gato gris',      variante:'Gris',     precio:450,  main:0x8c919b, light:0xeef0f3, dark:0x4c5059, especie:'gato' },
-  { id:'cerdo',    nombre:'Cerdo rosa',     variante:'Rosa',     precio:300,  main:0xf4abb3, light:0xffd3d8, dark:0xd77d89, especie:'cerdo' },
-  { id:'iberico',  nombre:'Cerdo ibérico',  variante:'Ibérico',  precio:500,  main:0x4e4042, light:0x7d6a6c, dark:0x2a2123, especie:'cerdo' },
-  { id:'oveja',    nombre:'Oveja blanca',   variante:'Blanca',   precio:300,  main:0xf6f3ea, light:0xf1dcc4, dark:0x3a302a, especie:'oveja' },
-  { id:'ovejanegra', nombre:'Oveja negra',  variante:'Negra',    precio:500,  main:0x3d3735, light:0x2a2422, dark:0x161210, especie:'oveja' },
-  { id:'vaca',     nombre:'Vaca lechera',   variante:'Lechera',  precio:400,  main:0xf5f3ee, light:0xf2b8b6, dark:0x1f1c1c, especie:'vaca' },
-  { id:'vacaparda', nombre:'Vaca parda',    variante:'Parda',    precio:600,  main:0x9a6438, light:0xead0b0, dark:0x5a3519, especie:'vaca' },
-  { id:'caballo',  nombre:'Caballo alazán', variante:'Alazán',   precio:600,  main:0xa8582b, light:0xf6ead8, dark:0x3a2214, especie:'caballo' },
-  { id:'tordo',    nombre:'Caballo tordo',  variante:'Tordo',    precio:900,  main:0xcdd0d6, light:0xf7f8fa, dark:0x585c64, especie:'caballo' },
-  { id:'ardilla',  nombre:'Ardilla roja',   variante:'Roja',     precio:350,  main:0xc85a22, light:0xf8e4c6, dark:0x7a3212, especie:'ardilla' },
-  { id:'ardillagris', nombre:'Ardilla gris', variante:'Gris',    precio:550,  main:0x8e9096, light:0xf3f3f3, dark:0x56585e, especie:'ardilla' },
-  // Apariencias de la Forja: se fabrican con objetos de los mapas
-  { id:'primavera', nombre:'Zorro primavera', variante:'Primavera', coste:{ margarita:15 },        main:0xf7f4ea, light:0xffd84a, dark:0x7d9a3c },
-  { id:'musgo',     nombre:'Oso musgo',       variante:'Musgo',     coste:{ pina:15 },             main:0x5f7a3a, light:0xbccb8c, dark:0x33401f, especie:'oso' },
-  { id:'glaciar',   nombre:'Zorro glaciar',   variante:'Glaciar',   coste:{ hielo:15 },            main:0x8fd0f0, light:0xf0faff, dark:0x2c6a94 },
-  { id:'coral',     nombre:'Oso coral',       variante:'Coral',     coste:{ concha:15 },           main:0xf29ab0, light:0xffe1e9, dark:0xa94a66, especie:'oso' },
-  { id:'arcoiris',  nombre:'Zorro arcoíris',  variante:'Arcoíris',  coste:{ margarita:10, pina:10, hielo:10, concha:10 }, main:0xa55cf0, light:0xffe46b, dark:0x2fb6d8 },
+  { id:'rojo', nombre:'Zorro rojo', variante:'Rojo', main:0xe8742a, light:0xfff1dc, dark:0x3b2418 },
+  { id:'otono', nombre:'Zorro otoñal', variante:'Otoñal', coste:{ monedas:150, pina:5 }, main:0xb04e25, light:0xf6d7a7, dark:0x4a2a12 },
+  { id:'primavera', nombre:'Zorro primavera', variante:'Primavera', coste:{ monedas:200, margarita:15 }, main:0xf7f4ea, light:0xffd84a, dark:0x7d9a3c },
+  { id:'plateado', nombre:'Zorro plateado', variante:'Plateado', coste:{ monedas:300, pina:10 }, main:0x5b6270, light:0xe9edf2, dark:0x1d2027 },
+  { id:'artico', nombre:'Zorro ártico', variante:'Ártico', coste:{ monedas:350, hielo:10 }, main:0xeef2f7, light:0xffffff, dark:0x93a3b6 },
+  { id:'glaciar', nombre:'Zorro glaciar', variante:'Glaciar', coste:{ monedas:500, hielo:15 }, main:0x8fd0f0, light:0xf0faff, dark:0x2c6a94 },
+  { id:'dorado', nombre:'Zorro dorado', variante:'Dorado', coste:{ monedas:1000, concha:10 }, main:0xe9b73c, light:0xfff6d6, dark:0x6b4a12 },
+  { id:'arcoiris', nombre:'Zorro arcoíris', variante:'Arcoíris', coste:{ monedas:1500, margarita:10, pina:10, hielo:10, concha:10 }, main:0xa55cf0, light:0xffe46b, dark:0x2fb6d8 },
+  { id:'gato', nombre:'Gato naranja', variante:'Naranja', coste:{ monedas:250, margarita:10 }, main:0xeb9a3e, light:0xfff1dc, dark:0xb15a1c, especie:'gato' },
+  { id:'gatogris', nombre:'Gato gris', variante:'Gris', coste:{ monedas:450, pina:15 }, main:0x8c919b, light:0xeef0f3, dark:0x4c5059, especie:'gato' },
+  { id:'perro', nombre:'Perro canela', variante:'Canela', coste:{ monedas:250, margarita:10 }, main:0xc98a4b, light:0xf6e6cc, dark:0x6b4123, especie:'perro' },
+  { id:'collie', nombre:'Perro pastor', variante:'Pastor', coste:{ monedas:450, pina:15 }, main:0x2b2a2e, light:0xf4f1ea, dark:0x17161a, especie:'perro' },
+  { id:'cerdo', nombre:'Cerdo rosa', variante:'Rosa', coste:{ monedas:300, margarita:10, pina:5 }, main:0xf4abb3, light:0xffd3d8, dark:0xd77d89, especie:'cerdo' },
+  { id:'iberico', nombre:'Cerdo ibérico', variante:'Ibérico', coste:{ monedas:500, pina:15 }, main:0x4e4042, light:0x7d6a6c, dark:0x2a2123, especie:'cerdo' },
+  { id:'ardilla', nombre:'Ardilla roja', variante:'Roja', coste:{ monedas:350, pina:10 }, main:0xc85a22, light:0xf8e4c6, dark:0x7a3212, especie:'ardilla' },
+  { id:'ardillagris', nombre:'Ardilla gris', variante:'Gris', coste:{ monedas:550, hielo:15 }, main:0x8e9096, light:0xf3f3f3, dark:0x56585e, especie:'ardilla' },
+  { id:'oso', nombre:'Oso pardo', variante:'Pardo', coste:{ monedas:400, pina:15 }, main:0x7a4a2a, light:0xc99d70, dark:0x452a17, especie:'oso' },
+  { id:'musgo', nombre:'Oso musgo', variante:'Musgo', coste:{ monedas:500, pina:20 }, main:0x5f7a3a, light:0xbccb8c, dark:0x33401f, especie:'oso' },
+  { id:'polar', nombre:'Oso polar', variante:'Polar', coste:{ monedas:600, hielo:15 }, main:0xf2f1ea, light:0xfdfcf7, dark:0xc9cdc6, especie:'oso' },
+  { id:'coral', nombre:'Oso coral', variante:'Coral', coste:{ monedas:700, concha:15 }, main:0xf29ab0, light:0xffe1e9, dark:0xa94a66, especie:'oso' },
+  { id:'oveja', nombre:'Oveja blanca', variante:'Blanca', coste:{ monedas:400, hielo:10 }, main:0xf6f3ea, light:0xf1dcc4, dark:0x3a302a, especie:'oveja' },
+  { id:'ovejanegra', nombre:'Oveja negra', variante:'Negra', coste:{ monedas:600, hielo:15 }, main:0x3d3735, light:0x2a2422, dark:0x161210, especie:'oveja' },
+  { id:'vaca', nombre:'Vaca lechera', variante:'Lechera', coste:{ monedas:500, margarita:15, pina:10 }, main:0xf5f3ee, light:0xf2b8b6, dark:0x1f1c1c, especie:'vaca' },
+  { id:'vacaparda', nombre:'Vaca parda', variante:'Parda', coste:{ monedas:700, pina:20 }, main:0x9a6438, light:0xead0b0, dark:0x5a3519, especie:'vaca' },
+  { id:'caballo', nombre:'Caballo alazán', variante:'Alazán', coste:{ monedas:800, concha:15 }, main:0xa8582b, light:0xf6ead8, dark:0x3a2214, especie:'caballo' },
+  { id:'tordo', nombre:'Caballo tordo', variante:'Tordo', coste:{ monedas:1200, concha:20 }, main:0xcdd0d6, light:0xf7f8fa, dark:0x585c64, especie:'caballo' },
 ];
 // Consumibles de la Forja: se forjan con objetos y se gastan en la carrera.
 // Para subir de nivel se pone el consumible en el centro de la mesa, con los objetos de su receta alrededor.
@@ -724,20 +738,26 @@ function iconoConsumible(id){
   return svg(`<path d="m38 38 18 18" stroke="#6b3f1d" stroke-width="10" stroke-linecap="round"/><path d="m40 38 15 15" stroke="#a5682f" stroke-width="4" stroke-linecap="round"/>
     <circle cx="26" cy="26" r="21" fill="#e9a72c"/><circle cx="26" cy="26" r="15.5" fill="#ffd0dc"/><path d="M26 10.5A15.5 15.5 0 0 0 10.5 26L26 26z" fill="#ffeef3"/><path d="m26 34-7-8q7-8 14 0z" fill="#e2708d"/>`);
 }
-const tiene = coste => Object.entries(coste).every(([k, n]) => (save.objetos[k] || 0) >= n);
+const cuanto = k => (k === 'monedas' ? save.monedas : save.objetos[k]) || 0; // lo que se tiene de cada cosa que puede pedir un coste
+const tiene = coste => Object.entries(coste).every(([k, n]) => cuanto(k) >= n);
 function pagar(coste){
   if(!tiene(coste)) return false;
-  for(const [k, n] of Object.entries(coste)) save.objetos[k] -= n;
+  for(const [k, n] of Object.entries(coste)) if(k === 'monedas') save.monedas -= n; else save.objetos[k] -= n;
   return true;
 }
 const costeHTML = coste => `<span class="costes">${Object.entries(coste).map(([k, n]) =>
-  `<span class="coste ${(save.objetos[k] || 0) >= n ? '' : 'falta'}"><i class="ico-obj">${iconoObjeto(k)}</i>${n}</span>`).join('')}</span>`;
-// Aviso del menú: una apariencia que ya puedas desbloquear con objetos
-const hayDesbloqueable = () => SKINS.some(k => k.coste && !save.skins.includes(k.id) && tiene(k.coste));
+  `<span class="coste ${cuanto(k) >= n ? '' : 'falta'}">${k === 'monedas' ? '<i class="moneda"></i>' : `<i class="ico-obj">${iconoObjeto(k)}</i>`}${n}</span>`).join('')}</span>`;
+const deEspecie = id => SKINS.filter(s => (s.especie || 'zorro') === id);
+const baseDe = s => deEspecie(s.especie || 'zorro')[0];
+// Antes las variantes se compraban sueltas: quien tenga alguna tiene también su animal base
+const esSuya = s => save.skins.includes(s.id) || (s === baseDe(s) && deEspecie(s.especie || 'zorro').some(v => save.skins.includes(v.id)));
+const desbloqueable = s => !esSuya(s) && (s === baseDe(s) || esSuya(baseDe(s))) && tiene(s.coste);
+// Aviso del menú: un animal o una variante que ya se pueda desbloquear
+const hayDesbloqueable = () => SKINS.some(desbloqueable);
 // Animales en el orden en que salen en Apariencia
-const ESPECIES = [{ id:'zorro', nombre:'Zorro' }, { id:'oso', nombre:'Oso' }, { id:'perro', nombre:'Perro' },
-  { id:'gato', nombre:'Gato' }, { id:'cerdo', nombre:'Cerdo' }, { id:'oveja', nombre:'Oveja' },
-  { id:'vaca', nombre:'Vaca' }, { id:'caballo', nombre:'Caballo' }, { id:'ardilla', nombre:'Ardilla' }];
+const ESPECIES = [{ id:'zorro', nombre:'Zorro' }, { id:'gato', nombre:'Gato' }, { id:'perro', nombre:'Perro' },
+  { id:'cerdo', nombre:'Cerdo' }, { id:'ardilla', nombre:'Ardilla' }, { id:'oso', nombre:'Oso' },
+  { id:'oveja', nombre:'Oveja' }, { id:'vaca', nombre:'Vaca' }, { id:'caballo', nombre:'Caballo' }];
 // Cabezas en SVG de los animales nuevos (contenido del <svg> de 64x64)
 const CABEZAS = {
   perro: (M, L, D, N, b) => `
@@ -3046,6 +3066,20 @@ function equipoPerfilHTML(){
   return equipo ? `<button class="p-equipo" data-accion="ir-menu" data-menu="equipos">${escudoHTML(equipo.escudo)}<span><small>Equipo</small><b>${esc(equipo.nombre)}</b></span></button>` : '';
 }
 
+// ---------- Apariencia: cada animal base a la izquierda y sus variantes a la derecha ----------
+const CANDADO = '<svg class="candado" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="10.5" width="16" height="11" rx="3" fill="currentColor"/></svg>';
+const skinHTML = (s, nombre) => { const suya = esSuya(s), puesta = save.skin === s.id;
+  return `<button class="skin ${suya ? 'suya' : ''} ${puesta ? 'equipada' : ''}" data-accion="probar" data-id="${s.id}" aria-pressed="${s === skinPuesta}">
+    <i class="cabeza">${cabezaSVG(s)}</i>${suya ? '' : CANDADO}<b>${nombre}</b>${puesta ? '<small>Equipado</small>' : suya ? '<small>Lo tienes</small>' : costeHTML(s.coste)}</button>`; };
+// Lo que se puede hacer con el animal del escenario
+function accionSkinHTML(){
+  const s = skinPuesta, base = baseDe(s);
+  if(save.skin === s.id) return '<button class="accion ya" disabled>Equipado</button>';
+  if(esSuya(s)) return `<button class="accion equipar" data-accion="equipar" data-id="${s.id}">Equipar</button>`;
+  if(s !== base && !esSuya(base)) return `<p>Antes tienes que desbloquear: ${base.nombre}</p><button class="accion ya" data-accion="probar" data-id="${base.id}">Ver</button>`;
+  return `${costeHTML(s.coste)}<button class="accion" data-accion="comprar" data-id="${s.id}" ${desbloqueable(s) ? '' : 'disabled'}>Desbloquear</button>`;
+}
+
 const PANELES = {
   elegir: () => { const { elegidos } = save, lleno = elegidos.length >= MAX_ELEGIDOS; return `${titulo(`Elige ${MAX_ELEGIDOS} objetos`)}
     <p class="texto e-texto" aria-live="polite"><b>${elegidos.length} de ${MAX_ELEGIDOS}</b> ${lleno ? 'Para cambiar, quita uno.' : CONSUMIBLES.some(c => unidades(c.id)) ? 'Toca los que quieras llevar.' : 'Aún no tienes ninguno: hazlos en la Forja.'}</p>
@@ -3111,18 +3145,10 @@ const PANELES = {
     <div class="version">Sendero v${VERSION}</div>`,
 
   apariencia: () => `<div class="vitrina"><div class="t-cab"><h2>Apariencia</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
-      <div class="escenario"><canvas id="escenario" aria-hidden="true"></canvas><b id="skinVista" aria-live="polite">${skinPuesta.nombre}</b></div></div>
-    <div class="armario">${ESPECIES.map(e => `<div class="especie">${e.nombre}</div>
-    <div class="skins">${SKINS.filter(s => (s.especie || 'zorro') === e.id).sort((a, b) => (a.coste ? 1e4 : a.precio) - (b.coste ? 1e4 : b.precio)).map(s => {
-      const suya = save.skins.includes(s.id), equipada = save.skin === s.id;
-      const accion = equipada ? `<button class="accion ya" disabled>Equipado</button>`
-        : suya ? `<button class="accion equipar" data-accion="equipar" data-id="${s.id}">Equipar</button>`
-        : s.coste ? `${costeHTML(s.coste)}<button class="accion" data-accion="comprar" data-id="${s.id}" ${tiene(s.coste) ? '' : 'disabled'}>Desbloquear</button>`
-        : `<button class="accion" data-accion="comprar" data-id="${s.id}" ${save.monedas < s.precio ? 'disabled' : ''}><i class="moneda"></i>${s.precio}</button>`;
-      return `<div class="skin ${equipada ? 'equipada' : ''}" data-accion="probar" data-id="${s.id}">
-        <i class="cabeza">${cabezaSVG(s)}</i>
-        ${s.variante}${accion}</div>`;
-    }).join('')}</div>`).join('')}</div>`,
+      <div class="escenario"><canvas id="escenario" aria-hidden="true"></canvas><b id="skinVista" aria-live="polite">${skinPuesta.nombre}</b></div>
+      <div class="v-accion" id="skinAccion">${accionSkinHTML()}</div></div>
+    <div class="armario">${ESPECIES.map(e => { const [base, ...variantes] = deEspecie(e.id);
+      return `<section class="familia" aria-label="${e.nombre}">${skinHTML(base, e.nombre)}<div class="variantes">${variantes.map(s => skinHTML(s, s.variante)).join('')}</div></section>`; }).join('')}</div>`,
 
   taller: () => tallerHTML(),
 
@@ -3529,18 +3555,17 @@ panel.addEventListener('click', e => {
     if(!confirmarBorrado){ confirmarBorrado = true; panel.innerHTML = PANELES.ajustes(); return; }
     save = { ...structuredClone(POR_DEFECTO), rev:save.rev }; guardar(); aplicarSkin(save.skin); aplicarCalidad(); confirmarBorrado = false; repintarPanel(); refrescarMenu();
   }
-  else if(a === 'probar'){ aplicarSkin(b.dataset.id); $('skinVista').textContent = skinPuesta.nombre; }
-  else if(a === 'equipar'){ e.stopPropagation(); save.skin = b.dataset.id; guardar(); aplicarSkin(save.skin); repintarPanel(); refrescarMenu(); }
+  else if(a === 'probar'){
+    aplicarSkin(b.dataset.id); $('skinVista').textContent = skinPuesta.nombre; $('skinAccion').innerHTML = accionSkinHTML();
+    for(const t of panel.querySelectorAll('.skin')) t.setAttribute('aria-pressed', t.dataset.id === skinPuesta.id);
+  }
+  else if(a === 'equipar'){ save.skin = b.dataset.id; guardar(); aplicarSkin(save.skin); repintarPanel(); refrescarMenu(); }
   else if(a === 'comprar'){
-    e.stopPropagation();
     const s = SKINS.find(k => k.id === b.dataset.id);
-    if(!s || save.skins.includes(s.id)) return;
-    const pagado = s.coste ? pagar(s.coste) : save.monedas >= s.precio && ((save.monedas -= s.precio), true);
-    if(pagado){
-      if(s.coste) sfx.fabricar();
-      save.skins.push(s.id); save.skin = s.id; guardar();
-      aplicarSkin(s.id); repintarPanel(); refrescarMenu();
-    }
+    if(!s || !desbloqueable(s) || !pagar(s.coste)) return;
+    sfx.fabricar(); vibrar(40);
+    save.skins.push(s.id); save.skin = s.id; guardar();
+    aplicarSkin(s.id); repintarPanel(); refrescarMenu();
   }
   else if(a.startsWith('mesa-')) accionMesa(a, b.dataset);
   else if(a.startsWith('eq-')) accionEquipos(a, b.dataset);
