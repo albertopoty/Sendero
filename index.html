@@ -3112,7 +3112,7 @@ const PANELES = {
     <div role="status">${v.total ? `<div class="stats">
       <div class="stat"><b>${marcaHTML(v.total.record)}</b><span>Récord</span></div>
       <div class="stat"><b>${enKm(v.total.metros, 1)}</b><span>Distancia total</span></div></div>`
-    : `<p class="j-nota">${v.total === undefined ? 'Cargando…' : v.total === null ? 'Su récord saldrá cuando vuelva a jugar.' : 'Ahora mismo no se puede ver su récord.'}</p>`}
+    : `<p class="j-nota">${v.total === undefined ? 'Cargando…' : v.total === null ? 'Todavía no hay récord.' : 'Ahora mismo no se puede ver su récord.'}</p>`}
     ${v.puesto > 0 ? `<div class="stats">
       <div class="stat"><b>${v.metros} m</b><span>Esta semana</span></div>
       <div class="stat"><b>${v.puesto}.º</b><span>Ranking semanal</span></div></div>`
