@@ -19,7 +19,7 @@ const sinPermiso = e => e.estado === 403;
 const porAntiguedad = miembros => Object.entries(miembros).sort((a, b) => a[1].desde - b[1].desde);
 
 // nube: { uid, leer(ruta), confirmar(cambios) } de nube.js
-// ficha(): { nombre, skin } con los que el equipo ve al jugador
+// ficha(): { nombre, skin } con los que el equipo ve al jugador; `skin` es su foto de perfil
 // alCambiar(): hay que repintar
 export function crearEquipos(nube, { ficha, alCambiar }){
   let dueno = null;     // uid al que pertenece lo que hay aquí

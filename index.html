@@ -28,7 +28,7 @@
   /* ---------- Menú ---------- */
   .barra{display:flex;justify-content:space-between;align-items:center;gap:10px}
   .chip-perfil{display:flex;align-items:center;gap:10px;background:rgba(255,247,230,.92);padding:6px 14px 6px 6px;border-radius:999px;box-shadow:var(--sombra);text-align:left}
-  .chip-perfil .avatar{width:42px;height:42px;border-radius:50%;background:var(--naranja);display:grid;place-items:center;font-size:24px;border:3px solid #fff}
+  .chip-perfil .avatar{flex:none;width:42px;height:42px;padding:4px;border-radius:50%;background:#fff;border:2px solid var(--crema2)}
   .chip-perfil b{display:block;font-size:16px;line-height:1.1}
   .chip-perfil small{font-size:12px;opacity:.75}
   .der{display:flex;gap:8px;align-items:center}
@@ -69,6 +69,35 @@
   .mapa-info b{display:block;font-size:19px;line-height:1.2}
   .mapa-info small{display:flex;align-items:center;justify-content:center;gap:5px;font-size:12.5px;font-weight:700;opacity:.85}
   .mapa-info.bloqueado b{opacity:.55}
+  /* Objetos que se llevan a la carrera: huecos en Inicio y panel para elegirlos */
+  .elegidos{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--alto-nav) + 196px);display:flex;gap:8px;padding:0;background:none}
+  .elegidos:active{transform:translateX(-50%) scale(.95)!important}
+  .elegidos span{position:relative;width:48px;height:48px;border-radius:50%;padding:7px;background:rgba(255,247,230,.95);box-shadow:var(--sombra)}
+  .elegidos i,.elegidos svg,.e-obj>i svg{display:block;width:100%;height:100%}
+  .elegidos .gastado i{opacity:.35;filter:grayscale(1)}
+  .elegidos em{position:absolute;top:-4px;right:-4px;min-width:20px;padding:1px 5px;border-radius:999px;background:var(--verde);color:#fff;font-size:12px;font-weight:900;font-style:normal;line-height:1.5}
+  .elegidos .gastado em{background:#8a7f64}
+  .elegidos .libre{background:rgba(43,38,24,.5);border:2px dashed rgba(255,247,230,.85);box-shadow:none;color:#fff;font-size:24px;font-weight:900;line-height:30px;text-align:center}
+  @media (max-height:640px){ /* sin sitio sobre el mapa: en columna, a la izquierda del animal */
+    .elegidos{left:12px;transform:none;flex-direction:column;gap:3px;bottom:calc(var(--alto-nav) + 190px)}
+    .elegidos:active{transform:scale(.95)!important}
+    .elegidos span{width:34px;height:34px;padding:5px}
+    .elegidos em{top:-2px;right:-9px;min-width:17px;padding:0 4px;font-size:11px}
+    .elegidos .libre{font-size:18px;line-height:20px}
+  }
+  .e-texto{margin:0 0 10px}
+  .e-lista{display:grid;gap:8px}
+  .e-obj{display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;border-radius:16px;background:#fff;border:3px solid transparent;text-align:left;color:inherit}
+  .e-obj[aria-pressed=true]{border-color:var(--verde)}
+  .e-obj:disabled{opacity:.55}
+  .e-obj>i{width:40px;height:40px;flex:none}
+  .e-obj>span{flex:1;min-width:0}
+  .e-obj b{display:block;font-size:16px;line-height:1.2}
+  .e-obj small{display:block;font-size:13px;line-height:1.3}
+  .e-niveles{display:flex;gap:5px;margin-top:4px}
+  .e-niveles em{padding:1px 8px;border-radius:999px;background:var(--crema2);font-size:12px;font-weight:900;font-style:normal}
+  .e-obj u{width:26px;height:26px;flex:none;border-radius:50%;border:2px solid #cdbd94;color:#fff;font-weight:900;text-align:center;text-decoration:none;line-height:22px}
+  .e-obj[aria-pressed=true] u{background:var(--verde);border-color:var(--verde)}
   .ico-obj{display:inline-block;width:20px;height:20px;flex:none}
   .ico-obj svg{width:100%;height:100%;display:block}
   .pill-objeto .ico-obj{width:22px;height:22px}
@@ -206,7 +235,6 @@
   .coste.falta{color:#c0392b}
   .coste .ico-obj{width:18px;height:18px}
   .skin .costes{justify-content:center}
-  .pill-escudo{padding:7px 11px 7px 9px}
 
   /* ---------- HUD ---------- */
   #hud{display:flex;justify-content:space-between;align-items:flex-start}
@@ -298,6 +326,9 @@
   .p-cab .campo{flex:1;min-width:0}
   .p-foto{position:relative;flex:none;width:84px;height:84px;padding:10px;border-radius:50%;background:#fff;border:3px solid var(--crema2)}
   .p-foto em{position:absolute;right:-4px;bottom:-4px;width:30px;height:30px;padding:6px;border-radius:50%;background:var(--verde);color:#fff}
+  .p-fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:10px}
+  .p-fotos button{aspect-ratio:1;padding:9px;border-radius:50%;background:#fff;border:4px solid transparent}
+  .p-fotos button[aria-pressed=true]{border-color:var(--verde)}
   .p-equipo{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:10px 14px;border-radius:16px;background:#fff;color:var(--tinta);text-align:left}
   .p-equipo .escudo{flex:none;width:40px}
   .p-equipo span{flex:1;min-width:0}
@@ -409,7 +440,7 @@
 <div id="menu" class="capa">
   <header class="barra">
     <button id="btnPerfil" class="chip-perfil" aria-label="Perfil">
-      <span class="avatar" id="mAvatar">🦊</span>
+      <span class="avatar cabeza" id="mAvatar"></span>
       <span><b id="mNombre">Zorrito</b><small>Récord <span id="mRecord">0</span> m</small></span>
     </button>
     <div class="der">
@@ -450,6 +481,7 @@
   <use href="#sd-t" fill="#3b2418" stroke="#3b2418" stroke-width="16" stroke-linejoin="round"/>
   <g clip-path="url(#sd-c)"><polygon points="0,100 40,100 0,140" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="40,100 40,139 0,140" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="40,100 80,100 93,148" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="40,100 93,148 40,139" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="80,100 120,100 93,148" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="120,100 126,135 93,148" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="120,100 160,100 164,151" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="120,100 164,151 126,135" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="160,100 200,100 164,151" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="200,100 188,137 164,151" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="200,100 240,100 228,133" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="200,100 228,133 188,137" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="240,100 280,100 228,133" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="280,100 266,151 228,133" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="280,100 320,100 311,148" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="280,100 311,148 266,151" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="320,100 360,100 311,148" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="360,100 365,153 311,148" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="360,100 400,100 389,136" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="360,100 389,136 365,153" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="400,100 440,100 389,136" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="440,100 434,142 389,136" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="440,100 480,100 485,147" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="440,100 485,147 434,142" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="480,100 520,100 485,147" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="520,100 534,129 485,147" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="520,100 560,100 558,140" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="520,100 558,140 534,129" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="560,100 600,100 558,140" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="600,100 599,142 558,140" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="600,100 640,100 638,145" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="600,100 638,145 599,142" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="640,100 680,100 638,145" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="680,100 672,153 638,145" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="680,100 720,100 717,142" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="680,100 717,142 672,153" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="720,100 760,100 717,142" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="760,100 772,147 717,142" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="760,100 800,100 800,140" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="760,100 800,140 772,147" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="0,140 40,139 42,174" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="0,140 42,174 0,180" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="40,139 93,148 42,174" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="93,148 88,169 42,174" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="93,148 126,135 111,176" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="93,148 111,176 88,169" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="126,135 164,151 111,176" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="164,151 158,171 111,176" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="164,151 188,137 209,173" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="164,151 209,173 158,171" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="188,137 228,133 209,173" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="228,133 229,187 209,173" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="228,133 266,151 266,167" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="228,133 266,167 229,187" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="266,151 311,148 266,167" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="311,148 321,171 266,167" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="311,148 365,153 351,189" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="311,148 351,189 321,171" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="365,153 389,136 351,189" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="389,136 397,189 351,189" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="389,136 434,142 453,177" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="389,136 453,177 397,189" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="434,142 485,147 453,177" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="485,147 481,194 453,177" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="485,147 534,129 512,189" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="485,147 512,189 481,194" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="534,129 558,140 512,189" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="558,140 573,179 512,189" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="558,140 599,142 586,167" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="558,140 586,167 573,179" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="599,142 638,145 586,167" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="638,145 644,182 586,167" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="638,145 672,153 680,167" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="638,145 680,167 644,182" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="672,153 717,142 680,167" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="717,142 729,192 680,167" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="717,142 772,147 764,187" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="717,142 764,187 729,192" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="772,147 800,140 764,187" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="800,140 800,180 764,187" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="0,180 42,174 0,220" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="42,174 48,231 0,220" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="42,174 88,169 87,221" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="42,174 87,221 48,231" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="88,169 111,176 87,221" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="111,176 108,216 87,221" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="111,176 158,171 159,208" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="111,176 159,208 108,216" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="158,171 209,173 159,208" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="209,173 200,209 159,208" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="209,173 229,187 229,215" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="209,173 229,215 200,209" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="229,187 266,167 229,215" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="266,167 287,213 229,215" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="266,167 321,171 333,208" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="266,167 333,208 287,213" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="321,171 351,189 333,208" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="351,189 369,213 333,208" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="351,189 397,189 400,206" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="351,189 400,206 369,213" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="397,189 453,177 400,206" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="453,177 440,213 400,206" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="453,177 481,194 480,226" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="453,177 480,226 440,213" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="481,194 512,189 480,226" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="512,189 516,213 480,226" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="512,189 573,179 555,207" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="512,189 555,207 516,213" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="573,179 586,167 555,207" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="586,167 607,222 555,207" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="586,167 644,182 632,224" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="586,167 632,224 607,222" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="644,182 680,167 632,224" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="680,167 671,224 632,224" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="680,167 729,192 710,231" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="680,167 710,231 671,224" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="729,192 764,187 710,231" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="764,187 773,210 710,231" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="764,187 800,180 800,220" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="764,187 800,220 773,210" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="0,220 48,231 43,270" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="0,220 43,270 0,260" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="48,231 87,221 43,270" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="87,221 79,249 43,270" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="87,221 108,216 108,272" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="87,221 108,272 79,249" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="108,216 159,208 108,272" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="159,208 147,255 108,272" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="159,208 200,209 202,255" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="159,208 202,255 147,255" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="200,209 229,215 202,255" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="229,215 245,251 202,255" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="229,215 287,213 272,259" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="229,215 272,259 245,251" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="287,213 333,208 272,259" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="333,208 311,271 272,259" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="333,208 369,213 350,258" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="333,208 350,258 311,271" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="369,213 400,206 350,258" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="400,206 396,262 350,258" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="400,206 440,213 436,259" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="400,206 436,259 396,262" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="440,213 480,226 436,259" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="480,226 490,260 436,259" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="480,226 516,213 508,267" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="480,226 508,267 490,260" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="516,213 555,207 508,267" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="555,207 547,274 508,267" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="555,207 607,222 591,273" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="555,207 591,273 547,274" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="607,222 632,224 591,273" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="632,224 644,246 591,273" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="632,224 671,224 682,248" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="632,224 682,248 644,246" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="671,224 710,231 682,248" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="710,231 710,259 682,248" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="710,231 773,210 766,252" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="710,231 766,252 710,259" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="773,210 800,220 766,252" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="800,220 800,260 766,252" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="0,260 43,270 0,300" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="43,270 40,300 0,300" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="43,270 79,249 80,300" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="43,270 80,300 40,300" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="79,249 108,272 80,300" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="108,272 120,300 80,300" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="108,272 147,255 160,300" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="108,272 160,300 120,300" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="147,255 202,255 160,300" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="202,255 200,300 160,300" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="202,255 245,251 240,300" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="202,255 240,300 200,300" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="245,251 272,259 240,300" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="272,259 280,300 240,300" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="272,259 311,271 320,300" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="272,259 320,300 280,300" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="311,271 350,258 320,300" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="350,258 360,300 320,300" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="350,258 396,262 400,300" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="350,258 400,300 360,300" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="396,262 436,259 400,300" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="436,259 440,300 400,300" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="436,259 490,260 480,300" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="436,259 480,300 440,300" fill="#fff7e6" stroke="#fff7e6" stroke-width="1"/><polygon points="490,260 508,267 480,300" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="508,267 520,300 480,300" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="508,267 547,274 560,300" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="508,267 560,300 520,300" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="547,274 591,273 560,300" fill="#ffd79a" stroke="#ffd79a" stroke-width="1"/><polygon points="591,273 600,300 560,300" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="591,273 644,246 640,300" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="591,273 640,300 600,300" fill="#fff1dc" stroke="#fff1dc" stroke-width="1"/><polygon points="644,246 682,248 640,300" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="682,248 680,300 640,300" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="682,248 710,259 720,300" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="682,248 720,300 680,300" fill="#fffaf0" stroke="#fffaf0" stroke-width="1"/><polygon points="710,259 766,252 720,300" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="766,252 760,300 720,300" fill="#ffe3b8" stroke="#ffe3b8" stroke-width="1"/><polygon points="766,252 800,260 800,300" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/><polygon points="766,252 800,300 760,300" fill="#ffeccc" stroke="#ffeccc" stroke-width="1"/></g>
 </svg></h1>
+  <button id="btnElegir" class="elegidos"></button>
   <div class="mapa-sel">
     <button id="mapaAnt" aria-label="Mapa anterior">‹</button>
     <div class="mapa-info"><b id="mapaNombre">Campo</b><small id="mapaDetalle"></small></div>
@@ -475,7 +507,6 @@
   <div class="hud-dist"><span id="hDist">0</span><small>m</small></div>
   <div class="hud-der">
     <div class="pill-monedas pill-objeto oculto" id="hObjPill"><i id="hObjIco" class="ico-obj"></i><span id="hObj">0</span></div>
-    <div class="pill-monedas pill-escudo oculto" id="hEscPill">🛡️<span id="hEsc">0</span></div>
     <div class="pill-monedas" id="hMonPill"><i class="moneda"></i><span id="hMon">0</span></div>
     <button id="btnPausa" class="icono" aria-label="Pausa">
       <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
@@ -512,7 +543,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { crearNube, hayNube, semanaDe, finDeSemana } from './nube.js';
 import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS } from './equipos.js';
 
-const VERSION = '1.11.0'; // súbela a la vez que version.json: quien tenga una anterior no puede jugar hasta actualizar
+const VERSION = '1.14.0'; // súbela a la vez que version.json: quien tenga una anterior no puede jugar hasta actualizar
 
 /* =========================================================
    Guardado
@@ -552,9 +583,12 @@ function iconoObjeto(obj){
   return svg(`<path d="M16 28 L3 11 Q16 -1 29 11 Z" fill="#ff9db5" stroke="#d9607f" stroke-width="1.3" stroke-linejoin="round"/>${p}<path d="M12 28 h8 l-2 3 h-4z" fill="#f78aa5"/>`);
 }
 const POR_DEFECTO = { nombre:'Zorrito', monedas:0, record:0, partidas:0, metros:0, skin:'rojo', skins:['rojo'],
+  foto:'rojo', // la de perfil: id de SKINS, aunque no se tenga ese animal
   mapa:'campo', mapas:['campo'], objetos:{ margarita:0, pina:0, hielo:0, concha:0 },
   consumibles:{ hucha:[0,0,0], iman:[0,0,0], doble:[0,0,0], escudo:[0,0,0], buscador:[0,0,0] }, // unidades de rango I, II y III
+  elegidos:[], // los consumibles que se llevan a la carrera, como mucho MAX_ELEGIDOS
   ajustes:{ sonido:true, musica:true, vibracion:true, calidad:'alta' } };
+const MAX_ELEGIDOS = 3;
 // La partida se guarda por duplicado: en localStorage y, en la app Android, también en las preferencias
 // nativas, porque el WebView escribe localStorage con retraso y puede perder lo último si se cierra de golpe.
 // `rev` sube en cada guardado; al arrancar gana la copia más nueva.
@@ -587,7 +621,10 @@ function cargar(d){
       for(const [k, l] of Object.entries(d.consumibles||{})) if(consumibles[k]) consumibles[k] = [0, 1, 2].map(i => l[i] || 0);
       // antes las habilidades eran permanentes: cada nivel comprado se cambia por 3 consumibles
       for(const [k, n] of Object.entries(habilidades||{})) if(consumibles[k]) consumibles[k][0] += n * 3;
-      return { ...structuredClone(POR_DEFECTO), ...resto, consumibles, ajustes:{ ...POR_DEFECTO.ajustes, ...(d.ajustes||{}) }, objetos };
+      // antes se llevaban todos: quien aún no ha elegido empieza con los primeros que tenga
+      const elegidos = (Array.isArray(d.elegidos) ? [...new Set(d.elegidos)].filter(k => consumibles[k])
+        : Object.keys(consumibles).filter(k => consumibles[k].some(Boolean))).slice(0, MAX_ELEGIDOS);
+      return { ...structuredClone(POR_DEFECTO), ...resto, consumibles, elegidos, foto:d.foto || d.skin || POR_DEFECTO.foto, ajustes:{ ...POR_DEFECTO.ajustes, ...(d.ajustes||{}) }, objetos };
     }
   }catch(e){}
   return structuredClone(POR_DEFECTO);
@@ -665,8 +702,8 @@ const CONSUMIBLES = [
     segundos:[20, 50, 120],
     desc: r => `Puedes saltar otra vez en el aire durante ${[20, 50, 120][r]} segundos.` },
   { id:'escudo', nombre:'Escudo', recetas:[{ margarita:4, pina:1 }, { margarita:2, pina:2, hielo:2 }, { pina:1, hielo:3, concha:1 }],
-    golpes:[1, 3, 6],
-    desc: r => `Aguanta ${['un golpe', 'tres golpes', 'seis golpes'][r]} sin chocar.` },
+    segundos:[30, 45, 60],
+    desc: r => `Te protege de todos los choques durante ${[30, 45, 60][r]} segundos.` },
   { id:'buscador', nombre:'Lupa', recetas:[{ margarita:3, pina:3 }, { margarita:3, pina:1, hielo:2 }, { margarita:2, hielo:1, concha:2 }],
     hallazgos:[10, 18, 30],
     desc: r => `Hace aparecer ${[10, 18, 30][r]} objetos del mapa más adelante.` },
@@ -698,9 +735,9 @@ const costeHTML = coste => `<span class="costes">${Object.entries(coste).map(([k
 // Aviso del menú: una apariencia que ya puedas desbloquear con objetos
 const hayDesbloqueable = () => SKINS.some(k => k.coste && !save.skins.includes(k.id) && tiene(k.coste));
 // Animales en el orden en que salen en Apariencia
-const ESPECIES = [{ id:'zorro', nombre:'Zorro', emo:'🦊' }, { id:'oso', nombre:'Oso', emo:'🐻' }, { id:'perro', nombre:'Perro', emo:'🐶' },
-  { id:'gato', nombre:'Gato', emo:'🐱' }, { id:'cerdo', nombre:'Cerdo', emo:'🐷' }, { id:'oveja', nombre:'Oveja', emo:'🐑' },
-  { id:'vaca', nombre:'Vaca', emo:'🐮' }, { id:'caballo', nombre:'Caballo', emo:'🐴' }, { id:'ardilla', nombre:'Ardilla', emo:'🐿️' }];
+const ESPECIES = [{ id:'zorro', nombre:'Zorro' }, { id:'oso', nombre:'Oso' }, { id:'perro', nombre:'Perro' },
+  { id:'gato', nombre:'Gato' }, { id:'cerdo', nombre:'Cerdo' }, { id:'oveja', nombre:'Oveja' },
+  { id:'vaca', nombre:'Vaca' }, { id:'caballo', nombre:'Caballo' }, { id:'ardilla', nombre:'Ardilla' }];
 // Cabezas en SVG de los animales nuevos (contenido del <svg> de 64x64)
 const CABEZAS = {
   perro: (M, L, D, N, b) => `
@@ -758,6 +795,7 @@ const CABEZAS = {
     <circle cx="24" cy="30" r="1" fill="#fff"/><circle cx="40" cy="30" r="1" fill="#fff"/>`,
 };
 // Cabeza del personaje en SVG con los colores de su apariencia (botón Apariencia y tarjetas)
+const cabezaDe = id => cabezaSVG(SKINS.find(s => s.id === id) || SKINS[0]);
 function cabezaSVG(s){
   const c = n => '#' + n.toString(16).padStart(6, '0');
   const M = c(s.main), L = c(s.light), D = c(s.dark), N = '#15110d', borde = 'stroke="rgba(0,0,0,.18)" stroke-width="1.2" stroke-linejoin="round"';
@@ -1611,7 +1649,7 @@ function actualizarFondoMenu(){
 /* =========================================================
    Estado de partida
    ========================================================= */
-const P = { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, escudos:0, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, hundido:false, efectos:{}, buscar:0, rangos:{} };
+const P = { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, hundido:false, efectos:{}, buscar:0, lupaZ:0, lupa:0, lupaTotal:0, rangos:{} };
 let estado = 'menu';          // menu | jugando | pausa | choque | fin
 let vel = V0, velMult = 1, tJuego = 0, distancia = 0, monedasRun = 0;
 let filaZ = 0, decorZ = 0, fase = 0, tiempo = 0, mezclaCam = 0, tChoque = 0;
@@ -1972,8 +2010,25 @@ function ponerObjeto(carril, z, uso){
   return true;
 }
 function quitarObjeto(i){
+  if(objetosMapa[i].lupa) P.lupa--;
   scene.remove(objetosMapa[i].g);
   objetosMapa[i] = objetosMapa[objetosMapa.length - 1]; objetosMapa.pop();
+}
+// Lupa: reparte sus objetos por todo el camino ya generado, también en pasillos, slaloms y placas de hielo.
+// P.buscar son los que faltan por poner y P.lupa los que faltan por pasar (lo que enseña el anillo del botón).
+function carrilDespejado(c, z){
+  const x = c * CARRIL, cerca = o => Math.abs(o.x - x) < o.ancho + 0.3 && Math.abs(o.z - z) < o.prof + 4;
+  return !obst.some(cerca) && !terrenos.some(t => t.tipo === 'arena' && cerca(t));
+}
+function sembrarLupa(){
+  // hasta 6 m antes de la próxima fila, que aún no se sabe qué carriles ocupará
+  while(P.buscar > 0 && P.lupaZ > filaZ + 6){
+    const z = P.lupaZ, libres = objetosMapa.some(o => Math.abs(o.g.position.z - z) < 8) ? [] : [-1, 0, 1].filter(c => carrilDespejado(c, z));
+    if(libres.length && ponerObjeto(pick(libres), z)){
+      objetosMapa[objetosMapa.length - 1].lupa = true;
+      P.buscar--; P.lupaZ -= Math.max(14, vel * 0.9);
+    } else P.lupaZ -= 1.5;
+  }
 }
 function ponerMoneda(carril, z, y){
   const x = carril * CARRIL;
@@ -2110,13 +2165,10 @@ function generarFila(z, hueco){
     const libres = carriles.filter(c => ocupado[c] !== 'roca');
     if(libres.length && ponerObjeto(pick(libres), z - hueco * 0.5, pick(CONSUMIBLES).id)){ proxUsoZ = z - rnd(...USO_CADA); return 0; }
   }
-  // objeto único del mapa: uno cada 150-260 m (o en cada fila con la Lupa), a mitad de hueco y en un carril sin roca
-  if(z < proxObjetoZ || P.buscar > 0){
+  // objeto único del mapa: uno cada 150-260 m, a mitad de hueco y en un carril sin roca
+  if(z < proxObjetoZ){
     const libres = carriles.filter(c => ocupado[c] !== 'roca');
-    if(libres.length && ponerObjeto(pick(libres), z - hueco * 0.5)) {
-      if(P.buscar > 0) P.buscar--;
-      if(z < proxObjetoZ) proxObjetoZ = z - rnd(150, 260);
-    }
+    if(libres.length && ponerObjeto(pick(libres), z - hueco * 0.5)) proxObjetoZ = z - rnd(150, 260);
   }
   return 0;
 }
@@ -2137,7 +2189,7 @@ function reiniciarMundo(){
   limpiarDetras(-Infinity);
   objetosRun = {}; proxObjetoZ = -120; proxUsoZ = -rnd(...USO_PRIMERO);
   zonas.length = 1; zonas[0].bioma = mapaActual;
-  Object.assign(P, { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, escudos:0, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, hundido:false, efectos:{}, buscar:0, rangos:{} });
+  Object.assign(P, { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, hundido:false, efectos:{}, buscar:0, lupaZ:0, lupa:0, lupaTotal:0, rangos:{} });
   velMult = 1; carrilSeguro = 0;
   vel = V0; tJuego = 0; distancia = 0; monedasRun = 0;
   decorZ = 14; filaZ = -50;
@@ -2330,7 +2382,7 @@ addEventListener('keydown', e => {
   else if(k === 'arrowup' || k === 'w' || k === ' ') { saltar(); e.preventDefault(); }
   else if(k === 'arrowdown' || k === 's') bajar();
   else if(k === 'escape' || k === 'p') { if(estado === 'jugando') pausar(); else if(estado === 'pausa') reanudar(); }
-  else if(estado === 'jugando' && k >= '1' && k <= '5') usarConsumible(CONSUMIBLES[k - 1].id);
+  else if(estado === 'jugando' && k >= '1' && k <= String(MAX_ELEGIDOS)) usarConsumible(save.elegidos[k - 1]);
   else if(k === 'enter' && estado === 'menu' && document.getElementById('velo').classList.contains('oculto')) empezar();
 });
 let toque = null, tDesliz = 0;
@@ -2359,7 +2411,7 @@ function sueloBajo(yAntes){
   for(const o of obst) if(o.plataforma && yAntes >= o.alto - 0.1 && encima(o)) suelo = Math.max(suelo, o.alto);
   return suelo;
 }
-// Escudo: burbuja alrededor del personaje mientras quedan escudos
+// Escudo: burbuja alrededor del personaje mientras dura; rompe todo lo que toca
 const burbuja = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 1),
   new THREE.MeshBasicMaterial({ color:0x7fd6ff, transparent:true, opacity:0.3, depthWrite:false, fog:false }));
 burbuja.add(new THREE.LineSegments(new THREE.WireframeGeometry(burbuja.geometry),
@@ -2368,13 +2420,11 @@ burbuja.visible = false; scene.add(burbuja);
 function romperObstaculo(i){
   const o = obst[i];
   devolver(o.m); obst[i] = obst[obst.length - 1]; obst.pop();
-  gastarEscudo();
+  golpeEscudo();
 }
-function gastarEscudo(){
-  P.escudos--; P.tInvul = 0.6;
+function golpeEscudo(){
+  P.tInvul = 0.6;
   sfx.escudo(); vibrar([30, 30, 30]);
-  hEsc.textContent = P.escudos; hEscPill.classList.toggle('oculto', P.escudos <= 0);
-  hEscPill.classList.remove('salta'); void hEscPill.offsetWidth; hEscPill.classList.add('salta');
 }
 function actualizarJuego(dt){
   tJuego += dt;
@@ -2410,7 +2460,7 @@ function actualizarJuego(dt){
   if(P.terreno === 'hielo' && terrenoAntes !== 'hielo'){ sfx.hielo(); P.bufSalto = 0; }
   P.enHielo += ((P.terreno === 'hielo' ? 1 : 0) - P.enHielo) * Math.min(1, dt * 10);
   if(P.terreno === 'arena' && P.tInvul <= 0){
-    if(P.escudos > 0){ gastarEscudo(); P.vy = SALTO * 0.8; P.enSuelo = false; P.tSalto = 0; P.terreno = null; } // el escudo te saca de un bote
+    if(P.efectos.escudo){ golpeEscudo(); P.vy = SALTO * 0.8; P.enSuelo = false; P.tSalto = 0; P.terreno = null; } // el escudo te saca de un bote
     else { hundirse(); return; }
   }
 
@@ -2418,6 +2468,7 @@ function actualizarJuego(dt){
   pintarEfectos();
 
   while(filaZ > P.z - HORIZONTE)siguienteFila();
+  sembrarLupa();
   generarDecor(P.z - HORIZONTE);
 
   // choques
@@ -2425,8 +2476,8 @@ function actualizarJuego(dt){
   for(let i = obst.length - 1; i >= 0; i--){
     const o = obst[i];
     if(encima(o) && P.y < o.alto - 0.08){
+      if(P.efectos.escudo){ romperObstaculo(i); continue; }
       if(P.tInvul > 0) continue;
-      if(P.escudos > 0){ romperObstaculo(i); continue; }
       chocar(); return;
     }
   }
@@ -2649,11 +2700,12 @@ function bucle(ahora){
     ob.g.children[1].scale.setScalar(1 + Math.sin(tiempo * 5) * 0.08);
   }
   actualizarZorro(dt);
-  burbuja.visible = estado === 'jugando' && (P.escudos > 0 || P.tInvul > 0);
+  burbuja.visible = estado === 'jugando' && (P.efectos.escudo || P.tInvul > 0);
   if(burbuja.visible){
     burbuja.position.set(P.x, P.y + 0.75, P.z);
     burbuja.rotation.y = tiempo; burbuja.scale.setScalar(1 + Math.sin(tiempo * 4) * 0.04 + Math.max(0, P.tInvul) * 0.6);
-    const op = P.escudos > 0 ? 1 : P.tInvul / 0.6;
+    // los últimos 4 segundos parpadea: se va a acabar
+    const op = P.efectos.escudo ? (P.efectos.escudo.t < 4 && Math.sin(tiempo * 12) < 0 ? 0.25 : 1) : P.tInvul / 0.6;
     burbuja.material.opacity = 0.3 * op; burbuja.children[0].material.opacity = 0.55 * op;
   }
   zorro.raiz.visible = !(estado === 'jugando' && P.tInvul > 0 && Math.sin(tiempo * 40) > 0);
@@ -2673,7 +2725,6 @@ function bucle(ahora){
 const $ = id => document.getElementById(id);
 const menuEl = $('menu'), hudEl = $('hud'), velo = $('velo'), panel = $('panel');
 const hDist = $('hDist'), hMon = $('hMon'), hMonPill = $('hMonPill'), hObj = $('hObj'), hObjIco = $('hObjIco'), hObjPill = $('hObjPill');
-const hEsc = $('hEsc'), hEscPill = $('hEscPill');
 
 let mapaVista = MAPAS.findIndex(m => m.id === mapaActual);
 const costeMapa = m => ({ [m.requiere.obj]:m.requiere.n });
@@ -2708,15 +2759,31 @@ $('mapaSig').onclick = () => cambiarMapa(1);
 function refrescarAvisos(){
   $('aparienciaAviso').classList.toggle('oculto', !hayDesbloqueable());
 }
+// Tres huecos sobre el mapa con lo que se lleva a la carrera; al tocarlos se elige
+const unidades = id => save.consumibles[id].reduce((a, b) => a + b, 0);
+function refrescarElegidos(){
+  const { elegidos } = save;
+  $('btnElegir').innerHTML = Array.from({ length:MAX_ELEGIDOS }, (_, i) => elegidos[i]
+    ? `<span class="${unidades(elegidos[i]) ? '' : 'gastado'}"><i>${iconoConsumible(elegidos[i])}</i><em>${unidades(elegidos[i])}</em></span>` : '<span class="libre">+</span>').join('');
+  $('btnElegir').setAttribute('aria-label', `Elegir objetos para la carrera. ${elegidos.length ? 'Llevas ' + elegidos.map(id => `${consumible(id).nombre} (${unidades(id)})`).join(', ') : 'No llevas ninguno'}`);
+}
+$('btnElegir').onclick = () => { sfx.boton(); abrirPanel('elegir'); };
+function alternarElegido(id){
+  const { elegidos } = save, i = elegidos.indexOf(id);
+  if(i >= 0) elegidos.splice(i, 1);
+  else if(elegidos.length < MAX_ELEGIDOS && unidades(id)) elegidos.push(id);
+  else return;
+  sfx.posar(); vibrar(10); guardar(); repintarPanel(); refrescarElegidos();
+  panel.querySelector(`[data-id="${id}"]`)?.focus({ preventScroll:true });
+}
 function refrescarMenu(){
-  refrescarMapa();
+  refrescarMapa(); refrescarElegidos();
   $('mNombre').textContent = save.nombre;
   $('mRecord').textContent = save.record;
   $('mMonedas').textContent = save.monedas;
   refrescarAvisos();
-  const esp = (SKINS.find(k => k.id === save.skin) || SKINS[0]).especie;
-  $('iconoApariencia').innerHTML = cabezaSVG(SKINS.find(k => k.id === save.skin) || SKINS[0]);
-  $('mAvatar').textContent = save.skin === 'polar' ? '🐻‍❄️' : (ESPECIES.find(e => e.id === (esp || 'zorro')) || ESPECIES[0]).emo;
+  $('iconoApariencia').innerHTML = cabezaDe(save.skin);
+  $('mAvatar').innerHTML = cabezaDe(save.foto);
 }
 function abrirMapa(m){
   if(!pagar(costeMapa(m))){ sfx.resbalon(); return; }
@@ -2808,17 +2875,18 @@ function empezar(){
   reiniciarMundo();
   estado = 'jugando';
   hDist.textContent = '0'; hMon.textContent = '0'; hObjPill.classList.add('oculto');
-  hEsc.textContent = P.escudos; hEscPill.classList.toggle('oculto', P.escudos <= 0);
   pintarUsos();
   menuEl.classList.add('oculto'); hudEl.classList.remove('oculto');
 }
 // ---------- Consumibles en la carrera ----------
-// Un botón por tipo; se gasta primero el de rango más alto
+// Un botón por cada uno de los elegidos; se gasta primero el de rango más alto.
+// Los demás solo salen mientras dura uno cogido del camino, y sin unidades: no se pueden gastar.
 const hUsos = $('hUsos');
-const usoActivo = id => id === 'escudo' ? P.escudos > 0 : id === 'buscador' ? P.buscar > 0 : !!P.efectos[id];
+const usoActivo = id => id === 'buscador' ? P.lupa > 0 : !!P.efectos[id];
 function pintarUsos(){
-  hUsos.innerHTML = CONSUMIBLES.map(c => {
-    const n = save.consumibles[c.id], total = n[0] + n[1] + n[2], rango = n.findLastIndex(Boolean);
+  const { elegidos } = save, orden = [...elegidos.map(consumible), ...CONSUMIBLES.filter(c => !elegidos.includes(c.id))];
+  hUsos.innerHTML = orden.map(c => {
+    const n = elegidos.includes(c.id) ? save.consumibles[c.id] : [0, 0, 0], total = n[0] + n[1] + n[2], rango = n.findLastIndex(Boolean);
     if(!total && !usoActivo(c.id)) return '';
     return `<button class="uso ${total ? '' : 'agotado'}" data-id="${c.id}" aria-label="Usar ${c.nombre}${rango > 0 ? ' ' + RANGOS[rango] : ''}, tienes ${total}"><i>${iconoConsumible(c.id)}</i>${rango > 0 ? `<em class="rango">${RANGOS[rango]}</em>` : ''}<em class="cuantos">${total}</em></button>`;
   }).join('');
@@ -2827,7 +2895,7 @@ function pintarUsos(){
 function pintarEfectos(){
   for(const b of hUsos.children){
     const id = b.dataset.id, ef = P.efectos[id], activo = usoActivo(id);
-    b.style.setProperty('--p', ef ? Math.ceil(ef.t / ef.total * 100) : activo ? 100 : 0);
+    b.style.setProperty('--p', ef ? Math.ceil(ef.t / ef.total * 100) : activo ? Math.ceil(P.lupa / P.lupaTotal * 100) : 0);
     if(b.classList.contains('agotado') && !activo) b.remove();
   }
 }
@@ -2839,13 +2907,15 @@ function activarConsumible(id, rango){
   if(c.segundos){
     const t = c.segundos[rango] + (suma ? P.efectos[id].t : 0);
     P.efectos[id] = { t, total:t, rango:P.rangos[id] };
-  } else if(id === 'escudo'){
-    P.escudos = c.golpes[rango] + (suma ? P.escudos : 0);
-    hEsc.textContent = P.escudos; hEscPill.classList.remove('oculto');
-  } else P.buscar = c.hallazgos[rango] + (suma ? P.buscar : 0);
+  } else {
+    if(!suma){ P.buscar = P.lupa = 0; for(const o of objetosMapa) o.lupa = false; }
+    if(!P.buscar) P.lupaZ = Math.min(P.z - Math.max(14, vel), ...objetosMapa.filter(o => o.lupa).map(o => o.g.position.z - 14)); // empieza a la vista, a un segundo
+    P.buscar += c.hallazgos[rango]; P.lupa += c.hallazgos[rango]; P.lupaTotal = P.lupa;
+  }
   sfx.usar(); vibrar(25); pintarUsos();
 }
 function usarConsumible(id){
+  if(!save.elegidos.includes(id)) return;
   const n = save.consumibles[id], rango = n.findLastIndex(Boolean);
   if(estado !== 'jugando' || rango < 0 || rangoActivo(id) >= rango) return; // con uno igual o mejor en marcha no se gasta otro sin querer
   n[rango]--; guardar();
@@ -2927,7 +2997,7 @@ function plazoRanking(){
 function rankingHTML(filas){
   const mia = marcaSemana();
   const lista = filas.length ? `<ol class="r-lista">${filas.map((f, i) => `<li class="${f.yo ? 'yo' : ''}"><span class="r-puesto">${i + 1}</span>
-      <i class="cabeza">${cabezaSVG(SKINS.find(s => s.id === f.skin) || SKINS[0])}</i><span class="r-nombre">${esc(nombreDe(f))}${f.yo ? ' (tú)' : ''}</span><span class="r-metros">${f.metros} m</span>${masHTML(f, 'ranking')}</li>`).join('')}</ol>`
+      <i class="cabeza">${cabezaDe(f.skin)}</i><span class="r-nombre">${esc(nombreDe(f))}${f.yo ? ' (tú)' : ''}</span><span class="r-metros">${f.metros} m</span>${masHTML(f, 'ranking')}</li>`).join('')}</ol>`
     : '<p class="r-vacio">Esta semana aún no hay marcas. ¡Estrena tú el ranking!</p>';
   const tuya = mia ? `Tu mejor carrera de esta semana: ${mia} m.` : '';
   return lista + (filas.some(f => f.yo) ? '' : `<p class="r-tuya">${tuya || 'Esta semana aún no has corrido.'}</p>`);
@@ -2977,8 +3047,17 @@ function equipoPerfilHTML(){
 }
 
 const PANELES = {
+  elegir: () => { const { elegidos } = save, lleno = elegidos.length >= MAX_ELEGIDOS; return `${titulo(`Elige ${MAX_ELEGIDOS} objetos`)}
+    <p class="texto e-texto" aria-live="polite"><b>${elegidos.length} de ${MAX_ELEGIDOS}</b> ${lleno ? 'Para cambiar, quita uno.' : CONSUMIBLES.some(c => unidades(c.id)) ? 'Toca los que quieras llevar.' : 'Aún no tienes ninguno: hazlos en la Forja.'}</p>
+    <div class="e-lista">${CONSUMIBLES.map(c => { const n = save.consumibles[c.id], puesto = elegidos.includes(c.id), hay = unidades(c.id);
+      return `<button class="e-obj" data-accion="elegir" data-id="${c.id}" aria-pressed="${puesto}" ${puesto || (hay && !lleno) ? '' : 'disabled'}><i>${iconoConsumible(c.id)}</i>
+        <span><b>${c.nombre}</b><small>${hay ? c.desc(n.findLastIndex(Boolean)) : 'No te queda ninguno.'}</small>${hay ? `<span class="e-niveles">${n.map((q, r) => q ? `<em>${RANGOS[r]} × ${q}</em>` : '').join('')}</span>` : ''}</span>
+        <u aria-hidden="true">${puesto ? '✓' : ''}</u></button>`; }).join('')}</div>
+    <button class="btn" data-accion="cerrar">Listo</button>
+    <button class="btn suave" data-accion="ir-menu" data-menu="taller">Ir a la Forja</button>`; },
+
   perfil: () => `${titulo('Perfil')}
-    <div class="p-cab"><button class="p-foto cabeza" data-accion="ir-menu" data-menu="apariencia" aria-label="Foto de perfil: cambiar de animal">${cabezaSVG(SKINS.find(k => k.id === save.skin) || SKINS[0])}<em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></em></button>
+    <div class="p-cab"><button class="p-foto cabeza" data-accion="ver-fotos" aria-label="Cambiar foto de perfil">${cabezaDe(save.foto)}<em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></em></button>
       <label class="campo">Nombre<input id="inNombre" maxlength="14" value="${esc(save.nombre)}" autocomplete="off"></label></div>
     <div id="perfilEquipo">${equipoPerfilHTML()}</div>
     <div class="stats">
@@ -2987,6 +3066,10 @@ const PANELES = {
     </div>
     <div class="coleccion">${MAPAS.map(m => `<div><i class="ico-obj">${iconoObjeto(m.obj)}</i>${save.objetos[m.obj] || 0}<small>${m.objNombre}</small></div>`).join('')}</div>
     <button class="btn" data-accion="cerrar">Listo</button>`,
+
+  foto: () => `${titulo('Foto de perfil', false)}
+    <div class="p-fotos">${SKINS.map(s => `<button class="cabeza" data-accion="foto" data-id="${s.id}" aria-label="${s.nombre}" aria-pressed="${s.id === save.foto}">${cabezaSVG(s)}</button>`).join('')}</div>
+    <button class="btn suave" data-accion="ver-perfil">Volver</button>`,
 
   opciones: () => { const v = visto, oculto = ocultos.has(v.id), quieto = v.enviada || v.aviso === 'Enviando…' ? 'disabled' : ''; return `${titulo(v.tipo === 'equipo' ? 'Denunciar equipo' : oculto ? 'Jugador oculto' : esc(v.texto))}
     <p class="texto">${v.tipo === 'equipo' ? 'Avísanos si el nombre o la descripción del equipo son ofensivos.' : 'Si lo ocultas, dejarás de ver su nombre en este dispositivo.'}</p>
@@ -3136,7 +3219,7 @@ function tallerHTML(){
   const chispas = Array.from({ length:16 }, (_, i) => { const a = i * 22.5 * Math.PI / 180, d = 90 + (i * 37 % 60); return `<b class="chispa" style="--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d).toFixed(0)}px"></b>`; }).join('');
   // texto bajo la mesa
   let tit, txt;
-  if(hecho){ tit = `¡${nombreRango(hecho.c, hecho.rango)} ${hecho.rango ? 'fusionad' : 'forjad'}${hecho.c.nombre.endsWith('a') ? 'a' : 'o'}!`; txt = 'Tócalo durante la carrera para usarlo.'; }
+  if(hecho){ tit = `¡${nombreRango(hecho.c, hecho.rango)} ${hecho.rango ? 'fusionad' : 'forjad'}${hecho.c.nombre.endsWith('a') ? 'a' : 'o'}!`; txt = save.elegidos.includes(hecho.c.id) ? 'Tócalo durante la carrera para usarlo.' : `Ya llevas ${MAX_ELEGIDOS} objetos: elige en Inicio si quieres cambiar uno por este.`; }
   else if(res){
     const total = cuantosObjetos(res.falta), sin = Object.keys(res.falta).find(k => (save.objetos[k] || 0) - enMesa(k) < res.falta[k]);
     tit = nombreRango(res.c, rango); txt = res.c.desc(rango);
@@ -3202,7 +3285,10 @@ function crearEnMesa(){
   const n = save.consumibles[res.c.id];
   save.monedas -= MONEDAS_RANGO[res.rango];
   if(res.rango) n[res.rango - 1]--;
-  n[res.rango]++; guardar();            // se guarda ya: cerrar a mitad de la animación no pierde nada
+  n[res.rango]++;
+  // si queda un hueco para la carrera, lo recién hecho lo ocupa
+  if(save.elegidos.length < MAX_ELEGIDOS && !save.elegidos.includes(res.c.id)) save.elegidos.push(res.c.id);
+  guardar();            // se guarda ya: cerrar a mitad de la animación no pierde nada
   mesa.forjando = true;
   const turno = mesa.turno;
   $('mesa').classList.remove('lista'); void $('mesa').offsetWidth; $('mesa').classList.add('forjando');
@@ -3247,7 +3333,7 @@ const eqBarra = (nombre, volver) => `<div class="t-cab">${volver ? '<button clas
     ${volver ? '' : `<div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div>`}</div>`;
 const eqFicha = e => `${escudoHTML(e.escudo)}<h3>${esc(e.nombre)}</h3>${e.descripcion ? `<p>${esc(e.descripcion)}</p>` : ''}`;
 const eqMiembros = (e, huecos) => `<div class="eq-sub"><span>Jugadores</span><span>${e.miembros.length} de ${MAX_MIEMBROS}</span></div>
-    <ul class="eq-lista">${e.miembros.map(m => `<li><i class="cabeza">${cabezaSVG(SKINS.find(k => k.id === m.skin) || SKINS[0])}</i><span>${esc(nombreDe(m))}</span>
+    <ul class="eq-lista">${e.miembros.map(m => `<li><i class="cabeza">${cabezaDe(m.skin)}</i><span>${esc(nombreDe(m))}</span>
       ${m.yo ? '<em>Tú</em>' : ''}${m.jefe ? '<em class="jefe">Jefe</em>' : ''}${masHTML(m, 'equipos')}</li>`).join('')}
       ${huecos ? '<li class="libre"><i></i><span>Libre</span></li>'.repeat(Math.max(0, MAX_MIEMBROS - e.miembros.length)) : ''}</ul>`;
 const eqPiezas = (clave, titulo, lista, dibujo) => `<div class="eq-sub">${titulo}</div><div class="eq-piezas">${Object.keys(lista).map(id =>
@@ -3421,9 +3507,13 @@ function cerrarPanel(){
 panel.addEventListener('click', e => {
   const b = e.target.closest('[data-accion]'); if(!b) return;
   const a = b.dataset.accion;
-  if(a !== 'probar' && !a.startsWith('mesa-')) sfx.boton();
+  if(a !== 'probar' && a !== 'elegir' && !a.startsWith('mesa-')) sfx.boton();
   if(a === 'cerrar') cerrarPanel();
   else if(a === 'salir') nube.salir();
+  else if(a === 'elegir') alternarElegido(b.dataset.id);
+  else if(a === 'ver-fotos'){ apuntarNombre(); abrirPanel('foto'); }
+  else if(a === 'ver-perfil') abrirPanel('perfil');
+  else if(a === 'foto'){ save.foto = b.dataset.id; guardar(); refrescarMenu(); abrirPanel('perfil'); equipos?.cargar(); } // cargar() también se la enseña al equipo
   else if(a === 'ir-menu') irAMenu(b.dataset.menu);
   else if(a === 'ver-ranking') abrirRanking();
   else if(a === 'opciones'){ visto = opciones[b.dataset.i]; abrirPanel('opciones'); }
@@ -3509,11 +3599,11 @@ if(hayNube) nube = crearNube({
     if(v && save.nombre === POR_DEFECTO.nombre){ save.nombre = v.slice(0, 14); guardar(); refrescarMenu(); if(panelActual === 'perfil') repintarPanel(); }
   },
   alCambiar(){ cuentaEquipos(); const c = $('cuenta'), el = $('eliEstado'); if(c) c.innerHTML = cuentaHTML(); if(el) el.textContent = nube.estado; pintarEntrada(); },
-  marca:() => marcaSemana() ? { semana:save.semana.n, metros:marcaSemana(), nombre:save.nombre, skin:save.skin } : null,
+  marca:() => marcaSemana() ? { semana:save.semana.n, metros:marcaSemana(), nombre:save.nombre, skin:save.foto } : null,
   elegir:() => abrirPanel('conflicto'),
 });
 if(nube) equipos = crearEquipos(nube, {
-  ficha:() => ({ nombre:save.nombre, skin:save.skin }),
+  ficha:() => ({ nombre:save.nombre, skin:save.foto }),
   alCambiar(){
     if(panelActual === 'equipos') repintarPanel();
     else if(panelActual === 'perfil') $('perfilEquipo').innerHTML = equipoPerfilHTML(); // solo el equipo: el nombre puede estar a medio escribir

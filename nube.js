@@ -47,6 +47,7 @@ async function pedir(url, { token, cuerpo } = {}){
 //   vaciar()           la cuenta ha salido y su partida ya está en la nube: se quita de este dispositivo
 //   alCambiar()        hay que repintar la cuenta
 //   marca()            { semana, metros, nombre, skin } con lo mejor de esta semana, o null; es lo único que ven los demás
+//                      (`skin` es la foto de perfil: el campo se llama así desde que era el animal puesto)
 //   elegir()           las dos partidas han avanzado por separado: que decida el jugador
 export function crearNube(juego){
   const plugins = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins : null;
@@ -241,7 +242,8 @@ export function crearNube(juego){
     if(alli === aqui) return anotar(fila.version, aqui);
     if(copia?.version === fila.version){ if(!await escribir(aqui, fila.version)) repetir = true; return; }
     if(!juego.puedeCambiar()){ pendiente = true; return; }
-    if(copia?.contenido === aqui || juego.vacia()){
+    // la copia puede ser de una versión del juego que guardaba menos cosas: se compara ya puesta al día
+    if((copia?.contenido && juego.normalizar(JSON.parse(copia.contenido)) === aqui) || juego.vacia()){
       juego.adoptar(fila.data);
       return anotar(fila.version, alli);
     }
