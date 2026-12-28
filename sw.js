@@ -22,7 +22,7 @@ self.addEventListener('activate', (event) => {
 // instead of waiting on a new service worker install to refresh the cache.
 self.addEventListener('fetch', (event) => {
   // La cuenta y la partida en la nube nunca salen de la caché: una copia vieja se tomaría por la actual.
-  if (new URL(event.request.url).hostname.endsWith('.supabase.co')) return;
+  if (new URL(event.request.url).hostname.endsWith('.googleapis.com')) return;
   event.respondWith(
     fetch(event.request)
       .then((response) => {

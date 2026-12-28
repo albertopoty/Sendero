@@ -22,8 +22,9 @@ Runner 3D low-poly (estilo Temple Run / Subway Surfers) hecho con Three.js en un
 - Música propia generada con Web Audio (una tranquila para el menú y otra de acción en partida) y sonido de pasos según el terreno. Se puede quitar en Ajustes.
 - Progreso guardado en el dispositivo: `localStorage` y, en la app Android, también en las preferencias nativas (`@capacitor/preferences`). Funciona como PWA.
 - **Cuenta de Google** (en Perfil, opcional): copia la partida a la nube para seguirla en otro dispositivo. Sin cuenta o sin conexión se juega igual. Si dos dispositivos avanzan por separado, el juego pregunta con qué partida seguir.
-  - El código está en `nube.js` y la tabla en `supabase/sendero_saves.sql`. El proyecto de Supabase es `sendero`, solo para este juego.
-  - En Supabase, *Authentication → URL Configuration → Redirect URLs* tiene que incluir `https://albertopoty.github.io/Sendero/` y `io.github.albertopoty.sendero://login`.
+  - Usa Firebase (Authentication y Firestore) en el plan gratis Spark. El código está en `nube.js`, con los datos públicos del proyecto en `CONFIG` (si `apiKey` está vacío, el botón no aparece), y las reglas de acceso en `firestore.rules`, que se publican a mano en la consola.
+  - Web: `albertopoty.github.io` tiene que estar en *Authentication → Settings → Authorized domains*.
+  - APK: la huella SHA-1 de `android/app/sendero.keystore` tiene que estar en la app Android del proyecto de Firebase. Si cambia la clave de firma, hay que añadir la nueva.
 
 ## Controles
 - Móvil: desliza ← → para cambiar de carril, ↑ para saltar, ↓ para bajar rápido.

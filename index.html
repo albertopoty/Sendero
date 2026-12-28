@@ -411,7 +411,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { crearNube } from './nube.js';
+import { crearNube, hayNube } from './nube.js';
 
 const VERSION = '1.6.0';
 
@@ -3064,7 +3064,7 @@ velo.addEventListener('click', e => {
 });
 
 $('btnJugar').onclick = empezar;
-$('btnPerfil').onclick = () => { sfx.boton(); abrirPanel('perfil'); };
+$('btnPerfil').onclick = () => { sfx.boton(); abrirPanel('perfil'); nube?.preparar(); };
 $('btnAjustes').onclick = () => { sfx.boton(); abrirPanel('ajustes'); };
 $('btnPausa').onclick = () => { if(estado === 'jugando'){ sfx.boton(); pausar(); } };
 
@@ -3080,7 +3080,7 @@ $('cargando').remove();
 requestAnimationFrame(t => { ultimo = t; bucle(t); });
 
 // Cuenta de Google: va aparte del arranque para que el juego nunca espere a la red
-nube = crearNube({
+if(hayNube) nube = crearNube({
   contenido:() => contenido(save),
   normalizar:d => contenido(cargar(d)),
   vacia:() => !save.partidas && !save.monedas,
@@ -3102,8 +3102,7 @@ nube = crearNube({
   alCambiar(){ const c = $('cuenta'); if(c) c.innerHTML = cuentaHTML(); },
   elegir:() => abrirPanel('conflicto'),
 });
-if(new URLSearchParams(location.search).has('code')) abrirPanel('perfil'); // vuelve de Google: que se vea que ha entrado
-nube.arrancar();
+nube?.arrancar();
 
 // En la app Android (Capacitor) los archivos ya van dentro de la APK: no hace falta service worker.
 if('serviceWorker' in navigator && !window.Capacitor && location.protocol === 'https:' && !location.hostname.endsWith('claudeusercontent.com')){

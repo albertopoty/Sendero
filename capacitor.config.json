@@ -6,8 +6,13 @@
     "backgroundColor": "#a8dcef"
   },
   "plugins": {
-    "App": {
-      "disableBackButtonHandler": true
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "facebook": false,
+        "apple": false,
+        "twitter": false
+      }
     }
   }
 }
