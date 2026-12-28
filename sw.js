@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sendero3d-v5';
+const CACHE_NAME = 'sendero3d-v6';
 const ASSETS = ['./index.html', './nube.js', './equipos.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -23,6 +23,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   // La cuenta y la partida en la nube nunca salen de la caché: una copia vieja se tomaría por la actual.
   if (new URL(event.request.url).hostname.endsWith('.googleapis.com')) return;
+  // Tampoco la versión publicada: sin conexión, una copia vieja diría que no hay nada que actualizar.
+  if (event.request.url.endsWith('/version.json')) return;
   event.respondWith(
     fetch(event.request)
       .then((response) => {
