@@ -1,0 +1,148 @@
+// Equipos de hasta 5 jugadores, guardados en Firestore a través de la sesión de nube.js.
+// Cada equipo es un solo documento con sus miembros dentro, así que verlo entero cuesta una lectura.
+// El tope de miembros y que nadie esté en dos equipos lo garantizan las reglas (firestore.rules), no este archivo.
+export const MAX_MIEMBROS = 5;
+export const LARGO = { nombreMin:3, nombre:20, descripcion:100, codigo:6 };
+const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin I, L, O, 0 ni 1, que se confunden al dictarlo
+
+export const limpiarCodigo = texto => texto.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, LARGO.codigo);
+const codigoNuevo = () => Array.from(crypto.getRandomValues(new Uint32Array(LARGO.codigo)), n => LETRAS[n % LETRAS.length]).join('');
+
+// Valores de Firestore: aquí solo hacen falta textos, enteros y mapas
+const aValor = v => typeof v === 'string' ? { stringValue:v } : typeof v === 'number' ? { integerValue:String(v) } : { mapValue:{ fields:aCampos(v) } };
+const aCampos = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, aValor(v)]));
+const deCampos = (campos = {}) => Object.fromEntries(Object.entries(campos).map(([k, v]) =>
+  [k, v.mapValue ? deCampos(v.mapValue.fields) : 'integerValue' in v ? Number(v.integerValue) : v.stringValue]));
+
+class Aviso extends Error {} // mensaje pensado para el jugador
+const sinPermiso = e => e.estado === 403;
+const porAntiguedad = miembros => Object.entries(miembros).sort((a, b) => a[1].desde - b[1].desde);
+
+// nube: { uid, leer(ruta), confirmar(cambios) } de nube.js
+// ficha(): { nombre, skin } con los que el equipo ve al jugador
+// alCambiar(): hay que repintar
+export function crearEquipos(nube, { ficha, alCambiar }){
+  let dueno = null;     // uid al que pertenece lo que hay aquí
+  let equipo;           // undefined = aún no se sabe; null = sin equipo
+  let error = '', ocupado = false;
+
+  const miFicha = desde => ({ ...ficha(), desde });
+  const campoMio = uid => 'miembros.`' + uid + '`';
+
+  async function leerEquipo(codigo){
+    const d = await nube.leer(`equipos/${codigo}`);
+    if(!d) return null;
+    const { miembros, ...datos } = deCampos(d.fields);
+    return { codigo, ...datos, miembros:porAntiguedad(miembros).map(([uid, m]) => ({ uid, ...m, jefe:uid === datos.jefe, yo:uid === nube.uid })) };
+  }
+  async function leerMio(uid){
+    const d = await nube.leer(`equipoDe/${uid}`);
+    return d ? leerEquipo(d.fields.equipo.stringValue) : null;
+  }
+
+  // Hace una cosa cada vez y deja en `error` lo que haya que contarle al jugador; devuelve true si salió bien
+  async function hacer(tarea){
+    if(ocupado || !nube.uid) return false;
+    const uid = nube.uid;
+    if(uid !== dueno){ dueno = uid; equipo = undefined; }
+    ocupado = true; error = ''; alCambiar();
+    try{ await tarea(uid); }
+    catch(e){
+      if(!(e instanceof Aviso)) console.warn('Equipos:', e.message);
+      error = e instanceof Aviso ? e.message : e.estado ? 'La nube no responde bien. Inténtalo más tarde.' : 'Sin conexión. Inténtalo otra vez.';
+    }
+    ocupado = false;
+    if(uid !== nube.uid){ dueno = null; equipo = undefined; error = ''; } // la cuenta ha cambiado mientras tanto
+    alCambiar();
+    return !error;
+  }
+
+  const cargar = () => hacer(async uid => {
+    equipo = await leerMio(uid);
+    // el equipo ve el nombre y la apariencia que el jugador tenga ahora
+    const mio = equipo?.miembros.find(m => m.yo), ahora = ficha();
+    if(!mio || (mio.nombre === ahora.nombre && mio.skin === ahora.skin)) return;
+    try{
+      await nube.confirmar([{ ruta:`equipos/${equipo.codigo}`, campos:aCampos({ miembros:{ [uid]:miFicha(mio.desde) } }), mascara:[campoMio(uid)] }]);
+      Object.assign(mio, ahora);
+    }catch(e){ console.warn('Equipos: no se ha actualizado la ficha.', e.message); } // se reintenta la próxima vez
+  });
+
+  // Si ya tiene equipo (entró desde otro dispositivo), se le enseña en vez de dar un error
+  async function yaTiene(uid){ return !!(equipo = await leerMio(uid)); }
+
+  const crear = datos => hacer(async uid => {
+    for(let intento = 0; intento < 3; intento++){
+      const codigo = codigoNuevo();
+      try{
+        await nube.confirmar([
+          { ruta:`equipos/${codigo}`, campos:aCampos({ ...datos, jefe:uid, miembros:{ [uid]:miFicha(Date.now()) } }), existe:false },
+          { ruta:`equipoDe/${uid}`, campos:aCampos({ equipo:codigo }), existe:false }]);
+        equipo = await leerEquipo(codigo);
+        return;
+      }catch(e){
+        // o ya está en un equipo, o ese código estaba cogido
+        if(!sinPermiso(e) && e.estado !== 409) throw e;
+        if(await yaTiene(uid)) return;
+        if(sinPermiso(e)) throw e;
+      }
+    }
+    throw new Aviso('No se ha podido crear. Inténtalo otra vez.');
+  });
+
+  // Enseña el equipo antes de entrar
+  async function buscar(texto){
+    let hallado = null;
+    await hacer(async () => {
+      const codigo = limpiarCodigo(texto);
+      if(codigo.length < LARGO.codigo) throw new Aviso(`El código tiene ${LARGO.codigo} letras y números.`);
+      hallado = await leerEquipo(codigo);
+      if(!hallado) throw new Aviso('No hay ningún equipo con ese código.');
+    });
+    return hallado;
+  }
+
+  const unirse = codigo => hacer(async uid => {
+    try{
+      await nube.confirmar([
+        { ruta:`equipos/${codigo}`, campos:aCampos({ miembros:{ [uid]:miFicha(Date.now()) } }), mascara:[campoMio(uid)], existe:true },
+        { ruta:`equipoDe/${uid}`, campos:aCampos({ equipo:codigo }), existe:false }]);
+    }catch(e){
+      if(!e.estado) throw e;
+      if(await yaTiene(uid)) return;
+      const actual = await leerEquipo(codigo);
+      if(!actual) throw new Aviso('Ese equipo ya no existe.');
+      if(actual.miembros.length >= MAX_MIEMBROS) throw new Aviso('El equipo se ha llenado.');
+      throw e;
+    }
+    equipo = await leerEquipo(codigo);
+  });
+
+  const editar = datos => hacer(async () => {
+    await nube.confirmar([{ ruta:`equipos/${equipo.codigo}`, campos:aCampos(datos), mascara:Object.keys(datos), existe:true }]);
+    Object.assign(equipo, datos);
+  });
+
+  const salir = () => hacer(async uid => {
+    // se reintenta si alguien entra o sale a la vez, porque cambia quién hereda el puesto o si hay que borrar el equipo
+    for(let intento = 0; ; intento++){
+      const actual = await leerMio(uid);
+      if(!actual){ equipo = null; return; }
+      const resto = actual.miembros.filter(m => !m.yo), ruta = `equipos/${actual.codigo}`;
+      const cambio = !resto.length ? { borrar:ruta }
+        : actual.jefe === uid ? { ruta, campos:aCampos({ jefe:resto[0].uid }), mascara:[campoMio(uid), 'jefe'], existe:true }
+        : { ruta, campos:{}, mascara:[campoMio(uid)], existe:true };
+      try{
+        await nube.confirmar([cambio, { borrar:`equipoDe/${uid}` }]);
+        equipo = null;
+        return;
+      }catch(e){ if(!e.estado || intento >= 2) throw e; }
+    }
+  });
+
+  return { cargar, crear, buscar, unirse, editar, salir,
+    olvidarError(){ error = ''; },
+    get equipo(){ return dueno && dueno === nube.uid ? equipo : undefined; },
+    get error(){ return error; },
+    get ocupado(){ return ocupado; } };
+}

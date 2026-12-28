@@ -18,13 +18,14 @@ Runner 3D low-poly (estilo Temple Run / Subway Surfers) hecho con Three.js en un
 - (Las zonas al azar dentro de una partida siguen disponibles cambiando `ZONAS_MEZCLADAS` a `true`.)
 - La velocidad sube de 10 a 50 m/s durante los primeros **5 minutos** y después se mantiene constante.
 - La dificultad también sube: el tiempo entre obstáculos baja de 1,05 s a 0,6 s mientras acelera y sigue bajando hasta 0,48 s en el minuto 10. Cuanto más rápido, más irregular es el ritmo y más filas obligan a cambiar de carril o a saltar.
-- Menú con **Perfil** y **Ajustes** arriba. Una barra inferior común permite pasar entre **Tienda**, **Apariencia**, **Inicio**, **Forja** y **Equipos** (Tienda y Equipos, próximamente) desde cualquiera de ellos, tocando la pestaña o deslizando a los lados; el botón **Jugar** está en Inicio.
+- Menú con **Perfil** y **Ajustes** arriba. Una barra inferior común permite pasar entre **Tienda**, **Apariencia**, **Inicio**, **Forja** y **Equipos** (Tienda, próximamente) desde cualquiera de ellos, tocando la pestaña o deslizando a los lados; el botón **Jugar** está en Inicio.
 - Música propia generada con Web Audio (una tranquila para el menú y otra de acción en partida) y sonido de pasos según el terreno. Se puede quitar en Ajustes.
 - Progreso guardado en el dispositivo: `localStorage` y, en la app Android, también en las preferencias nativas (`@capacitor/preferences`). Funciona como PWA.
 - **Cuenta de Google** (en Perfil, opcional): copia la partida a la nube para seguirla en otro dispositivo. Sin cuenta o sin conexión se juega igual. Si dos dispositivos avanzan por separado, el juego pregunta con qué partida seguir.
   - Usa Firebase (Authentication y Firestore), proyecto `sendero-orion`, en el plan gratis Spark. El código está en `nube.js`, con los datos públicos del proyecto en `CONFIG` (si `apiKey` está vacío, el botón no aparece), y las reglas de acceso en `firestore.rules`, que se publican a mano en la consola.
   - Web: `albertopoty.github.io` tiene que estar en *Authentication → Settings → Authorized domains*.
   - APK: la huella SHA-1 de `android/app/sendero.keystore` tiene que estar en la app Android del proyecto de Firebase. Si cambia la clave de firma, hay que añadir la nueva.
+- **Equipos** (con cuenta de Google): crear un equipo de hasta 5 jugadores con escudo, nombre y descripción, o unirse a uno con su código de 6 letras y números. El código está en `equipos.js`; el tope de jugadores y que nadie esté en dos equipos lo garantizan las reglas de `firestore.rules`.
 
 ## Controles
 - Móvil: desliza ← → para cambiar de carril, ↑ para saltar, ↓ para bajar rápido.
