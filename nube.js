@@ -1,5 +1,5 @@
 // Cuenta de Google y copia de la partida en la nube (Firebase: Authentication y Firestore).
-// El juego funciona igual sin cuenta y sin conexión: aquí solo se copia la partida cuando se puede.
+// Para jugar hay que haber entrado una vez; después se juega también sin conexión y la partida se copia cuando se puede.
 // Se habla con Firebase por REST; de su SDK solo se usa, en la web, la ventana de Google.
 // Estos datos son públicos: lo que protege las partidas son las reglas de firestore.rules.
 const CONFIG = {
@@ -43,6 +43,7 @@ async function pedir(url, { token, cuerpo } = {}){
 //   puedeCambiar()     true si se puede cambiar la partida por la de la nube sin molestar
 //   adoptar(datos)     cambia la partida por la de la nube
 //   estrenar(nombre)   primera vez que la cuenta juega, con el nombre de Google
+//   vaciar()           la cuenta ha salido y su partida ya está en la nube: se quita de este dispositivo
 //   alCambiar()        hay que repintar la cuenta
 //   marca()            { semana, metros, nombre, skin } con lo mejor de esta semana, o null; es lo único que ven los demás
 //   elegir()           las dos partidas han avanzado por separado: que decida el jugador
@@ -52,7 +53,9 @@ export function crearNube(juego){
   let ventana = null;    // web: promesa con la función que abre la ventana de Google
   let sesion = null;     // { access, refresh, caduca, uid, nombre, correo, copia:{ version, contenido }, marca }; la versión es el updateTime de Firestore
   let conflicto = null;  // fila de la nube que choca con la partida de aquí
-  let estado = '';       // texto para el perfil
+  let estado = '';       // texto para el jugador
+  let lista = false;     // ya se sabe si había una sesión guardada
+  let trayendo = false;  // acaba de entrar y aún no se sabe si la cuenta tenía partida
   let top = null;        // último ranking leído: { semana, hasta, filas }
   let temporizador = 0, enMarcha = null, repetir = false, pendiente = false;
 
@@ -91,7 +94,7 @@ export function crearNube(juego){
     }
   }
 
-  // Web: el SDK se carga al abrir el perfil, porque el navegador solo deja abrir la ventana nada más tocar el botón
+  // Web: el SDK se carga al pedir la cuenta, porque el navegador solo deja abrir la ventana nada más tocar el botón
   function preparar(){
     if(plugins || sesion) return;
     ventana ??= Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js')]).then(([app, auth]) => {
@@ -129,16 +132,24 @@ export function crearNube(juego){
       const cancelado = /cancel|popup-closed/i.test(`${e.code} ${e.message}`);
       console.warn('Entrar con Google:', e.code || '', e.message);
       poner(cancelado ? '' : e.code === 'auth/popup-blocked' ? 'El navegador ha bloqueado la ventana de Google. Vuelve a tocar el botón.'
-        : 'No se ha podido entrar. Inténtalo otra vez.');
+        : navigator.onLine === false ? 'Sin conexión. Conéctate para entrar.' : 'No se ha podido entrar. Inténtalo otra vez.');
       return;
     }
-    await sincronizar();
+    trayendo = true;
+    try{ await sincronizar(); }finally{ trayendo = false; juego.alCambiar(); }
   }
+  // La partida se va con su cuenta, así que solo se puede salir cuando la nube la tiene entera
   async function salir(){
     clearTimeout(temporizador);
     await sincronizar();
-    sesion = null; conflicto = null; pendiente = false;
+    if(!sesion || conflicto) return; // la sesión había caducado, o antes hay que elegir partida
+    if(pendiente || sesion.copia?.contenido !== juego.contenido()){
+      poner('No se puede cambiar de cuenta hasta guardar tu partida en la nube. Revisa la conexión.');
+      return;
+    }
+    sesion = null;
     await guardarSesion();
+    juego.vaciar(); // siempre sin sesión: con ella, el vacío se copiaría a la nube
     poner('');
     plugins?.SocialLogin.logout({ provider:'google' })?.catch?.(() => {});
     preparar(); // por si quiere entrar con otra cuenta
@@ -220,7 +231,7 @@ export function crearNube(juego){
     sesion.marca = texto;
     await guardarSesion();
   }
-  // Las 10 mejores marcas de la semana. Se pueden ver sin cuenta.
+  // Las 10 mejores marcas de la semana
   async function ranking(){
     if(sesion && hayCambios()) await sincronizar();
     const semana = semanaDe(Date.now());
@@ -273,12 +284,16 @@ export function crearNube(juego){
     addEventListener('online', () => sincronizar());
     const guardada = await leerSesion();
     sesion ??= guardada;
+    lista = true;
+    juego.alCambiar();
     await sincronizar();
   }
 
   return { arrancar, preparar, entrar, salir, programar, resolver, leer, confirmar, ranking,
     get uid(){ return sesion?.uid || null; },
     get cuenta(){ return sesion && { nombre:sesion.nombre, correo:sesion.correo }; },
+    get lista(){ return lista; },
+    get trayendo(){ return trayendo; },
     get estado(){ return estado; },
     get conflicto(){ return conflicto?.data || null; } };
 }

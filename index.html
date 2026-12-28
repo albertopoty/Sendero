@@ -289,11 +289,21 @@
   .btn.google{background:#fff;color:#1f1f1f;box-shadow:0 5px 0 #d9c79d;display:flex;align-items:center;justify-content:center;gap:10px}
   .btn.google svg,.cuenta svg{width:22px;height:22px;flex:none}
   .cuenta-txt{margin:12px 2px 0;font-size:13px;font-weight:700;opacity:.75;text-align:center}
-  .cuenta{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:16px;background:#fff}
+  .cuenta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:16px;background:#fff}
   .cuenta div{flex:1;min-width:0}
   .cuenta b,.cuenta small{display:block;overflow:hidden;text-overflow:ellipsis}
   .cuenta b{white-space:nowrap}
-  .cuenta button{padding:10px 14px;border-radius:12px;background:var(--crema2);color:var(--tinta);font-weight:900}
+  .cuenta button{flex:1 0 100%;padding:10px 14px;border-radius:12px;background:var(--crema2);color:var(--tinta);font-weight:900}
+  .p-cab{display:flex;align-items:center;gap:14px}
+  .p-cab .campo{flex:1;min-width:0}
+  .p-foto{position:relative;flex:none;width:84px;height:84px;padding:10px;border-radius:50%;background:#fff;border:3px solid var(--crema2)}
+  .p-foto em{position:absolute;right:-4px;bottom:-4px;width:30px;height:30px;padding:6px;border-radius:50%;background:var(--verde);color:#fff}
+  .p-equipo{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;padding:10px 14px;border-radius:16px;background:#fff;color:var(--tinta);text-align:left}
+  .p-equipo .escudo{flex:none;width:40px}
+  .p-equipo span{flex:1;min-width:0}
+  .p-equipo small,.p-equipo b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .p-equipo small{font-size:12px;opacity:.7;text-transform:uppercase;letter-spacing:.06em}
+  .p-equipo b{font-size:18px;font-weight:900}
   .opcion{display:block;width:100%;margin-top:12px;padding:14px;border-radius:16px;background:#fff;color:var(--tinta);text-align:left;box-shadow:0 5px 0 #d9c79d}
   .opcion b{display:block;font-size:18px;font-weight:900}
   .opcion span{font-size:14px;font-weight:700;opacity:.8}
@@ -373,11 +383,12 @@
   .r-tuya{margin:14px 2px 0;text-align:center;font-size:15px;font-weight:700;line-height:1.4}
   .texto{font-size:15px;line-height:1.45}
   .version{text-align:center;font-size:12px;opacity:.5;margin-top:14px}
-  /* ---------- Actualización obligatoria ---------- */
-  #actualizar{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,30,20,.75)}
-  #actualizar .panel{text-align:center}
-  #actualizar h2{display:block;margin:4px 0 10px}
-  #actualizar p{margin:0 0 6px}
+  /* ---------- Entrar con Google y actualización obligatoria ---------- */
+  #entrar,#actualizar{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,30,20,.75)}
+  #entrar .panel,#actualizar .panel{text-align:center}
+  #entrar h2,#actualizar h2{display:block;margin:4px 0 10px}
+  #entrar .texto,#actualizar p{margin:0 0 6px}
+  #entEstado:empty{display:none}
   #actualizar a.btn{box-sizing:border-box;text-decoration:none}
   #cargando{position:fixed;inset:0;z-index:4;display:grid;place-items:center;background:#a8dcef;color:#fff;font-weight:900;font-size:22px;text-shadow:0 2px 0 rgba(0,0,0,.25)}
 </style>
@@ -472,6 +483,14 @@
 </div>
 
 <div id="velo" class="oculto"><div class="panel" id="panel"></div></div>
+<div id="entrar" class="oculto" role="dialog" aria-modal="true" aria-labelledby="entTitulo" aria-describedby="entTexto">
+  <div class="panel">
+    <h2 id="entTitulo">Entra para jugar</h2>
+    <p id="entTexto" class="texto"></p>
+    <button id="entBoton" class="btn google"></button>
+    <p id="entEstado" class="cuenta-txt" role="status"></p>
+  </div>
+</div>
 <div id="actualizar" class="oculto" role="alertdialog" aria-modal="true" aria-labelledby="actTitulo" aria-describedby="actTexto">
   <div class="panel">
     <h2 id="actTitulo">Hay una versión nueva</h2>
@@ -489,7 +508,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { crearNube, hayNube, semanaDe, finDeSemana } from './nube.js';
 import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS } from './equipos.js';
 
-const VERSION = '1.9.0'; // súbela a la vez que version.json: quien tenga una anterior no puede jugar hasta actualizar
+const VERSION = '1.10.0'; // súbela a la vez que version.json: quien tenga una anterior no puede jugar hasta actualizar
 
 /* =========================================================
    Guardado
@@ -587,6 +606,7 @@ function guardar(){
   if(nativoListo) nativo.set({ key:SAVE_KEY, value:raw }).catch(() => {});
   nube?.programar();
 }
+const hayProgreso = () => save.partidas > 0 || save.monedas > 0;
 let nube = null; // cuenta y copia en la nube (nube.js); se crea al arrancar
 // Progreso que se copia a la nube: los ajustes son de cada dispositivo y `rev` solo sirve aquí
 const contenido = ({ rev, enCurso, ajustes, ...progreso }) => JSON.stringify(progreso);
@@ -2736,14 +2756,38 @@ function exigirActualizar(){
     : 'Para seguir jugando, carga la nueva versión. Tu partida se conserva.';
   $('actVersion').textContent = `Tienes la v${VERSION} · Nueva: v${publicada}`;
   $('actBoton').href = APK ? URL_APK : location.href;
-  for(const el of [menuEl, nav, velo]) el.inert = true;
   $('actualizar').classList.remove('oculto');
+  bloquearFondo();
   $('actBoton').focus();
 }
 $('actBoton').onclick = e => { if(!APK){ e.preventDefault(); location.reload(); } }; // en la APK el enlace se abre en el navegador
-$('actualizar').addEventListener('touchstart', e => e.stopPropagation(), { passive:true }); // que no se deslicen los menús de detrás
+for(const id of ['entrar', 'actualizar']) $(id).addEventListener('touchstart', e => e.stopPropagation(), { passive:true }); // que no se deslicen los menús de detrás
 document.addEventListener('visibilitychange', () => { if(!document.hidden) comprobarVersion(); });
+// Lo que queda detrás de un aviso obligatorio no se puede tocar; el de actualizar va por encima del de entrar
+function bloquearFondo(){
+  const actualizar = !$('actualizar').classList.contains('oculto'), entrar = !$('entrar').classList.contains('oculto');
+  for(const el of [menuEl, nav, velo]) el.inert = actualizar || entrar;
+  $('entrar').inert = actualizar;
+}
+// ---------- Cuenta obligatoria ----------
+// Sin haber entrado no se juega. Quien ya entró puede jugar sin conexión, porque la sesión queda guardada.
+function pintarEntrada(){
+  if(!nube?.lista || estado !== 'menu') return; // si la sesión caduca en plena carrera, se pide al volver al menú
+  const pedir = !nube.uid || nube.trayendo, capa = $('entrar'), nueva = pedir && capa.classList.contains('oculto');
+  if(pedir){
+    $('entTexto').textContent = 'Necesitas una cuenta de Google. En ella se guarda tu partida, y la puedes seguir en otro dispositivo.'
+      + (hayProgreso() && !nube.uid ? ' Lo que ya has conseguido aquí se conserva.' : '');
+    $('entEstado').textContent = nube.trayendo ? 'Buscando tu partida…' : nube.estado;
+    $('entBoton').disabled = nube.trayendo;
+  }
+  capa.classList.toggle('oculto', !pedir);
+  bloquearFondo();
+  if(nueva){ nube.preparar(); $('entBoton').focus(); }
+}
+$('entBoton').onclick = () => { sfx.boton(); nube.entrar(); };
+addEventListener('online', () => { if(!$('entrar').classList.contains('oculto')) nube.preparar(); });
 function empezar(){
+  if(nube && (!nube.uid || nube.trayendo)){ if(estado !== 'menu') alMenu(); pintarEntrada(); return; }
   if(estado === 'menu' && !save.mapas.includes(MAPAS[mapaVista].id)){ abrirMapa(MAPAS[mapaVista]); return; }
   if(!comprobada){ esperarVersion(); return; }
   if(hayVersionNueva()){ exigirActualizar(); return; }
@@ -2836,6 +2880,7 @@ function alMenu(){
   guardar(); // una carrera abandonada desde la pausa no se cobra
   hudEl.classList.add('oculto'); menuEl.classList.remove('oculto');
   refrescarMenu();
+  pintarEntrada();
   if(hayVersionNueva()) exigirActualizar();
 }
 
@@ -2851,13 +2896,12 @@ const proximamente = (menu, nombre, texto) => `<div class="t-cab"><h2>${nombre}<
     <div class="proximo">${nav.querySelector(`[data-menu="${menu}"] svg`).outerHTML}<span class="pronto">Próximamente</span><p>${texto}</p></div>`;
 
 const LOGO_GOOGLE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+$('entBoton').innerHTML = `${LOGO_GOOGLE}Continuar con Google`;
 function cuentaHTML(){
-  if(!nube) return '';
+  if(!nube?.cuenta) return '';
   const { cuenta, estado:aviso, conflicto } = nube;
-  if(!cuenta) return `<button class="btn google" data-accion="entrar">${LOGO_GOOGLE}Continuar con Google</button>
-    <p class="cuenta-txt" role="status">${esc(aviso || 'Guarda tu partida, síguela en otro dispositivo y sal en el ranking semanal con tu nombre del juego.')}</p>`;
   return `<div class="cuenta">${LOGO_GOOGLE}<div><b>${esc(cuenta.nombre || cuenta.correo)}</b><small role="status">${esc(aviso)}</small></div>
-    <button data-accion="${conflicto ? 'ver-conflicto' : 'salir'}">${conflicto ? 'Elegir' : 'Salir'}</button></div>`;
+    <button data-accion="${conflicto ? 'ver-conflicto' : 'salir'}">${conflicto ? 'Elegir partida' : 'Cambiar de cuenta'}</button></div>`;
 }
 const opcionPartida = (cual, nombre, d) => `<button class="opcion" data-accion="partida" data-id="${cual}"><b>${nombre}</b>
     <span>Récord ${Number(d.record) || 0} m · ${Number(d.monedas) || 0} monedas · ${Number(d.partidas) || 0} partidas</span></button>`;
@@ -2874,8 +2918,6 @@ function rankingHTML(filas){
       <i class="cabeza">${cabezaSVG(SKINS.find(s => s.id === f.skin) || SKINS[0])}</i><span class="r-nombre">${esc(f.nombre)}${f.yo ? ' (tú)' : ''}</span><span class="r-metros">${f.metros} m</span></li>`).join('')}</ol>`
     : '<p class="r-vacio">Esta semana aún no hay marcas. ¡Estrena tú el ranking!</p>';
   const tuya = mia ? `Tu mejor carrera de esta semana: ${mia} m.` : '';
-  if(!nube.cuenta) return `${lista}<p class="r-tuya">${tuya} Entra con Google para salir en el ranking con tu nombre del juego.</p>
-    <button class="btn" data-accion="ver-perfil">Ir a mi perfil</button>`;
   return lista + (filas.some(f => f.yo) ? '' : `<p class="r-tuya">${tuya || 'Esta semana aún no has corrido.'}</p>`);
 }
 async function abrirRanking(){
@@ -2889,17 +2931,24 @@ async function abrirRanking(){
   }
 }
 
+// ---------- Perfil ----------
+const enKm = (metros, decimales) => `${(metros / 1000).toLocaleString('es', { minimumFractionDigits:decimales, maximumFractionDigits:decimales })} km`;
+const marcaHTML = metros => metros < 1000 ? `${metros} m` : enKm(Math.floor(metros / 10) * 10, 2); // sin redondear hacia arriba
+function equipoPerfilHTML(){
+  const equipo = equipos?.equipo;
+  return equipo ? `<button class="p-equipo" data-accion="ir-menu" data-menu="equipos">${escudoHTML(equipo.escudo)}<span><small>Equipo</small><b>${esc(equipo.nombre)}</b></span></button>` : '';
+}
+
 const PANELES = {
   perfil: () => `${titulo('Perfil')}
-    <label class="campo">Nombre<input id="inNombre" maxlength="14" value="${esc(save.nombre)}" autocomplete="off"></label>
+    <div class="p-cab"><button class="p-foto cabeza" data-accion="ir-menu" data-menu="apariencia" aria-label="Foto de perfil: cambiar de animal">${cabezaSVG(SKINS.find(k => k.id === save.skin) || SKINS[0])}<em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></em></button>
+      <label class="campo">Nombre<input id="inNombre" maxlength="14" value="${esc(save.nombre)}" autocomplete="off"></label></div>
+    <div id="perfilEquipo">${equipoPerfilHTML()}</div>
     <div class="stats">
-      <div class="stat"><b>${save.record} m</b><span>Récord</span></div>
-      <div class="stat"><b>${save.monedas}</b><span>Monedas</span></div>
-      <div class="stat"><b>${save.partidas}</b><span>Partidas</span></div>
-      <div class="stat"><b>${(save.metros / 1000).toFixed(1)} km</b><span>Recorrido</span></div>
+      <div class="stat"><b>${marcaHTML(save.record)}</b><span>Récord</span></div>
+      <div class="stat"><b>${enKm(save.metros, 1)}</b><span>Distancia total</span></div>
     </div>
     <div class="coleccion">${MAPAS.map(m => `<div><i class="ico-obj">${iconoObjeto(m.obj)}</i>${save.objetos[m.obj] || 0}<small>${m.objNombre}</small></div>`).join('')}</div>
-    <div id="cuenta">${cuentaHTML()}</div>
     <button class="btn" data-accion="cerrar">Listo</button>`,
 
   conflicto: () => `${titulo('¿Con qué partida sigues?')}
@@ -2919,6 +2968,7 @@ const PANELES = {
       <button class="${save.ajustes.calidad === 'alta' ? 'on' : ''}" data-accion="calidad" data-valor="alta">Alta</button>
       <button class="${save.ajustes.calidad === 'baja' ? 'on' : ''}" data-accion="calidad" data-valor="baja">Baja</button>
     </div></div>
+    <div id="cuenta">${cuentaHTML()}</div>
     <button class="btn peligro" data-accion="borrar">${confirmarBorrado ? 'Toca otra vez para borrarlo todo' : 'Borrar progreso'}</button>
     <button class="btn suave" data-accion="cerrar">Volver</button>
     <div class="version">Sendero v${VERSION}</div>`,
@@ -3152,7 +3202,7 @@ const eqPiezas = (clave, titulo, lista, dibujo) => `<div class="eq-sub">${titulo
 function equiposHTML(){
   const trio = `<div class="eq-trio">${escudoHTML('clasico-azul-oso')}${escudoHTML('hexagono-verde-zorro')}${escudoHTML('redondo-morado-gato')}</div>`;
   if(!nube?.uid) return `<div class="eq-cab">${eqBarra('Equipos')}${trio}<p>Juega en un equipo de hasta ${MAX_MIEMBROS} jugadores.</p></div>
-    <div class="eq"><p class="eq-nota">Para crear un equipo o unirte a uno, entra con tu cuenta.</p><div id="cuenta">${cuentaHTML()}</div></div>`;
+    <div class="eq"><p class="eq-nota">Para crear un equipo o unirte a uno hace falta una cuenta.</p></div>`;
   const { equipo, ocupado } = equipos, aviso = eq.aviso || equipos.error;
   const error = `<div role="alert">${aviso ? `<p class="eq-error">${esc(aviso)}</p>` : ''}</div>`, quieto = ocupado ? 'disabled' : '';
   if(eq.vista === 'crear' || eq.vista === 'editar'){
@@ -3219,10 +3269,7 @@ async function accionEquipos(a, d){
   if(['eq-crear', 'eq-unirse', 'eq-editar', 'eq-volver', 'eq-guardar', 'eq-buscar', 'eq-entrar'].includes(a) && !eq.aviso && !equipos.error) panel.scrollTop = 0;
 }
 // Al abrir la pestaña se vuelve a leer el equipo, salvo con un formulario a medias
-function entrarEnEquipos(){
-  if(!nube?.uid) nube?.preparar();
-  else if(!eq.vista) equipos.cargar();
-}
+function entrarEnEquipos(){ if(nube?.uid && !eq.vista) equipos.cargar(); }
 // La sesión ha cambiado: lo que hubiera a medias era de otra cuenta
 function cuentaEquipos(){
   if(eq.uid === nube.uid) return;
@@ -3321,12 +3368,11 @@ panel.addEventListener('click', e => {
   const a = b.dataset.accion;
   if(a !== 'probar' && !a.startsWith('mesa-')) sfx.boton();
   if(a === 'cerrar') cerrarPanel();
-  else if(a === 'entrar'){ apuntarNombre(); nube.entrar(); }
-  else if(a === 'salir'){ apuntarNombre(); nube.salir(); }
-  else if(a === 'ver-perfil') verPerfil();
+  else if(a === 'salir') nube.salir();
+  else if(a === 'ir-menu') irAMenu(b.dataset.menu);
   else if(a === 'ver-ranking') abrirRanking();
-  else if(a === 'ver-conflicto'){ apuntarNombre(); abrirPanel('conflicto'); }
-  else if(a === 'partida'){ nube.resolver(b.dataset.id); abrirPanel('perfil'); }
+  else if(a === 'ver-conflicto') abrirPanel('conflicto');
+  else if(a === 'partida'){ nube.resolver(b.dataset.id); cerrarPanel(); }
   else if(a === 'toggle'){ save.ajustes[b.dataset.clave] = !save.ajustes[b.dataset.clave]; guardar(); repintarPanel(); }
   else if(a === 'calidad'){ save.ajustes.calidad = b.dataset.valor; guardar(); aplicarCalidad(); repintarPanel(); }
   else if(a === 'borrar'){
@@ -3357,8 +3403,7 @@ velo.addEventListener('click', e => {
 });
 
 $('btnJugar').onclick = empezar;
-function verPerfil(){ abrirPanel('perfil'); nube?.preparar(); }
-$('btnPerfil').onclick = () => { sfx.boton(); verPerfil(); };
+$('btnPerfil').onclick = () => { sfx.boton(); abrirPanel('perfil'); equipos?.cargar(); };
 $('btnRanking').onclick = () => { sfx.boton(); abrirRanking(); };
 $('btnRanking').classList.toggle('oculto', !hayNube);
 $('btnAjustes').onclick = () => { sfx.boton(); abrirPanel('ajustes'); };
@@ -3376,33 +3421,38 @@ $('cargando').remove();
 const primeraComprobacion = comprobarVersion();
 requestAnimationFrame(t => { ultimo = t; bucle(t); });
 
+// Cambia la partida entera por otra; sin datos, por una nueva
+function ponerPartida(d){
+  save = { ...cargar(d), ajustes:save.ajustes, rev:save.rev, enCurso:null };
+  mapaActual = save.mapas.includes(save.mapa) ? save.mapa : 'campo';
+  mapaVista = MAPAS.findIndex(m => m.id === mapaActual);
+  guardar();
+  aplicarSkin(save.skin); reiniciarMundo(); construirFondoMenu(mapaActual); refrescarMenu();
+  if(panelActual === 'perfil') repintarPanel();
+}
 // Cuenta de Google: va aparte del arranque para que el juego nunca espere a la red
 if(hayNube) nube = crearNube({
   contenido:() => contenido(save),
   normalizar:d => contenido(cargar(d)),
-  vacia:() => !save.partidas && !save.monedas,
+  vacia:() => !hayProgreso(),
   enCarrera:() => ['jugando', 'pausa', 'choque'].includes(estado),
   puedeCambiar:() => estado === 'menu' && [null, 'perfil'].includes(panelActual),
-  adoptar(d){
-    save = { ...cargar(d), ajustes:save.ajustes, rev:save.rev, enCurso:null };
-    mapaActual = save.mapas.includes(save.mapa) ? save.mapa : 'campo';
-    mapaVista = MAPAS.findIndex(m => m.id === mapaActual);
-    guardar();
-    aplicarSkin(save.skin); reiniciarMundo(); construirFondoMenu(mapaActual); refrescarMenu();
-    if(panelActual === 'perfil') repintarPanel();
-  },
+  adoptar:ponerPartida,
+  vaciar(){ cerrarPanel(); ponerPartida(null); },
   estrenar(nombre){
     const v = nombre.trim().split(/\s+/)[0];
     if(v && save.nombre === POR_DEFECTO.nombre){ save.nombre = v.slice(0, 14); guardar(); refrescarMenu(); if(panelActual === 'perfil') repintarPanel(); }
   },
-  // solo se repinta la cuenta: el nombre puede estar a medio escribir
-  alCambiar(){ cuentaEquipos(); const c = $('cuenta'); if(c) c.innerHTML = cuentaHTML(); },
+  alCambiar(){ cuentaEquipos(); const c = $('cuenta'); if(c) c.innerHTML = cuentaHTML(); pintarEntrada(); },
   marca:() => marcaSemana() ? { semana:save.semana.n, metros:marcaSemana(), nombre:save.nombre, skin:save.skin } : null,
   elegir:() => abrirPanel('conflicto'),
 });
 if(nube) equipos = crearEquipos(nube, {
   ficha:() => ({ nombre:save.nombre, skin:save.skin }),
-  alCambiar(){ if(panelActual === 'equipos') repintarPanel(); },
+  alCambiar(){
+    if(panelActual === 'equipos') repintarPanel();
+    else if(panelActual === 'perfil') $('perfilEquipo').innerHTML = equipoPerfilHTML(); // solo el equipo: el nombre puede estar a medio escribir
+  },
 });
 nube?.arrancar();
 
