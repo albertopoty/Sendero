@@ -61,10 +61,10 @@ La app Android usa [Capacitor](https://capacitorjs.com/) y empaqueta el mismo `i
 - Si actualizas Three.js, cambia la versión en el importmap de `index.html` y en `package.json` a la vez (el build avisa si no coinciden).
 
 ## Google Play
-Cada compilación deja en *Actions* el artefacto `sendero-play-sin-firmar`, un AAB hecho con `npm run build -- --play`. Antes de subirlo a Play Console se firma con la clave de subida, que **no está en el repositorio** y no se debe subir a él:
+Cada push a `main` publica `sendero-play-sin-firmar.aab` junto a la APK (los PR lo dejan como artefacto en *Actions*). Es el paquete para la tienda, hecho con `npm run build -- --play`. Antes de subirlo a Play Console se firma con la clave de subida, que **no está en el repositorio** y no se debe subir a él:
 
 ```
-jarsigner -keystore subida.keystore -sigalg SHA256withRSA -digestalg SHA-256 app-release.aab subida
+jarsigner -keystore subida.keystore -sigalg SHA256withRSA -digestalg SHA-256 sendero-play-sin-firmar.aab subida
 ```
 
 La versión de la tienda la firma Google con otra clave: su huella SHA-1 (Play Console → *Firma de aplicaciones*) tiene que estar en la app Android de Firebase, además de la de `sendero.keystore`, o no se podrá entrar con Google. Por esa misma firma distinta, la versión de la tienda no se instala encima de la APK directa: hay que desinstalar antes, y la partida vuelve al entrar con la cuenta.
