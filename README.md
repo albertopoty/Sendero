@@ -9,11 +9,10 @@ Runner 3D low-poly (estilo Temple Run / Subway Surfers) hecho con Three.js en un
 - **Consumibles**: a cada carrera se llevan como mucho **3 de los 5 tipos**, que se eligen en los huecos de Inicio (`save.elegidos`, `MAX_ELEGIDOS`). Se usan con los botones de abajo (o las teclas 1 a 3) y se gastan.
   - Por nivel (I/II/III): la **Hucha** multiplica las monedas por 3/5/10 durante 45/60/90 s; el **Imán** dura 30/60/90 s; la **Pluma**, 20/50/120 s; el **Escudo** protege de todos los choques durante 30/45/60 s, y la **Lupa** hace aparecer 10/18/30 objetos, empezando a un segundo de ti; su anillo baja con cada objeto que coges o dejas atrás. Hucha y Lupa están medidas para dar más de lo que cuesta forjarlas si se usan bien (lejos y recogiendo casi todo).
 - **Objetos de forja en el camino**: cada 1000-1600 m sale uno de los cinco consumibles, lo lleves elegido o no, con un aro violeta. Es de rango I, se activa al cogerlo y no pasa por el inventario; si ya hay uno en marcha, se suma. La frecuencia está en `USO_CADA` (index.html).
-- **Apariencia**: aquí se desbloquean todos los personajes, con monedas o con objetos.
-  - Habilidades: Hucha (+15% de monedas por nivel), Imán (atrae monedas, 3 niveles), Doble salto, Escudo de hielo (1-3 escudos por carrera; cada uno rompe un obstáculo) y Buscador (objetos un 15% más a menudo por nivel).
-  - Apariencias: Zorro primavera, Oso musgo, Zorro glaciar, Oso coral y Zorro arcoíris.
-  - Las recetas están en `HABILIDADES` y en las entradas de `SKINS` con `coste` (index.html).
-- Apariencias: cinco zorros, **oso pardo** y **oso polar** (se compran con monedas).
+- **Apariencia**: nueve animales. Cada uno tiene su **animal base** a la izquierda y sus **variantes** a la derecha, en una sola fila que se desliza si no caben. Al principio solo se tiene el zorro rojo; lo demás se desbloquea con monedas o con objetos de los mapas, y una variante pide tener antes su animal base.
+  - Al tocar un animal se ve en el escenario de arriba, con su precio y el botón para desbloquearlo o equiparlo.
+  - Los precios están en `SKINS` (index.html), en `coste`. Cada animal pide una sola cosa (monedas o un objeto), menos el zorro arcoíris, que pide de todo. `metal:true` le da acabado metálico, como al zorro dorado. El primero de cada especie es el animal base.
+  - Quien compró animales con los precios anteriores los conserva; si solo tenía una variante, tiene también su animal base (`esSuya`).
 - **Saltar** troncos (y correr por encima si saltas antes de llegar), **esquivar** rocas y recoger **monedas**. Con el tiempo aparecen troncos tumbados a lo largo del carril, rocas enormes que ocupan dos carriles y tramos en slalom.
 - (Las zonas al azar dentro de una partida siguen disponibles cambiando `ZONAS_MEZCLADAS` a `true`.)
 - La velocidad sube de 10 a 50 m/s durante los primeros **5 minutos** y después se mantiene constante.
