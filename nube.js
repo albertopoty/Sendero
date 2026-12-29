@@ -68,6 +68,7 @@ export function crearNube(juego){
   let trayendo = false;  // acaba de entrar y aún no se sabe si la cuenta tenía partida
   let borrando = false;  // se está eliminando la cuenta: no se sincroniza
   let top = {};          // últimos rankings leídos, por colección: { semana, hasta, filas }
+  let revisado = '';     // semana y jugador con los que ya se han sumado las marcas del equipo
   let temporizador = 0, enMarcha = null, repetir = false, pendiente = false;
 
   const poner = texto => { estado = texto; juego.alCambiar(); };
@@ -290,7 +291,7 @@ export function crearNube(juego){
   // ---------- Ranking de equipos ----------
   // ranking/{semana}/equipos/{id}: { nombre, escudo, marcas:{ uid:metros }, segunda }. Se ordena por `segunda`, la segunda mejor marca.
   // El id sale del código y de la `clave` del equipo: así el ranking, que es público, no descubre el código para unirse.
-  // El equipo del jugador: { id, nombre, escudo, desde (cuándo entró) }, o null
+  // El equipo del jugador: { id, nombre, escudo, uids (sus miembros), desde (cuándo entró) }, o null
   async function miEquipo(){
     const { uid } = sesion, suyo = await leer(`equipoDe/${uid}`);
     if(!suyo) return null;
@@ -306,7 +307,7 @@ export function crearNube(juego){
     if(!f?.clave || !ficha) return null;
     const suma = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(codigo + f.clave.stringValue));
     return { id:Array.from(new Uint8Array(suma), n => n.toString(16).padStart(2, '0')).join(''),
-      nombre:f.nombre.stringValue, escudo:f.escudo.stringValue, desde:Number(ficha.mapValue.fields.desde.integerValue) };
+      nombre:f.nombre.stringValue, escudo:f.escudo.stringValue, uids:Object.keys(f.miembros.mapValue.fields), desde:Number(ficha.mapValue.fields.desde.integerValue) };
   }
   const marcasDe = d => Object.fromEntries(Object.entries(d?.fields.marcas.mapValue.fields || {}).map(([uid, v]) => [uid, Number(v.integerValue)]));
   const segundaDe = marcas => Object.values(marcas).sort((a, b) => b - a)[1] || 0; // 0: con una sola marca aún no puntúa
@@ -363,12 +364,66 @@ export function crearNube(juego){
   const ranking = async () => (await primerosDeHoy('marcas')).map(fila => ({ ...fila, yo:fila.uid === sesion?.uid }));
   // Los 10 mejores equipos, y el del jugador si no está entre ellos: { nombre, puntuan (cuántos llevan marca), metros }
   async function rankingEquipos(){
-    const filas = await primerosDeHoy('equipos'), uid = sesion?.uid;
-    const mio = uid ? await miEquipo() : null;
+    if(sesion && hayCambios()) await sincronizar();
+    const uid = sesion?.uid, mio = uid ? await miEquipo() : null, suyas = mio && (await completarEquipo(mio)).marcas;
+    const filas = await primerosDeHoy('equipos');
     const lista = filas.map(({ marcas, ...fila }) => ({ ...fila, yo:Boolean(uid) && (uid in marcas || fila.id === mio?.id) }));
     if(!mio || lista.some(f => f.yo)) return { filas:lista, mio:null };
-    const marcas = marcasDe(await leer(`ranking/${semanaDe(Date.now())}/equipos/${mio.id}`));
-    return { filas:lista, mio:{ nombre:mio.nombre, puntuan:Object.keys(marcas).length, metros:segundaDe(marcas) } };
+    return { filas:lista, mio:{ nombre:mio.nombre, puntuan:Object.keys(suyas).length, metros:segundaDe(suyas) } };
+  }
+
+  // Las marcas de esta semana de unos jugadores: { uid:{ metros, equipo, version } }.
+  // Es la lista del ranking, que las reglas dejan leer de 10 en 10, pero solo con ellos.
+  async function marcasDeJugadores(semana, uids){
+    const r = await pedir(`${FIRESTORE}${RUTA}/ranking/${semana}:runQuery`, { cuerpo:{ structuredQuery:{ from:[{ collectionId:'marcas' }], limit:10,
+      where:{ fieldFilter:{ field:{ fieldPath:'__name__' }, op:'IN', value:{ arrayValue:{
+        values:uids.map(uid => ({ referenceValue:`${RUTA}/ranking/${semana}/marcas/${uid}` })) } } } } } } });
+    return Object.fromEntries(r.filter(x => x.document).map(({ document:d }) =>
+      [d.name.split('/').pop(), { metros:Number(d.fields.metros.integerValue), equipo:d.fields.equipo?.stringValue, version:d.updateTime }]));
+  }
+  // Cuentan todas las marcas de la semana de los miembros, se subieran cuando se subieran: las que falten las suma cualquiera del equipo.
+  // Devuelve { jugadores (sus marcas), marcas (las que suman) }.
+  async function completarEquipo({ id, nombre, escudo, uids }){
+    const semana = semanaDe(Date.now()), ruta = `ranking/${semana}/equipos/${id}`;
+    for(let intento = 0; ; intento++){
+      const jugadores = await marcasDeJugadores(semana, uids), d = await leer(ruta), marcas = marcasDe(d), nuevas = [];
+      for(const [uid, m] of Object.entries(jugadores)){
+        if(m.equipo && m.equipo !== id) continue; // esta semana ya suma para otro equipo
+        if(marcas[uid] === m.metros || (!(uid in marcas) && Object.keys(marcas).length >= MAX_PUNTUAN)) continue;
+        marcas[uid] = m.metros; nuevas.push(uid);
+      }
+      if(!nuevas.length) return { jugadores, marcas };
+      try{
+        await confirmar([
+          ...nuevas.filter(uid => !jugadores[uid].equipo).map(uid => ({ ruta:`ranking/${semana}/marcas/${uid}`, version:jugadores[uid].version,
+            mascara:['equipo'], campos:{ equipo:{ stringValue:id } } })),
+          { ruta, mascara:['nombre', 'escudo', 'segunda', ...nuevas.map(uid => 'marcas.`' + uid + '`')], ...(d ? { version:d.updateTime } : { existe:false }), campos:{
+            nombre:{ stringValue:nombre }, escudo:{ stringValue:escudo }, segunda:{ integerValue:String(segundaDe(marcas)) },
+            marcas:{ mapValue:{ fields:Object.fromEntries(nuevas.map(uid => [uid, { integerValue:String(marcas[uid]) }])) } } } }]);
+        top = {};
+        return { jugadores, marcas };
+      }catch(e){ // un compañero ha subido algo a la vez: se vuelve a mirar
+        if(!e.estado) throw e;
+        if(intento >= 2){ console.warn('Marcas del equipo:', e.message); return { jugadores, marcas:marcasDe(d) }; }
+      }
+    }
+  }
+  // Una vez por semana y sesión, para que el equipo esté al día aunque nadie abra la clasificación
+  async function revisarEquipo(){
+    const vez = `${semanaDe(Date.now())} ${sesion?.uid}`;
+    if(!sesion || conflicto || pendiente || revisado === vez) return;
+    const mio = await miEquipo();
+    if(mio) await completarEquipo(mio);
+    revisado = vez;
+  }
+  // Cómo va la semana del equipo: { puesto (desde 1; 0 si no está entre los 10 primeros), metros (los que puntúan), marcas:{ uid:metros } }
+  async function semanaEquipo(){
+    if(hayCambios()) await sincronizar();
+    const mio = await miEquipo();
+    if(!mio) return null;
+    const { jugadores, marcas } = await completarEquipo(mio), filas = await primerosDeHoy('equipos');
+    return { puesto:filas.findIndex(f => f.id === mio.id) + 1, metros:segundaDe(marcas),
+      marcas:Object.fromEntries(Object.entries(jugadores).map(([uid, m]) => [uid, m.metros])) };
   }
 
   // ---------- Premios semanales ----------
@@ -438,6 +493,7 @@ export function crearNube(juego){
         // si el ranking o el perfil fallan, la partida ya está a salvo: se reintenta en la próxima sincronización
         await subirMarca().catch(e => console.warn('Ranking:', e.message));
         await subirPerfil().catch(e => console.warn('Perfil:', e.message));
+        await revisarEquipo().catch(e => console.warn('Marcas del equipo:', e.message));
         await repartirPremios().catch(e => console.warn('Premios:', e.message));
       }catch(e){
         if(sesion) poner(e.estado ? 'La nube no responde bien. Se intentará más tarde.' : 'Sin conexión. Se guardará en la nube más tarde.');
@@ -473,7 +529,7 @@ export function crearNube(juego){
     await sincronizar();
   }
 
-  return { arrancar, preparar, entrar, salir, eliminar, programar, resolver, leer, confirmar, ranking, rankingEquipos, contarConEquipo, perfil, denunciar,
+  return { arrancar, preparar, entrar, salir, eliminar, programar, resolver, leer, confirmar, ranking, rankingEquipos, semanaEquipo, contarConEquipo, perfil, denunciar,
     get uid(){ return sesion?.uid || null; },
     get cuenta(){ return sesion && { nombre:sesion.nombre, correo:sesion.correo }; },
     get lista(){ return lista; },

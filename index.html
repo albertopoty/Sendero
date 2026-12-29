@@ -111,12 +111,12 @@
   .coleccion small{display:block;font-size:10.5px;font-weight:700;opacity:.7}
   /* ---------- Forja: mesa rúnica ---------- */
   #velo.taller{padding:0;align-items:stretch;background:#4a2e1a}
-  #velo.taller .panel{overflow:hidden;max-width:none;max-height:none;border-radius:0;box-shadow:none;padding:0;display:flex;flex-direction:column;
+  /* mitad de arriba: título, objetos y mesa; mitad de abajo: la ventana con lo que se puede forjar */
+  #velo.taller .panel{--ventana:max(50vh - var(--alto-nav),262px);overflow:hidden;max-width:none;max-height:none;border-radius:0;box-shadow:none;padding:0;display:flex;flex-direction:column;
     background:repeating-linear-gradient(90deg,#0000 0 86px,rgba(30,15,5,.45) 86px 89px,rgba(255,220,170,.07) 89px 91px),linear-gradient(#77502f,#563620)}
   .t-cab{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 14px) 18px 0;color:var(--crema)}
   .t-cab h2{margin:0;text-shadow:0 2px 0 rgba(0,0,0,.35)}
-  /* cabecera, mesa y botón no se mueven: solo se desplaza la lista de recetas, y la mesa cede altura para que quepa */
-  .mesa{position:relative;width:min(94vw,440px,calc(100vh - var(--alto-nav) - env(safe-area-inset-top) - 540px));min-width:220px;aspect-ratio:1;margin:0 auto;flex:none;--luz:#ffd36b}
+  .mesa{position:relative;width:min(88vw,440px,calc(100vh - var(--alto-nav) - var(--ventana) - env(safe-area-inset-top) - 132px));min-width:150px;aspect-ratio:1;margin:auto;flex:none;--luz:#ffd36b}
   .mesa>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
   .talla{fill:none;stroke:#4d5548;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
   .runa .talla{stroke-width:2.3}
@@ -129,15 +129,16 @@
   .halo{position:absolute;inset:-6%;border-radius:50%;background:radial-gradient(circle,rgba(255,211,107,.55),rgba(255,190,80,.22) 45%,transparent 68%);opacity:0;pointer-events:none;transition:opacity .3s}
   .mesa.lista .halo{opacity:.7;animation:respira 1.6s ease-in-out infinite}
   @keyframes respira{50%{opacity:.35}}
-  .hueco{position:absolute;width:18.5%;height:18.5%;transform:translate(-50%,-50%);border-radius:50%;background:none;padding:0;display:grid;place-items:center}
-  .hueco:active{transform:translate(-50%,-50%) scale(.94)!important}
+  .hueco{position:absolute;width:18.5%;height:18.5%;transform:translate(-50%,-50%);display:grid;place-items:center;pointer-events:none}
   .hueco i{display:block;width:74%;height:74%;filter:drop-shadow(0 3px 2px rgba(0,0,0,.4))}
-  .hueco svg,.centro svg,.ficha svg,.poder svg,.uso svg{width:100%;height:100%;display:block}
-  .hueco.nueva i{animation:posar .28s cubic-bezier(.3,1.6,.6,1)}
+  .hueco svg,.centro svg,.ficha svg,.nivel svg,.uso svg{width:100%;height:100%;display:block}
+  .mesa.nueva .hueco i{animation:posar .28s cubic-bezier(.3,1.6,.6,1)}
   @keyframes posar{from{transform:translateY(60%) scale(1.5);opacity:0}}
   .centro{position:absolute;left:50%;top:50%;width:25%;height:25%;transform:translate(-50%,-50%);display:grid;place-items:center;pointer-events:none}
   .centro i{display:block;width:78%;height:78%;grid-area:1/1;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}
-  .centro.boceto i{opacity:.32;filter:grayscale(1)}
+  .hueco.falta i,.centro.falta i{opacity:.42;filter:grayscale(1)}
+  .centro.boceto{opacity:0} /* en el nivel I va vacío: lo que sale solo aparece al forjar */
+  .mesa.forjando .centro.boceto{opacity:1}
   .centro .rango{right:0;bottom:0}
   .rango{position:absolute;right:-4px;bottom:-4px;min-width:20px;padding:1px 5px;border-radius:7px;background:var(--oro);color:#4a2c00;font-size:12px;font-weight:900;font-style:normal;text-align:center;line-height:1.35;box-shadow:0 1px 0 rgba(0,0,0,.3)}
   .rayos{position:absolute;left:50%;top:50%;width:120%;height:120%;margin:-60%;border-radius:50%;opacity:0;pointer-events:none;
@@ -165,55 +166,50 @@
   @keyframes girar{0%{transform:scale(.3);opacity:0}30%{opacity:1}100%{transform:scale(1.15) rotate(50deg);opacity:0}}
   .mesa.forjando .chispa{animation:volar .8s .95s cubic-bezier(.1,.7,.4,1) both}
   @keyframes volar{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(180deg) scale(.4)}}
-  .t-info{min-height:70px;padding:10px 22px 0;text-align:center;color:var(--crema);display:flex;flex-direction:column;justify-content:center;max-width:460px;margin:0 auto}
-  .t-info b{font-size:18px;line-height:1.2}
-  .t-info span{font-size:14px;line-height:1.3}
-  .btn.t-btn{width:min(76%,320px);margin:8px auto 16px;flex:none}
+  .t-info{min-height:60px;margin-top:6px!important;text-align:center;display:flex;flex-direction:column;justify-content:center;flex:none}
+  .t-info b{font-size:17px;line-height:1.25}
+  .t-info span{font-size:13.5px;line-height:1.3}
+  .btn.t-btn{width:min(76%,320px);margin:6px auto 17px;min-height:52px;flex:none}
+  .btn.t-btn:not(:disabled){animation:encender 1.6s ease-in-out infinite}
+  @keyframes encender{0%,100%{box-shadow:0 5px 0 var(--naranja2),0 0 10px 1px rgba(255,170,50,.55)}50%{box-shadow:0 5px 0 var(--naranja2),0 0 24px 7px rgba(255,170,50,.8)}}
   .t-btn .precio{display:inline-flex;align-items:center;gap:5px;margin-left:8px;padding:2px 10px 2px 5px;border-radius:999px;background:rgba(43,24,8,.35);font-size:16px;vertical-align:middle}
-  .t-btn .precio.falta{color:#ffb4a6}
+  .t-btn .precio.falta{color:#c0392b}
   .t-cab .pill-monedas{margin-left:auto}
-  .btn.t-btn:disabled{opacity:1;background:#8a6a4c;color:#dcc7ac;box-shadow:0 5px 0 #6b4f36}
-  .bandeja{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--crema);border-radius:24px 24px 0 0;padding:12px 14px 0}
+  .btn.t-btn:disabled{opacity:1;background:var(--crema2);color:#8a7f64;box-shadow:0 5px 0 #d9c79d}
+  .btn.t-btn:disabled .precio{background:rgba(43,24,8,.1)}
+  .fichas{display:flex;justify-content:space-around;width:min(100% - 36px,440px);margin:12px auto 0;padding:6px 8px;border-radius:999px;background:rgba(43,38,24,.75);color:#fff;flex:none}
+  .ficha{display:flex;align-items:center;gap:6px;font-weight:900;font-size:16px;line-height:1.2}
+  .ficha i{width:26px;height:26px}
+  .ficha.vacia{opacity:.55}
+  .ficha.vacia i{filter:grayscale(1)}
+  .bandeja{height:var(--ventana);flex:none;display:flex;flex-direction:column;background:var(--crema);border-radius:24px 24px 0 0;padding:14px 14px 0}
   .bandeja>div{width:100%;max-width:520px;margin:0 auto}
-  .fichas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-  .ficha{position:relative;background:#fff;border-radius:16px;padding:6px 4px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:900;font-size:17px;line-height:1.2;box-shadow:0 3px 0 var(--crema2)}
-  .ficha i{width:34px;height:34px}
-  .ficha.vacia i{opacity:.35;filter:grayscale(1)}
-  .nivel.vacia i{opacity:.55}
-  .ficha.vacia,.nivel.vacia{color:#8a7f64}
-  /* una fila por consumible y una columna por nivel */
-  .poderes{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;margin-top:4px!important;padding:0 2px 14px}
-  .poder,.niveles{display:grid;grid-template-columns:56px repeat(3,1fr);gap:6px;align-items:center}
-  .niveles{position:sticky;top:0;z-index:1;background:var(--crema);margin-bottom:5px;padding:6px 0 1px;font-size:12px;font-weight:900;color:#6b6047;text-align:center}
-  .poder{margin-bottom:6px}
-  .poder>span{display:flex;flex-direction:column;align-items:center;font-size:12px;font-weight:800;line-height:1.15}
-  .poder>span i{width:28px;height:28px}
-  .nivel{position:relative;height:42px;min-width:0;padding:0;background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:900;box-shadow:0 3px 0 var(--crema2);border:2px solid transparent}
-  .nivel.elegido{border-color:var(--naranja)}
-  .nivel>span{display:flex;align-items:center}
-  .nivel .falta{color:#c0392b}
-  .nivel .ico-obj{width:16px;height:16px}
-  .nivel .tengo{position:absolute;top:-5px;right:-3px;min-width:20px;padding:1px 5px;border-radius:999px;background:var(--verde);color:#fff;font-size:12px;font-weight:900;font-style:normal;line-height:1.4}
+  /* una columna por consumible y una fila por nivel: cabe todo sin desplazar */
+  .poderes{flex:1;min-height:0;display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(5,minmax(0,1fr));gap:8px}
+  .nivel{position:relative;min-width:0;padding:0;background:#fff;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:4px;box-shadow:0 3px 0 var(--crema2);border:2px solid transparent}
+  .nivel.puede{border-color:#f0c35a}
+  .nivel.elegido{border-color:var(--naranja);background:#fff4dc}
+  .nivel i{width:32px;height:32px;flex:none}
+  .nivel b{min-width:15px;font-size:14px;font-weight:900;color:#6b6047}
+  .nivel .tengo{position:absolute;top:-6px;right:-4px;min-width:20px;padding:1px 5px;border-radius:999px;background:var(--verde);color:#fff;font-size:12px;font-weight:900;font-style:normal;line-height:1.4}
   @media (max-width:350px){
-    .poder,.niveles{grid-template-columns:46px repeat(3,1fr);gap:4px}
-    .nivel{gap:1px;font-size:12px}
-    .nivel .ico-obj{width:14px;height:14px}
+    .poderes{gap:6px}
+    .nivel{gap:2px}
+    .nivel i{width:27px;height:27px}
   }
   #velo.taller button:focus-visible,.uso:focus-visible{outline:3px solid #2d8cff;outline-offset:2px}
   @media (max-height:760px){
-    .mesa{width:min(94vw,calc(100vh - var(--alto-nav) - env(safe-area-inset-top) - 440px));min-width:170px;margin-top:-18px}
-    .t-info{min-height:60px;padding-top:4px}
-    .btn.t-btn{margin:4px auto 12px;padding:11px}
-    .bandeja{padding-top:9px}
-    .ficha{padding:5px 4px 4px}
-    .ficha i{width:30px;height:30px}
+    .fichas{margin-top:6px;padding:4px 8px}
+    .bandeja{padding-top:10px}
+    .poderes{gap:6px}
+    .t-info{min-height:50px}
+    .nivel .tengo{top:-7px;right:-5px;min-width:16px;padding:0 4px;font-size:11px;line-height:1.35}
+    .btn.t-btn{margin:3px auto 12px;padding:10px;min-height:44px}
   }
   @media (max-height:600px){ /* pantallas muy bajas: solo queda fija la cabecera y se desplaza todo lo demás */
     #velo.taller .panel{overflow-y:auto}
     .panel>.t-cab{position:sticky;top:0;z-index:2;padding-bottom:6px;background:#77502f}
-    .mesa{margin-top:0}
-    .bandeja,.poderes{flex:none;overflow:visible}
-    .niveles{position:static}
+    .mesa{margin:12px auto 20px}
   }
   /* Consumibles durante la carrera */
   #hUsos{position:absolute;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 18px);display:flex;justify-content:center;gap:10px}
@@ -227,7 +223,7 @@
   #hAviso.ver{animation:aviso 1.6s}
   @keyframes aviso{0%{opacity:0;transform:translateY(10px)}12%,75%{opacity:1;transform:none}100%{opacity:0}}
   @media (prefers-reduced-motion:reduce){
-    .mesa.lista .halo,.hueco.nueva i,.mesa.forjando .rayos,.mesa.forjando .chispa,.mesa.forjando .canal.on .flujo{animation:none}
+    .mesa.lista .halo,.mesa.nueva .hueco i,.btn.t-btn:not(:disabled),.mesa.forjando .rayos,.mesa.forjando .chispa,.mesa.forjando .canal.on .flujo{animation:none}
     .mesa.forjando .destello{animation-name:nada}
   }
   .costes{display:flex;flex-wrap:wrap;gap:5px}
@@ -285,7 +281,29 @@
   .eq-lista span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .eq-lista em{font-style:normal;font-size:13px;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--crema2)}
   .eq-lista em.jefe{background:var(--oro);color:#4a2c00}
-  .eq-lista .libre{color:#8a7f64;font-weight:700}
+  .eq-lista .libre{color:#6b6047;font-weight:700}
+  .eq-id{display:flex;align-items:center;gap:16px;max-width:520px;margin:0 auto;text-align:left}
+  .eq-id>div{flex:1;min-width:0}
+  .eq-cab .eq-id .escudo{flex:none;width:92px;margin:0}
+  .eq-cab .eq-id h3{margin:0;font-size:24px}
+  .eq-cab .eq-id p{margin:4px 0 0;font-size:15px;opacity:.9}
+  .eq-puesto{position:relative;display:flex;align-items:center;gap:14px;width:100%;max-width:520px;margin:16px auto 0;padding:10px 34px 10px 10px;border-radius:18px;background:rgba(0,0,0,.24);color:var(--crema);text-align:left;font-size:16px;font-weight:800;line-height:1.25}
+  .eq-puesto::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;border:solid currentColor;border-width:3px 3px 0 0;transform:translateY(-50%) rotate(45deg);opacity:.6}
+  .eq-puesto:active{background:rgba(0,0,0,.36)}
+  .eq-puesto b{flex:none;min-width:58px;height:58px;padding:0 8px;border-radius:14px;display:grid;place-items:center;background:var(--crema);color:var(--tinta);font-size:25px;font-weight:900;font-variant-numeric:tabular-nums}
+  .eq-puesto .oro{background:#ffc83d}.eq-puesto .plata{background:#cfd6de}.eq-puesto .bronce{background:#e0a070}
+  .eq-puesto small{display:block;margin-top:2px;font-size:13px;font-weight:700;opacity:.85}
+  .eq-marcas li{padding:10px 14px}
+  .eq-marcas li>div{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}
+  .eq-marcas .eq-quien{flex:0 1 auto}
+  .eq-marcas em{font-size:12px;padding:1px 8px}
+  .eq-marcas b{flex-basis:100%;font-size:15px;font-weight:800;color:var(--verde2);font-variant-numeric:tabular-nums}
+  .eq-marcas .sin{color:#6b6047;font-weight:700}
+  .eq-marcas .puntua{flex:none;padding:4px 10px;background:var(--verde2);color:#fff}
+  .eq-marcas .libre i{display:grid;place-items:center;font-style:normal;font-size:15px;font-weight:900}
+  .eq-marcas+.eq-codigo{margin-top:16px}
+  .eq-botones{display:flex;gap:10px;margin-top:4px}
+  .eq-botones .btn{flex:1;padding:12px 10px;font-size:16px}
   .eq-lista .libre i{width:42px;height:42px;flex:none;border-radius:50%;border:3px dashed #d9c79d}
   .eq label.campo+label.campo{margin-top:16px}
   .eq .campo span{float:right;font-weight:700;color:#6b6047}
@@ -359,7 +377,6 @@
   .variantes{animation:queda-mas linear both;animation-timeline:scroll(self x);animation-range:calc(100% - 32px) 100%}
   @keyframes queda-mas{from,to{mask-image:linear-gradient(90deg,#000 calc(100% - 32px),#0000);mask-repeat:no-repeat} from{mask-size:100% 100%} to{mask-size:calc(100% + 32px) 100%}}
   .variantes .skin{flex:none;width:92px}
-  .variantes .skin.ancha{width:122px}
   @media (pointer:coarse){.variantes{scrollbar-width:none}}
   .skin{position:relative;min-width:0;background:#fff;border-radius:14px;padding:8px 3px;border:3px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:inherit}
   .skin[aria-pressed=true]{border-color:var(--naranja)}
@@ -582,7 +599,10 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { crearNube, hayNube, semanaDe, finDeSemana, PREMIOS } from './nube.js';
 import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS } from './equipos.js';
 
-const VERSION = '1.16.0'; // súbela a la vez que version.json: quien tenga una anterior no puede jugar hasta actualizar
+// NOMBRE_VERSION es la que se enseña; VERSION, el número interno que se compara para obligar a actualizar y que nunca puede bajar
+// (la 1.16.0 ya estaba publicada cuando se empezó a llamarlas 0.26.x). Sube las dos a la vez que version.json.
+const NOMBRE_VERSION = '0.26.17';
+const VERSION = '1.17.0';
 
 /* =========================================================
    Guardado
@@ -697,7 +717,7 @@ if(save.enCurso){ sumarCarrera(save.enCurso); save.enCurso = null; }
 if(!nativo) navigator.storage?.persist?.().catch(() => {});
 
 // El primero de cada especie es el animal base; los demás son sus variantes, que piden tenerlo antes.
-// `coste` pide una sola cosa, monedas o un objeto; solo el Arcoíris las pide todas. El zorro rojo es el único que se tiene desde el principio.
+// `coste` pide una sola cosa, monedas o un objeto. El zorro rojo es el único que se tiene desde el principio.
 const SKINS = [
   { id:'rojo', nombre:'Zorro rojo', variante:'Rojo', main:0xe8742a, light:0xfff1dc, dark:0x3b2418 },
   { id:'otono', nombre:'Zorro otoñal', variante:'Otoñal', coste:{ monedas:250 }, main:0xb04e25, light:0xf6d7a7, dark:0x4a2a12 },
@@ -706,7 +726,7 @@ const SKINS = [
   { id:'artico', nombre:'Zorro ártico', variante:'Ártico', coste:{ hielo:25 }, main:0xeef2f7, light:0xffffff, dark:0x93a3b6 },
   { id:'glaciar', nombre:'Zorro glaciar', variante:'Glaciar', coste:{ hielo:35 }, main:0x8fd0f0, light:0xf0faff, dark:0x2c6a94 },
   { id:'dorado', nombre:'Zorro dorado', variante:'Dorado', coste:{ monedas:2000 }, main:0xffb52e, light:0xffe9a8, dark:0x8a5a14, metal:true },
-  { id:'arcoiris', nombre:'Zorro arcoíris', variante:'Arcoíris', coste:{ monedas:1500, margarita:10, pina:10, hielo:10, concha:10 }, main:0xa55cf0, light:0xffe46b, dark:0x2fb6d8 },
+  { id:'arcoiris', nombre:'Zorro arcoíris', variante:'Arcoíris', coste:{ concha:50 }, main:0xa55cf0, light:0xfffaf0, dark:0x2fb6d8, arcoiris:true },
   { id:'gato', nombre:'Gato naranja', variante:'Naranja', coste:{ margarita:20 }, main:0xeb9a3e, light:0xfff1dc, dark:0xb15a1c, especie:'gato' },
   { id:'gatogris', nombre:'Gato gris', variante:'Gris', coste:{ monedas:600 }, main:0x8c919b, light:0xeef0f3, dark:0x4c5059, especie:'gato' },
   { id:'perro', nombre:'Perro canela', variante:'Canela', coste:{ monedas:400 }, main:0xc98a4b, light:0xf6e6cc, dark:0x6b4123, especie:'perro' },
@@ -729,23 +749,23 @@ const SKINS = [
 // Consumibles de la Forja: se forjan con objetos y se gastan en la carrera.
 // Para subir de nivel se pone el consumible en el centro de la mesa, con los objetos de su receta alrededor.
 const RANGOS = ['I', 'II', 'III'];
-const MONEDAS_RANGO = [100, 250, 1000];
-// recetas: una por nivel. No puede haber dos iguales, porque la mesa reconoce la receta por sus objetos.
+// recetas y precios (en monedas): uno por nivel.
 const CONSUMIBLES = [
   { id:'hucha', nombre:'Hucha', recetas:[{ margarita:3, pina:2 }, { margarita:1, pina:2, hielo:3 }, { pina:2, hielo:2, concha:1 }],
-    segundos:[45, 60, 90], mult:[3, 5, 10],
+    precios:[100, 250, 1000], segundos:[45, 60, 90], sumaMejor:15, // una del camino con otra mejor en marcha solo la alarga 15 s: el x10 vale mucho más
+    mult:[3, 5, 10],
     desc: r => `Las monedas valen ${['el triple', 'por cinco', 'por diez'][r]} durante ${[45, 60, 90][r]} segundos.` },
   { id:'iman', nombre:'Imán', recetas:[{ margarita:2, pina:3 }, { margarita:2, pina:1, hielo:3 }, { pina:1, hielo:2, concha:2 }],
-    segundos:[30, 60, 90], radio:[3.2, 5.2, 5.2],
-    desc: r => ['Atrae las monedas cercanas durante 30 segundos.', 'Atrae las monedas de los tres carriles durante 60 segundos.', 'Atrae monedas y objetos de los tres carriles durante 90 segundos.'][r] },
+    precios:[50, 100, 200], segundos:[30, 60, 90], radio:[5.2, 5.2, 5.2],
+    desc: r => ['Atrae las monedas de los tres carriles durante 30 segundos.', 'Atrae monedas y objetos de los tres carriles durante 60 segundos.', 'Atrae monedas y objetos de los tres carriles durante 90 segundos.'][r] },
   { id:'doble', nombre:'Pluma', recetas:[{ margarita:1, pina:4 }, { margarita:1, pina:3, hielo:2 }, { margarita:1, hielo:2, concha:2 }],
-    segundos:[20, 50, 120],
+    precios:[50, 100, 200], segundos:[20, 50, 120],
     desc: r => `Puedes saltar otra vez en el aire durante ${[20, 50, 120][r]} segundos.` },
   { id:'escudo', nombre:'Escudo', recetas:[{ margarita:4, pina:1 }, { margarita:2, pina:2, hielo:2 }, { pina:1, hielo:3, concha:1 }],
-    segundos:[30, 45, 60],
-    desc: r => `Te protege de todos los choques durante ${[30, 45, 60][r]} segundos.` },
+    precios:[100, 200, 400], segundos:[30, 60, 120],
+    desc: r => `Te protege de un choque durante ${[30, 60, 120][r]} segundos. Al chocar se acaba.` },
   { id:'buscador', nombre:'Lupa', recetas:[{ margarita:3, pina:3 }, { margarita:3, pina:1, hielo:2 }, { margarita:2, hielo:1, concha:2 }],
-    hallazgos:[10, 18, 30],
+    precios:[100, 200, 400], hallazgos:[10, 18, 30],
     desc: r => `Hace aparecer ${[10, 18, 30][r]} objetos del mapa más adelante.` },
 ];
 const cuantosObjetos = receta => Object.values(receta).reduce((a, b) => a + b, 0);
@@ -842,6 +862,9 @@ const CABEZAS = {
 };
 // Cabeza del personaje en SVG con los colores de su apariencia (botón Apariencia y tarjetas)
 const cabezaDe = id => cabezaSVG(SKINS.find(s => s.id === id) || SKINS[0]);
+// Colores del zorro arcoíris (`arcoiris` en SKINS), en el modelo y en su cara
+const ARCO = ['#ff3b3b', '#ff9226', '#ffe02e', '#35cf5a', '#22b8ee', '#4a5cf0', '#b04af0'];
+let arcos = 0; // cada cara lleva su propio degradado, con un id distinto
 function cabezaSVG(s){
   const c = n => '#' + n.toString(16).padStart(6, '0');
   const M = c(s.main), L = c(s.light), D = c(s.dark), N = '#15110d', borde = 'stroke="rgba(0,0,0,.18)" stroke-width="1.2" stroke-linejoin="round"';
@@ -855,10 +878,12 @@ function cabezaSVG(s){
     <ellipse cx="32" cy="39.5" rx="4.6" ry="3.2" fill="${N}"/>
     <circle cx="23" cy="30" r="2.8" fill="${N}"/><circle cx="41" cy="30" r="2.8" fill="${N}"/>
   </svg>`;
-  return `<svg viewBox="0 0 64 64" aria-hidden="true">
-    <polygon points="9,30 13,4 30,20" fill="${M}" ${borde}/><polygon points="55,30 51,4 34,20" fill="${M}" ${borde}/>
+  const id = s.arcoiris && `arco${++arcos}`, P = id ? `url(#${id})` : M;
+  const degradado = id ? `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="6" y1="0" x2="58" y2="0">${ARCO.map((k, i) => `<stop offset="${i / (ARCO.length - 1)}" stop-color="${k}"/>`).join('')}</linearGradient>` : '';
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">${degradado}
+    <polygon points="9,30 13,4 30,20" fill="${P}" ${borde}/><polygon points="55,30 51,4 34,20" fill="${P}" ${borde}/>
     <polygon points="14,24 16,11 25,20" fill="${D}"/><polygon points="50,24 48,11 39,20" fill="${D}"/>
-    <polygon points="6,28 32,19 58,28 53,44 32,60 11,44" fill="${M}" ${borde}/>
+    <polygon points="6,28 32,19 58,28 53,44 32,60 11,44" fill="${P}" ${borde}/>
     <polygon points="8,36 24,40 32,48 40,40 56,36 51,46 32,61 13,46" fill="${L}"/>
     <ellipse cx="22.5" cy="33" rx="2.6" ry="3.3" fill="${N}"/><ellipse cx="41.5" cy="33" rx="2.6" ry="3.3" fill="${N}"/>
     <path d="M28 53 Q32 51 36 53 L33 57 Q32 58 31 57 Z" fill="${N}"/>
@@ -1380,244 +1405,269 @@ function crearZorro(){
   scene.add(raiz);
   return { raiz, cuerpo, cabeza, patas, cola, mats };
 }
-/* El oso: mismas piezas que el zorro (cuerpo, cabeza, patas, cola) para reutilizar la animación. */
-function crearOso(){
-  const m = c => new THREE.MeshStandardMaterial({ color:c, flatShading:true, roughness:0.9 });
-  const mats = { main:m(0x7a4a2a), light:m(0xc99d70), dark:m(0x452a17), negro:m(0x15110d) };
-  const caja = (w, h, d, mat) => new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.22), mat);
-  const raiz = new THREE.Group(), cuerpo = new THREE.Group();
-  raiz.add(cuerpo);
-
-  const torso = caja(0.8, 0.7, 1.1, mats.main); torso.position.y = 0.85; cuerpo.add(torso);
-  const lomo = caja(0.7, 0.2, 0.5, mats.main); lomo.position.set(0, 1.25, -0.15); cuerpo.add(lomo);
-  const panza = caja(0.62, 0.1, 0.8, mats.light); panza.position.set(0, 0.5, 0); cuerpo.add(panza);
-
-  const cabeza = new THREE.Group(); cabeza.position.set(0, 1.2, -0.66); cuerpo.add(cabeza);
-  cabeza.add(caja(0.64, 0.56, 0.52, mats.main));
-  const hocico = caja(0.32, 0.24, 0.26, mats.light); hocico.position.set(0, -0.1, -0.36); cabeza.add(hocico);
-  const nariz = caja(0.14, 0.09, 0.08, mats.negro); nariz.position.set(0, -0.02, -0.5); cabeza.add(nariz);
-  for(const s of [-1, 1]){
-    const ojo = caja(0.08, 0.09, 0.04, mats.negro); ojo.position.set(s * 0.16, 0.08, -0.27); cabeza.add(ojo);
-    const oreja = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 16), mats.main);
-    oreja.rotation.x = Math.PI / 2; oreja.position.set(s * 0.25, 0.32, 0.02); cabeza.add(oreja);
-    const interior = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 16), mats.dark);
-    interior.position.y = -0.045; oreja.add(interior);
-  }
-
-  const patas = [];
-  for(const [x, z] of [[-0.25, -0.38], [0.25, -0.38], [-0.25, 0.38], [0.25, 0.38]]){
-    const p = new THREE.Group(); p.position.set(x, 0.62, z);
-    const pm = caja(0.25, 0.62, 0.25, mats.main); pm.position.y = -0.31; p.add(pm);
-    const garra = caja(0.27, 0.1, 0.28, mats.dark); garra.position.set(0, -0.57, -0.02); p.add(garra);
-    cuerpo.add(p); patas.push(p);
-  }
-
-  const cola = new THREE.Group(); cola.position.set(0, 1.0, 0.55); cuerpo.add(cola);
-  const colaM = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 2), mats.main); colaM.position.z = 0.05; cola.add(colaM);
-
-  raiz.visible = false;
-  scene.add(raiz);
-  return { raiz, cuerpo, cabeza, patas, cola, mats };
+/* El resto de animales: misma estructura que el zorro (raiz, cuerpo, cabeza, patas, cola, mats) para reutilizar la
+   animación. Cada uno usa main/light/dark para que sus apariencias cambien de color.
+   Las formas son tubos de sección ovalada: una lista de secciones [z, y, medioAncho, medioAlto] unidas por una curva
+   suave. El animal mira hacia -z y las secciones van de atrás hacia delante (en las patas, de arriba abajo). */
+function superficie(secs){
+  const n = secs.length - 1, curva = i => { // interpolación Catmull-Rom entre secciones
+    const k = Math.min(n - 1, Math.floor(i)), t = i - k, s = j => secs[Math.max(0, Math.min(n, j))];
+    return [0, 1, 2, 3].map(c => { const a = s(k - 1)[c], b = s(k)[c], d = s(k + 1)[c], e = s(k + 2)[c];
+      return b + .5 * t * (d - a + t * (2 * a - 5 * b + 4 * d - e + t * (3 * (b - d) + e - a))); });
+  };
+  // t recorre el tubo (0 a 1); el ángulo a es 0 en el lomo, π/2 en el costado +x y π en la panza; k separa de la piel
+  return (t, a, k = 0) => {
+    const i = Math.max(0, Math.min(1, t)) * n, [z, y, w, h] = curva(i), p = curva(Math.max(0, i - .05)), q = curva(Math.min(n, i + .05));
+    const dz = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dz, dy) || 1, r = Math.cos(a) * (Math.max(.002, h) + k);
+    return [Math.sin(a) * (Math.max(.002, w) + k), y - dz / l * r, z + dy / l * r];
+  };
 }
-/* Animales de granja y bosque: misma estructura que el zorro y el oso (raiz, cuerpo, cabeza, patas, cola, mats)
-   para reutilizar la animación. Cada uno usa main/light/dark para que sus apariencias cambien de color. */
+function mallaDe(puntos, caras, mat){
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(puntos.flat(), 3)); g.setIndex(caras); g.computeVertexNormals();
+  return new THREE.Mesh(g, mat);
+}
+function tubo(secs, mat, rad = 14, seg = (secs.length - 1) * 3){
+  const f = superficie(secs), ps = [], cs = [];
+  for(let i = 0; i <= seg; i++) for(let j = 0; j < rad; j++) ps.push(f(i / seg, j / rad * Math.PI * 2));
+  for(let i = 0; i < seg; i++) for(let j = 0; j < rad; j++){
+    const a = i * rad + j, b = i * rad + (j + 1) % rad; cs.push(a, b, a + rad, b, b + rad, a + rad);
+  }
+  for(const [i, vuelta] of [[0, true], [seg, false]]){ // tapas
+    const c = ps.length, [z, y] = secs[i ? secs.length - 1 : 0]; ps.push([0, y, z]);
+    for(let j = 0; j < rad; j++){ const a = i * rad + j, b = i * rad + (j + 1) % rad; cs.push(...(vuelta ? [c, b, a] : [c, a, b])); }
+  }
+  return mallaDe(ps, cs, mat);
+}
+// Mancha de color pegada a la piel, centrada en (t, a), con radios rt y ra; `onda` hace irregular el borde
+function mancha(secs, mat, t, a, rt, ra, onda = 0){
+  const f = superficie(secs), N = 20, R = 4, ps = [f(t, a, .012)], cs = [];
+  for(let i = 1; i <= R; i++) for(let j = 0; j < N; j++){
+    const u = j / N * Math.PI * 2, r = i / R * (1 + onda * Math.sin(u * 3 + t * 9) + onda * .6 * Math.sin(u * 5 + a * 4));
+    ps.push(f(t + Math.cos(u) * rt * r, a + Math.sin(u) * ra * r, i === R ? -.004 : .012));
+  }
+  for(let j = 0; j < N; j++){
+    const s = (j + 1) % N; cs.push(0, 1 + s, 1 + j);
+    for(let i = 0; i < R - 1; i++){ const p = 1 + i * N; cs.push(p + j, p + s, p + N + j, p + s, p + N + s, p + N + j); }
+  }
+  return mallaDe(ps, cs, mat);
+}
 function baseAnimal(extra = {}){
   const m = c => new THREE.MeshStandardMaterial({ color:c, flatShading:true, roughness:0.88 });
-  const mats = { main:m(0xffffff), light:m(0xffffff), dark:m(0x333333), negro:m(0x15110d) };
+  const mats = { main:m(0xffffff), light:m(0xffffff), dark:m(0x333333), negro:m(0x15110d), brillo:m(0xffffff) };
   for(const [k, c] of Object.entries(extra)) mats[k] = m(c);
-  const caja = (w, h, d, mat) => new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(w, h, d) * 0.22), mat);
-  const bola = (r, mat) => new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), mat);
   const raiz = new THREE.Group(), cuerpo = new THREE.Group(); raiz.add(cuerpo);
   const cabeza = new THREE.Group(); cuerpo.add(cabeza);
   const cola = new THREE.Group(); cuerpo.add(cola);
-  // cuatro patas con el pivote en la cadera: alto = largo de la pata, ancho, separación x/z, pie de otro color opcional
   const patas = [];
-  const ponerPatas = (alto, ancho, sx, sz, matPata, matPie, zDel = -sz) => {
-    for(const [x, z] of [[-sx, zDel], [sx, zDel], [-sx, sz], [sx, sz]]){
-      const p = new THREE.Group(); p.position.set(x, alto, z);
-      const pm = caja(ancho, alto, ancho, matPata); pm.position.y = -alto / 2; p.add(pm);
-      if(matPie){ const pie = caja(ancho * 1.08, Math.min(0.12, alto * 0.25), ancho * 1.1, matPie); pie.position.set(0, -alto + 0.05, -0.01); p.add(pie); }
+  const bola = (r, mat) => new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), mat);
+  // esfera achatada, para narices, ojos y volúmenes sueltos
+  const huevo = (donde, mat, [x, y, z], [w, h, d]) => { const b = bola(1, mat); b.scale.set(w, h, d); b.position.set(x, y, z); donde.add(b); return b; };
+  // Par de patas con el pivote en la cadera; las secciones salen de él hacia abajo. `pie` es la parte de otro color
+  const par = (x, y, z, secs, mat, pie, matPie) => {
+    const [z0, y0, w0, h0] = secs[0]; // el hombro o la cadera se redondea para fundirse con el cuerpo
+    secs = [[z0, y0 + h0 * .95, w0 * .25, h0 * .25], [z0, y0 + h0 * .65, w0 * .72, h0 * .75], ...secs];
+    for(const s of [-1, 1]){
+      const p = new THREE.Group(); p.position.set(s * x, y, z);
+      p.add(tubo(secs, mat, 10)); if(pie) p.add(tubo(pie, matPie, 10));
       cuerpo.add(p); patas.push(p);
     }
   };
-  const ojos = (x, y, z, t = 1) => { for(const s of [-1, 1]){ const o = caja(0.075 * t, 0.09 * t, 0.04, mats.negro); o.position.set(s * x, y, z); cabeza.add(o); } };
-  const fin = () => { raiz.visible = false; scene.add(raiz); return { raiz, cuerpo, cabeza, patas, cola, mats }; };
-  return { mats, caja, bola, cuerpo, cabeza, cola, ponerPatas, ojos, fin };
+  const ojos = (x, y, z, r = .045) => { for(const s of [-1, 1]){
+    huevo(cabeza, mats.negro, [s * x, y, z], [r * .8, r * 1.1, r * .8]);
+    huevo(cabeza, mats.brillo, [s * (x + r * .25), y + r * .5, z - r * .62], [r * .28, r * .28, r * .28]);
+  } };
+  // Pieza (oreja, cuerno) repetida a los dos lados: `giro` la abre hacia fuera
+  const lados = (donde, secs, mat, [x, y, z], [gx, gy, gz]) => { for(const s of [-1, 1]){
+    const o = tubo(secs, mat, 8); o.position.set(s * x, y, z); o.rotation.set(gx, -s * gy, -s * gz, 'ZYX'); donde.add(o);
+  } };
+  const fin = () => {
+    // las piezas que se mueven juntas y comparten color se funden en una sola malla, para dibujar menos
+    for(const g of [cuerpo, cabeza, cola, ...patas]) for(const mat of Object.values(mats)){
+      const iguales = g.children.filter(o => o.isMesh && o.material === mat);
+      if(iguales.length < 2) continue;
+      g.add(new THREE.Mesh(mergeGeometries(iguales.map(o => {
+        o.updateMatrix(); const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        q.deleteAttribute('uv'); return q.applyMatrix4(o.matrix);
+      })), mat));
+      g.remove(...iguales); iguales.forEach(o => o.geometry.dispose());
+    }
+    raiz.visible = false; scene.add(raiz); return { raiz, cuerpo, cabeza, patas, cola, mats };
+  };
+  return { mats, bola, huevo, cuerpo, cabeza, cola, par, ojos, lados, fin };
+}
+function crearOso(){
+  const A = baseAnimal(), { mats, huevo, cuerpo, cabeza, cola } = A;
+  const C = [[.68, .82, .02, .02], [.58, .82, .3, .31], [.2, .84, .4, .38], [-.16, .92, .39, .41], [-.42, .98, .34, .37], [-.62, 1.06, .25, .27], [-.74, 1.1, .16, .18]];
+  cuerpo.add(tubo(C, mats.main, 16), mancha(C, mats.light, .48, Math.PI, .3, .6));
+  cabeza.position.set(0, 1.17, -.7);
+  const K = [[.2, 0, .1, .12], [.08, .04, .27, .24], [-.08, .04, .28, .24], [-.2, -.02, .2, .18], [-.26, -.05, .15, .13]];
+  cabeza.add(tubo(K, mats.main, 16), tubo([[-.16, -.07, .12, .1], [-.26, -.07, .145, .115], [-.38, -.08, .12, .095], [-.46, -.08, .07, .06]], mats.light, 12));
+  huevo(cabeza, mats.negro, [0, -.03, -.46], [.065, .045, .045]);
+  A.ojos(.12, .09, -.252, .048);
+  for(const s of [-1, 1]){ huevo(cabeza, mats.main, [s * .21, .24, .02], [.1, .1, .055]); huevo(cabeza, mats.dark, [s * .21, .24, -.03], [.06, .06, .025]); }
+  const pata = [[0, .06, .13, .17], [0, -.15, .15, .18], [0, -.38, .125, .135], [-.02, -.52, .13, .15], [-.04, -.62, .12, .16]];
+  const pie = [[-.05, -.5, .12, .14], [-.06, -.56, .145, .18], [-.06, -.645, .135, .175]];
+  A.par(.24, .65, -.4, pata, mats.main, pie, mats.dark); A.par(.25, .65, .38, pata, mats.main, pie, mats.dark);
+  cola.position.set(0, .98, .62); huevo(cola, mats.main, [0, 0, .04], [.09, .09, .09]);
+  return A.fin();
 }
 function crearPerro(){
-  const A = baseAnimal({ collar:0xd8332f }), { mats, caja, cuerpo, cabeza, cola } = A;
-  const torso = caja(0.6, 0.52, 1.02, mats.main); torso.position.y = 0.82; cuerpo.add(torso);
-  const pecho = caja(0.44, 0.42, 0.22, mats.light); pecho.position.set(0, 0.76, -0.47); cuerpo.add(pecho);
-  const panza = caja(0.48, 0.1, 0.78, mats.light); panza.position.set(0, 0.56, 0); cuerpo.add(panza);
-  const collar = caja(0.5, 0.09, 0.42, mats.collar); collar.position.set(0, 1.0, -0.5); collar.rotation.x = -0.5; cuerpo.add(collar);
-  cabeza.position.set(0, 1.17, -0.6);
-  cabeza.add(caja(0.5, 0.46, 0.46, mats.main));
-  const hocico = caja(0.3, 0.22, 0.3, mats.light); hocico.position.set(0, -0.1, -0.33); cabeza.add(hocico);
-  const nariz = caja(0.13, 0.09, 0.08, mats.negro); nariz.position.set(0, -0.02, -0.48); cabeza.add(nariz);
-  const lengua = caja(0.09, 0.03, 0.12, A.mats.collar); lengua.position.set(0, -0.22, -0.4); cabeza.add(lengua);
-  A.ojos(0.13, 0.07, -0.24);
-  for(const s of [-1, 1]){
-    const oreja = caja(0.1, 0.34, 0.22, mats.dark); oreja.position.set(s * 0.28, 0.03, 0.02); oreja.rotation.z = s * 0.22; cabeza.add(oreja);
-  }
-  A.ponerPatas(0.6, 0.17, 0.19, 0.37, mats.main, mats.light);
-  cola.position.set(0, 0.98, 0.5);
-  const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.55, 8), mats.main); c1.position.set(0, 0.22, 0.1); c1.rotation.x = 0.45; cola.add(c1);
-  const c2 = A.bola(0.07, mats.light); c2.position.set(0, 0.46, 0.22); cola.add(c2);
+  const A = baseAnimal({ collar:0xd8332f }), { mats, huevo, cuerpo, cabeza, cola } = A;
+  const C = [[.54, .86, .07, .09], [.46, .86, .19, .19], [.2, .84, .2, .2], [-.12, .8, .235, .25], [-.36, .85, .22, .25], [-.5, .98, .16, .19], [-.58, 1.14, .13, .15]];
+  cuerpo.add(tubo(C, mats.main), mancha(C, mats.light, .78, Math.PI, .2, 1), mancha(C, mats.light, .42, Math.PI, .24, .7));
+  const f = superficie(C), sube = [f(.9, 0), f(.9, Math.PI)], collar = new THREE.Mesh(new THREE.TorusGeometry(.165, .03, 8, 20), mats.collar);
+  collar.position.set(0, (sube[0][1] + sube[1][1]) / 2, (sube[0][2] + sube[1][2]) / 2); collar.rotation.x = .95; collar.scale.y = 1.12; cuerpo.add(collar);
+  cabeza.position.set(0, 1.24, -.62);
+  cabeza.add(tubo([[.18, 0, .08, .1], [.08, .04, .19, .18], [-.06, .04, .2, .18], [-.17, -.02, .14, .13], [-.24, -.05, .1, .09]], mats.main),
+    tubo([[-.12, -.07, .09, .07], [-.22, -.06, .115, .09], [-.36, -.07, .095, .078], [-.44, -.07, .06, .05]], mats.light, 12));
+  huevo(cabeza, mats.negro, [0, -.02, -.44], [.052, .04, .04]);
+  huevo(cabeza, mats.collar, [0, -.15, -.33], [.045, .015, .09]);
+  A.ojos(.105, .07, -.185, .038);
+  A.lados(cabeza, [[0, .04, .06, .03], [0, -.06, .1, .035], [-.01, -.2, .09, .032], [-.02, -.3, .03, .015]], mats.dark, [.19, .14, .02], [0, 1.35, -.2]);
+  const pie = [[0, -.52, .06, .06], [-.02, -.57, .075, .09], [-.03, -.625, .075, .105]];
+  A.par(.14, .62, -.36, [[0, .06, .09, .13], [0, -.14, .085, .1], [.01, -.32, .058, .065], [0, -.5, .052, .056], [0, -.58, .055, .06]], mats.main, pie, mats.light);
+  A.par(.14, .62, .38, [[0, .1, .1, .17], [-.01, -.1, .095, .15], [.05, -.28, .058, .075], [.05, -.38, .048, .055], [0, -.52, .05, .055], [0, -.58, .055, .06]], mats.main, pie, mats.light);
+  cola.position.set(0, .94, .48);
+  cola.add(tubo([[0, 0, .055, .055], [.14, .06, .065, .065], [.26, .2, .07, .07], [.3, .36, .055, .055]], mats.main, 10), tubo([[.29, .3, .055, .055], [.3, .38, .06, .06], [.27, .5, .015, .015]], mats.light, 10));
   return A.fin();
 }
 function crearGato(){
-  const A = baseAnimal({ rosa:0xf08aa0 }), { mats, caja, cuerpo, cabeza, cola } = A;
-  const torso = caja(0.48, 0.44, 0.96, mats.main); torso.position.y = 0.78; cuerpo.add(torso);
-  const panza = caja(0.4, 0.1, 0.72, mats.light); panza.position.set(0, 0.56, 0); cuerpo.add(panza);
-  for(const z of [-0.2, 0.05, 0.3]){ const r = caja(0.5, 0.06, 0.1, mats.dark); r.position.set(0, 0.97, z); cuerpo.add(r); }
-  cabeza.position.set(0, 1.12, -0.56);
-  cabeza.add(caja(0.5, 0.42, 0.42, mats.main));
-  const morro = caja(0.26, 0.14, 0.12, mats.light); morro.position.set(0, -0.11, -0.22); cabeza.add(morro);
-  const nariz = caja(0.07, 0.05, 0.05, mats.rosa); nariz.position.set(0, -0.05, -0.28); cabeza.add(nariz);
+  const A = baseAnimal({ rosa:0xf08aa0, ojo:0x9ed36a }), { mats, huevo, cuerpo, cabeza, cola } = A;
+  const C = [[.5, .8, .06, .08], [.42, .79, .16, .17], [.16, .76, .17, .17], [-.14, .74, .18, .185], [-.34, .79, .165, .18], [-.46, .9, .125, .145], [-.52, 1.02, .11, .12]];
+  cuerpo.add(tubo(C, mats.main), mancha(C, mats.light, .5, Math.PI, .4, .8), mancha(C, mats.light, .85, Math.PI, .12, .9));
+  for(const t of [.24, .36, .48, .6]) cuerpo.add(mancha(C, mats.dark, t, 0, .026, 1.25)); // rayas del lomo
+  cabeza.position.set(0, 1.1, -.55);
+  const K = [[.17, 0, .07, .08], [.09, .02, .18, .16], [-.03, .02, .215, .18], [-.14, -.01, .17, .145], [-.2, -.03, .1, .09]];
+  cabeza.add(tubo(K, mats.main, 16)); for(const a of [-.42, 0, .42]) cabeza.add(mancha(K, mats.dark, .56, a, .13, .1));
+  for(const s of [-1, 1]) huevo(cabeza, mats.light, [s * .05, -.075, -.19], [.065, .05, .055]);
+  huevo(cabeza, mats.light, [0, -.12, -.17], [.05, .035, .045]);
+  huevo(cabeza, mats.rosa, [0, -.04, -.235], [.026, .02, .02]);
   for(const s of [-1, 1]){
-    const ojo = caja(0.1, 0.1, 0.04, mats.negro); ojo.position.set(s * 0.12, 0.05, -0.21); cabeza.add(ojo);
-    const brillo = caja(0.07, 0.04, 0.02, mats.light); brillo.position.set(s * 0.12, 0.08, -0.235); cabeza.add(brillo);
-    const oreja = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.24, 4), mats.main); oreja.rotation.y = Math.PI / 4;
-    oreja.position.set(s * 0.16, 0.3, 0); oreja.rotation.z = -s * 0.2; cabeza.add(oreja);
-    const dentro = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.14, 4), mats.dark); dentro.position.set(0, 0.02, -0.03); oreja.add(dentro);
-    for(const b of [-1, 1]){ const big = caja(0.18, 0.012, 0.012, mats.light); big.position.set(s * 0.2, -0.1 + b * 0.025, -0.24); big.rotation.z = s * b * 0.15; cabeza.add(big); }
+    huevo(cabeza, mats.ojo, [s * .092, .035, -.175], [.05, .05, .034]); huevo(cabeza, mats.negro, [s * .096, .035, -.202], [.02, .042, .012]);
+    for(const b of [-1, 0, 1]){ const big = new THREE.Mesh(new THREE.CylinderGeometry(.004, .004, .2, 4), mats.light); big.position.set(s * .17, -.075 + b * .025, -.2); big.rotation.z = Math.PI / 2 + s * b * .18; cabeza.add(big); }
   }
-  A.ponerPatas(0.58, 0.14, 0.15, 0.36, mats.main, mats.light);
-  // cola larga que sube y se curva hacia atrás
-  cola.position.set(0, 0.92, 0.46);
-  const t1 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.5, 8), mats.main); t1.position.set(0, 0.2, 0.12); t1.rotation.x = 0.55; cola.add(t1);
-  const t2 = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.34, 8), mats.main); t2.position.set(0, 0.55, 0.2); t2.rotation.x = -0.2; cola.add(t2);
-  const punta = A.bola(0.065, mats.dark); punta.position.set(0, 0.73, 0.17); cola.add(punta);
+  const oreja = k => [[0, 0, .085 * k, .035 * k], [0, .08 * k, .062 * k, .026 * k], [0, .19 * k, .008, .006]];
+  A.lados(cabeza, oreja(1), mats.main, [.12, .15, 0], [0, .15, .28]); A.lados(cabeza, oreja(.66), mats.rosa, [.122, .165, -.022], [0, .15, .28]);
+  const pie = [[0, -.5, .046, .048], [-.015, -.545, .058, .07], [-.02, -.59, .058, .08]];
+  A.par(.1, .59, -.32, [[0, .06, .07, .1], [0, -.14, .062, .072], [.005, -.32, .046, .05], [0, -.55, .044, .046]], mats.main, pie, mats.light);
+  A.par(.1, .59, .34, [[0, .1, .08, .15], [-.02, -.08, .078, .13], [.05, -.27, .046, .058], [.045, -.36, .04, .045], [0, -.55, .043, .046]], mats.main, pie, mats.light);
+  cola.position.set(0, .86, .46); // larga, en forma de S
+  const T = [[0, 0, .05, .05], [.18, .02, .05, .05], [.32, .16, .05, .05], [.34, .36, .05, .05], [.28, .54, .048, .048], [.3, .68, .04, .04]];
+  cola.add(tubo(T, mats.main, 10), tubo([[.285, .6, .043, .043], [.3, .68, .044, .044], [.335, .76, .01, .01]], mats.dark, 10));
   return A.fin();
 }
 function crearVaca(){
-  const A = baseAnimal({ cuerno:0xefe6cf, rosa:0xf2b3b6 }), { mats, caja, cuerpo, cabeza, cola } = A;
-  const torso = caja(0.8, 0.68, 1.25, mats.main); torso.position.y = 0.95; cuerpo.add(torso);
-  // manchas en los costados y el lomo
-  for(const [x, y, z, w, h, d] of [[0.4, 1.0, -0.2, 0.04, 0.34, 0.42], [-0.4, 0.9, 0.25, 0.04, 0.3, 0.38], [0.4, 0.85, 0.38, 0.04, 0.22, 0.24],
-    [0.12, 1.29, 0.15, 0.36, 0.04, 0.4], [-0.4, 1.08, -0.3, 0.04, 0.2, 0.22]]){
-    const mancha = caja(w, h, d, mats.dark); mancha.position.set(x, y, z); cuerpo.add(mancha);
-  }
-  const ubre = caja(0.28, 0.14, 0.26, mats.rosa); ubre.position.set(0, 0.6, 0.32); cuerpo.add(ubre);
-  cabeza.position.set(0, 1.28, -0.74);
-  cabeza.add(caja(0.48, 0.5, 0.46, mats.main));
-  const mancha = caja(0.2, 0.22, 0.04, mats.dark); mancha.position.set(0.12, 0.1, -0.23); cabeza.add(mancha);
-  const morro = caja(0.46, 0.24, 0.22, mats.light); morro.position.set(0, -0.17, -0.27); cabeza.add(morro);
-  for(const s of [-1, 1]){
-    const ventana = caja(0.06, 0.06, 0.03, mats.negro); ventana.position.set(s * 0.1, -0.13, -0.385); cabeza.add(ventana);
-    const cuerno = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.2, 8), mats.cuerno); cuerno.position.set(s * 0.2, 0.32, 0.02); cuerno.rotation.z = -s * 0.5; cabeza.add(cuerno);
-    const oreja = caja(0.22, 0.08, 0.14, mats.main); oreja.position.set(s * 0.32, 0.12, 0.05); oreja.rotation.z = s * 0.25; cabeza.add(oreja);
-  }
-  A.ojos(0.15, 0.08, -0.235);
-  A.ponerPatas(0.62, 0.22, 0.26, 0.45, mats.main, mats.negro);
-  cola.position.set(0, 1.2, 0.62);
-  const cc = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.62, 6), mats.main); cc.position.set(0, -0.28, 0.08); cc.rotation.x = -0.2; cola.add(cc);
-  const borla = caja(0.1, 0.16, 0.1, mats.dark); borla.position.set(0, -0.6, 0.15); cola.add(borla);
+  const A = baseAnimal({ cuerno:0xefe6cf, rosa:0xf2b3b6 }), { mats, huevo, cuerpo, cabeza, cola } = A;
+  const C = [[.75, 1.03, .02, .03], [.66, 1.02, .28, .3], [.32, .97, .36, .36], [-.06, .94, .38, .38], [-.4, .99, .33, .36], [-.62, 1.1, .21, .28], [-.8, 1.24, .15, .2]];
+  cuerpo.add(tubo(C, mats.main, 18));
+  for(const [t, a, rt, ra] of [[.62, 1.35, .11, .5], [.3, 1.75, .1, .45], [.2, -1.2, .1, .55], [.5, -1.75, .12, .45], [.42, .15, .1, .55], [.76, -1.1, .07, .5]]) cuerpo.add(mancha(C, mats.dark, t, a, rt, ra, .16));
+  huevo(cuerpo, mats.rosa, [0, .63, .36], [.17, .11, .18]);
+  for(const x of [-.07, .07]) for(const z of [.29, .43]) huevo(cuerpo, mats.rosa, [x, .53, z], [.025, .05, .025]);
+  cabeza.position.set(0, 1.34, -.82);
+  const K = [[.14, .02, .09, .1], [.05, .05, .18, .16], [-.08, .01, .185, .165], [-.22, -.1, .145, .13], [-.33, -.18, .125, .11]];
+  cabeza.add(tubo(K, mats.main, 16), mancha(K, mats.dark, .42, .85, .22, .5, .08));
+  cabeza.add(tubo([[-.24, -.13, .12, .1], [-.33, -.19, .155, .125], [-.43, -.24, .15, .115], [-.49, -.26, .09, .07]], mats.light, 14));
+  for(const s of [-1, 1]) huevo(cabeza, mats.negro, [s * .065, -.2, -.485], [.024, .02, .018]);
+  A.ojos(.145, .06, -.15, .042);
+  // hacia fuera (x) y un poco hacia arriba
+  A.lados(cabeza, [[0, 0, .035, .03], [-.1, .01, .065, .03], [-.2, -.01, .05, .022], [-.27, -.03, .008, .008]], mats.main, [.15, .1, .06], [0, Math.PI / 2, 0]);
+  A.lados(cabeza, [[0, 0, .04, .04], [-.09, .02, .034, .034], [-.16, .1, .024, .024], [-.17, .2, .004, .004]], mats.cuerno, [.1, .18, .05], [0, Math.PI / 2, 0]);
+  const pie = [[0, -.56, .07, .075], [-.015, -.61, .088, .1], [-.02, -.68, .092, .11]];
+  A.par(.2, .68, -.42, [[0, .08, .13, .18], [0, -.14, .105, .125], [-.005, -.32, .075, .082], [0, -.42, .06, .065], [0, -.62, .066, .07]], mats.main, pie, mats.negro);
+  A.par(.2, .68, .46, [[0, .12, .14, .22], [0, -.1, .115, .17], [.05, -.3, .07, .09], [.04, -.42, .058, .068], [0, -.62, .066, .07]], mats.main, pie, mats.negro);
+  cola.position.set(0, 1.2, .7);
+  cola.add(tubo([[0, 0, .04, .04], [.06, -.08, .035, .035], [.08, -.35, .022, .022], [.07, -.58, .022, .022]], mats.main, 8), tubo([[.07, -.52, .02, .02], [.07, -.62, .055, .055], [.07, -.78, .01, .01]], mats.dark, 8));
   return A.fin();
 }
 function crearCerdo(){
-  const A = baseAnimal(), { mats, caja, bola, cuerpo, cabeza, cola } = A;
-  // cuerpo rechoncho: un barril redondo con lomo y papada que se funden con la cabeza
-  const torso = bola(1, mats.main); torso.scale.set(0.56, 0.5, 0.74); torso.position.set(0, 0.78, 0.02); cuerpo.add(torso);
-  const lomo = bola(1, mats.main); lomo.scale.set(0.5, 0.42, 0.5); lomo.position.set(0, 0.86, 0.28); cuerpo.add(lomo);
-  const pecho = bola(1, mats.main); pecho.scale.set(0.48, 0.44, 0.42); pecho.position.set(0, 0.8, -0.36); cuerpo.add(pecho);
-  cabeza.position.set(0, 0.92, -0.66);
-  const craneo = bola(1, mats.main); craneo.scale.set(0.34, 0.31, 0.3); cabeza.add(craneo);
-  for(const s of [-1, 1]){ const moflete = bola(1, mats.main); moflete.scale.set(0.15, 0.14, 0.15); moflete.position.set(s * 0.18, -0.12, -0.12); cabeza.add(moflete); }
-  const morro = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.2, 16), mats.light); morro.rotation.x = Math.PI / 2; morro.position.set(0, -0.06, -0.3); cabeza.add(morro);
-  const disco = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.02, 16), mats.light); disco.rotation.x = Math.PI / 2; disco.position.set(0, -0.06, -0.41); cabeza.add(disco);
-  for(const s of [-1, 1]){
-    const ventana = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 8), mats.dark); ventana.rotation.x = Math.PI / 2; ventana.position.set(s * 0.06, -0.06, -0.422); cabeza.add(ventana);
-    // orejas caídas hacia delante, triangulares y algo gruesas
-    const oreja = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.32, 3), mats.dark); oreja.scale.z = 0.4;
-    oreja.rotation.set(-0.8, 0, -s * 0.5); oreja.position.set(s * 0.21, 0.3, -0.06); cabeza.add(oreja);
-  }
-  A.ojos(0.13, 0.1, -0.27);
-  A.ponerPatas(0.38, 0.19, 0.27, 0.4, mats.main, mats.dark);
-  cola.position.set(0, 0.88, 0.74);
-  const rizo = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.028, 8, 16, Math.PI * 1.7), mats.dark); rizo.rotation.y = Math.PI / 2; rizo.position.set(0, 0.05, 0.04); cola.add(rizo);
+  const A = baseAnimal(), { mats, huevo, cuerpo, cabeza, cola } = A;
+  const C = [[.74, .79, .02, .02], [.64, .79, .31, .32], [.32, .76, .43, .41], [-.06, .74, .44, .41], [-.38, .79, .39, .38], [-.6, .84, .29, .29], [-.7, .86, .2, .2]];
+  cuerpo.add(tubo(C, mats.main, 18));
+  cabeza.position.set(0, .9, -.68);
+  cabeza.add(tubo([[.16, 0, .14, .14], [.04, .03, .27, .25], [-.1, .01, .26, .235], [-.21, -.04, .18, .165], [-.3, -.06, .13, .12]], mats.main, 16),
+    tubo([[-.24, -.06, .11, .1], [-.32, -.065, .135, .12], [-.38, -.065, .145, .125], [-.395, -.065, .12, .1]], mats.light, 14));
+  for(const s of [-1, 1]) huevo(cabeza, mats.dark, [s * .05, -.06, -.396], [.024, .034, .014]);
+  A.ojos(.16, .115, -.205, .042);
+  // orejas en hoja, dobladas hacia delante
+  A.lados(cabeza, [[.03, 0, .08, .03], [.01, .09, .12, .03], [-.07, .16, .1, .026], [-.17, .14, .008, .008]], mats.dark, [.16, .19, .02], [0, .25, .4]);
+  const pie = [[0, -.32, .068, .072], [-.01, -.37, .08, .092], [-.01, -.425, .08, .096]];
+  A.par(.23, .425, -.38, [[0, .1, .13, .16], [0, -.08, .11, .125], [0, -.24, .078, .085], [0, -.37, .07, .075]], mats.main, pie, mats.dark);
+  A.par(.23, .425, .4, [[0, .14, .14, .2], [0, -.06, .12, .15], [.03, -.22, .078, .09], [0, -.37, .07, .075]], mats.main, pie, mats.dark);
+  cola.position.set(0, .9, .7);
+  const rizo = new THREE.CatmullRomCurve3([...Array(15).keys()].map(i => { const u = i / 14 * Math.PI * 3; return new THREE.Vector3(Math.sin(u) * .05, Math.cos(u) * .05, i * .012); }));
+  cola.add(new THREE.Mesh(new THREE.TubeGeometry(rizo, 36, .02, 6), mats.dark));
   return A.fin();
 }
 function crearOveja(){
-  const A = baseAnimal(), { mats, caja, bola, cuerpo, cabeza, cola } = A;
+  const A = baseAnimal(), { mats, bola, huevo, cuerpo, cabeza, cola } = A;
   // lana: núcleo grande y vellones repartidos de forma uniforme sobre un elipsoide (espiral de Fibonacci)
-  const RX = 0.56, RY = 0.48, RZ = 0.74, CY = 0.92;
-  const nucleo = bola(1, mats.main); nucleo.scale.set(RX, RY, RZ); nucleo.position.y = CY; cuerpo.add(nucleo);
-  const N = 46, oro = Math.PI * (3 - Math.sqrt(5));
+  const RX = .46, RY = .42, RZ = .66, CY = .92;
+  huevo(cuerpo, mats.main, [0, CY, 0], [RX, RY, RZ]);
+  const N = 90, oro = Math.PI * (3 - Math.sqrt(5));
   for(let i = 0; i < N; i++){
-    const y = 1 - (i + 0.5) / N * 2, r = Math.sqrt(1 - y * y), a = i * oro;
-    if(y < -0.55) continue; // por debajo no hace falta (no se ve y deja sitio a las patas)
-    const b = bola(0.17 + (i % 3) * 0.025, mats.main);
-    b.position.set(Math.cos(a) * r * RX * 0.92, CY + y * RY * 0.92, Math.sin(a) * r * RZ * 0.92); cuerpo.add(b);
+    const y = 1 - (i + .5) / N * 2, r = Math.sqrt(1 - y * y), a = i * oro;
+    if(y < -.75) continue; // por debajo no se ve y deja sitio a las patas
+    const b = bola(.115 + (i * 7 % 5) * .012, mats.main);
+    b.position.set(Math.cos(a) * r * RX * .95, CY + y * RY * .95, Math.sin(a) * r * RZ * .95); cuerpo.add(b);
   }
-  cabeza.position.set(0, 1.14, -0.74);
-  const cara = bola(1, mats.light); cara.scale.set(0.2, 0.25, 0.3); cara.position.set(0, -0.06, -0.08); cara.rotation.x = 0.35; cabeza.add(cara);
-  const morro = bola(1, mats.light); morro.scale.set(0.16, 0.14, 0.14); morro.position.set(0, -0.2, -0.26); cabeza.add(morro);
-  for(const [x, y, z, r] of [[0, 0.17, 0.02, 0.15], [-0.1, 0.12, 0.08, 0.12], [0.1, 0.12, 0.08, 0.12], [0, 0.1, -0.1, 0.11]]){
-    const v = bola(r, mats.main); v.position.set(x, y, z); cabeza.add(v);
-  }
-  for(const s of [-1, 1]){
-    const oreja = bola(1, mats.light); oreja.scale.set(0.13, 0.045, 0.07); oreja.position.set(s * 0.24, 0.04, 0.02); oreja.rotation.z = -s * 0.35; cabeza.add(oreja);
-    const ojo = caja(0.06, 0.075, 0.04, mats.negro); ojo.position.set(s * 0.1, 0.0, -0.27); ojo.rotation.y = s * 0.35; cabeza.add(ojo);
-  }
-  const nariz = caja(0.09, 0.04, 0.03, mats.dark); nariz.position.set(0, -0.19, -0.4); cabeza.add(nariz);
-  A.ponerPatas(0.52, 0.15, 0.24, 0.4, mats.light, mats.dark);
-  cola.position.set(0, 0.94, 0.76);
-  const pompon = bola(0.15, mats.main); pompon.position.set(0, -0.02, 0.04); cola.add(pompon);
+  cuerpo.add(tubo([[-.4, .98, .2, .22], [-.6, 1.1, .17, .19], [-.72, 1.2, .14, .15]], mats.main));
+  cabeza.position.set(0, 1.24, -.72);
+  cabeza.add(tubo([[.12, .02, .08, .08], [.03, .03, .145, .14], [-.1, -.01, .14, .135], [-.23, -.1, .105, .1], [-.33, -.17, .085, .075], [-.38, -.2, .05, .045]], mats.light));
+  for(const [x, y, z, r] of [[0, .16, -.02, .11], [-.09, .12, .05, .11], [.09, .12, .05, .11], [0, .1, .12, .13], [-.06, .14, -.07, .075], [.06, .14, -.07, .075]]) huevo(cabeza, mats.main, [x, y, z], [r, r, r]);
+  A.ojos(.115, .02, -.14, .034);
+  huevo(cabeza, mats.dark, [0, -.17, -.385], [.045, .028, .02]);
+  A.lados(cabeza, [[0, 0, .03, .025], [-.09, -.01, .055, .024], [-.18, -.05, .04, .018], [-.24, -.09, .006, .006]], mats.light, [.12, .05, .03], [0, Math.PI / 2, 0]);
+  const pie = [[0, -.48, .05, .055], [-.01, -.53, .062, .072], [-.01, -.59, .064, .078]];
+  A.par(.19, .59, -.36, [[0, .06, .08, .1], [0, -.16, .062, .068], [-.005, -.3, .052, .056], [0, -.52, .046, .05]], mats.light, pie, mats.dark);
+  A.par(.19, .59, .38, [[0, .06, .09, .13], [0, -.14, .068, .085], [.03, -.28, .05, .058], [0, -.52, .046, .05]], mats.light, pie, mats.dark);
+  cola.position.set(0, 1.0, .66); huevo(cola, mats.main, [0, -.05, .04], [.08, .14, .08]);
   return A.fin();
 }
 function crearCaballo(){
-  const A = baseAnimal({ cascos:0x2c241e }), { mats, caja, cuerpo, cabeza, cola } = A;
-  const torso = caja(0.58, 0.6, 1.3, mats.main); torso.position.y = 1.2; cuerpo.add(torso);
-  const cuello = caja(0.34, 0.66, 0.36, mats.main); cuello.position.set(0, 1.58, -0.6); cuello.rotation.x = -0.55; cuerpo.add(cuello);
-  const crin = caja(0.1, 0.72, 0.16, mats.dark); crin.position.set(0, 1.68, -0.47); crin.rotation.x = -0.55; cuerpo.add(crin);
-  cabeza.position.set(0, 1.86, -0.86);
-  const craneo = caja(0.32, 0.34, 0.34, mats.main); cabeza.add(craneo);
-  const morro = caja(0.26, 0.26, 0.4, mats.main); morro.position.set(0, -0.12, -0.3); morro.rotation.x = 0.35; cabeza.add(morro);
-  const lucero = caja(0.1, 0.3, 0.04, mats.light); lucero.position.set(0, 0.0, -0.32); lucero.rotation.x = 0.35; cabeza.add(lucero);
-  const hocico = caja(0.27, 0.12, 0.16, mats.dark); hocico.position.set(0, -0.28, -0.46); hocico.rotation.x = 0.35; cabeza.add(hocico);
-  const tupe = caja(0.12, 0.12, 0.12, mats.dark); tupe.position.set(0, 0.2, -0.12); cabeza.add(tupe);
-  for(const s of [-1, 1]){
-    const oreja = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 6), mats.main); oreja.position.set(s * 0.1, 0.24, 0.07); oreja.rotation.z = -s * 0.2; cabeza.add(oreja);
-    const ojo = caja(0.04, 0.08, 0.08, mats.negro); ojo.position.set(s * 0.165, 0.03, -0.06); cabeza.add(ojo);
-  }
-  A.ponerPatas(0.92, 0.15, 0.19, 0.5, mats.main, mats.cascos);
-  cola.position.set(0, 1.42, 0.65);
-  const c1 = caja(0.14, 0.32, 0.16, mats.dark); c1.position.set(0, -0.08, 0.13); c1.rotation.x = 0.9; cola.add(c1);
-  const c2 = caja(0.16, 0.52, 0.16, mats.dark); c2.position.set(0, -0.44, 0.26); c2.rotation.x = 0.18; cola.add(c2);
-  return A.fin();
+  const A = baseAnimal({ cascos:0x2c241e }), { mats, huevo, cuerpo, cabeza, cola } = A;
+  // grupa, lomo y cuello de una sola pieza
+  const C = [[.7, 1.24, .08, .12], [.62, 1.24, .24, .26], [.36, 1.21, .28, .29], [0, 1.15, .28, .28], [-.32, 1.18, .27, .31], [-.52, 1.3, .2, .3], [-.68, 1.52, .13, .22], [-.8, 1.74, .105, .165], [-.88, 1.9, .09, .13]];
+  cuerpo.add(tubo(C, mats.main, 16, 32));
+  // crin: una cresta que sigue la nuca, con mechones que caen a un lado
+  const f = superficie(C), cresta = [...Array(7).keys()].map(i => f(.58 + i * .07, 0, .01));
+  cuerpo.add(tubo(cresta.map(([, y, z], i) => [z, y, i ? .034 : .006, i ? .07 : .01]), mats.dark, 8));
+  cresta.slice(1).forEach(([, y, z], i) => { const m = tubo([[0, .03, .03, .05], [0, -.08, .035, .065], [.02, -.2 - i % 2 * .04, .006, .015]], mats.dark, 6); m.position.set(.035, y, z); m.rotation.z = .42; cuerpo.add(m); });
+  cabeza.position.set(0, 1.95, -.89);
+  const K = [[.1, -.03, .06, .08], [.03, 0, .105, .13], [-.08, -.04, .118, .145], [-.2, -.13, .098, .115], [-.33, -.25, .076, .085], [-.4, -.31, .075, .08]];
+  cabeza.add(tubo(K, mats.main), mancha(K, mats.light, .62, 0, .26, .32));
+  cabeza.add(tubo([[-.34, -.26, .07, .078], [-.41, -.32, .086, .088], [-.48, -.38, .08, .078], [-.52, -.41, .045, .045]], mats.dark, 12));
+  for(const s of [-1, 1]) huevo(cabeza, mats.negro, [s * .05, -.355, -.51], [.016, .02, .014]);
+  A.ojos(.108, .01, -.1, .034);
+  A.lados(cabeza, [[0, 0, .034, .028], [-.01, .07, .042, .026], [-.02, .17, .005, .005]], mats.main, [.06, .1, .03], [0, .2, .14]);
+  cabeza.add(tubo([[.08, .1, .035, .04], [-.02, .15, .05, .035], [-.11, .1, .045, .025], [-.17, .0, .008, .008]], mats.dark, 8)); // flequillo
+  const casco = [[-.01, -.8, .05, .055], [-.02, -.86, .064, .072], [-.035, -.945, .08, .098]];
+  A.par(.155, .945, -.36, [[.02, .14, .1, .17], [0, -.08, .088, .125], [0, -.3, .058, .068], [-.01, -.44, .054, .062], [0, -.54, .038, .042], [0, -.72, .036, .042], [-.01, -.79, .046, .052], [-.02, -.86, .045, .05]], mats.main, casco, mats.cascos);
+  A.par(.155, .945, .44, [[.02, .2, .12, .22], [0, -.02, .11, .2], [-.01, -.2, .078, .125], [.07, -.4, .05, .066], [.08, -.5, .042, .052], [.04, -.72, .037, .043], [.01, -.79, .046, .052], [-.01, -.86, .045, .05]], mats.main, casco, mats.cascos);
+  cola.position.set(0, 1.34, .64);
+  cola.add(tubo([[-.02, 0, .035, .035], [.09, .0, .05, .055], [.18, -.16, .075, .08], [.2, -.42, .085, .085], [.17, -.68, .06, .06], [.13, -.84, .006, .006]], mats.dark, 10));
+  const caballo = A.fin(); caballo.raiz.scale.setScalar(.87); // si no, las orejas se salen del escenario
+  return caballo;
 }
 function crearArdilla(){
-  const A = baseAnimal(), { mats, caja, bola, cuerpo, cabeza, cola } = A;
-  const torso = bola(1, mats.main); torso.scale.set(0.31, 0.32, 0.42); torso.position.y = 0.56;
-  for(const s of [-1, 1]){ const anca = bola(1, mats.main); anca.scale.set(0.12, 0.2, 0.2); anca.position.set(s * 0.2, 0.5, 0.18); cuerpo.add(anca); } cuerpo.add(torso);
-  const panza = bola(1, mats.light); panza.scale.set(0.2, 0.22, 0.1); panza.position.set(0, 0.56, -0.34); panza.rotation.x = 0.3; cuerpo.add(panza);
-  cabeza.position.set(0, 0.84, -0.4);
-  cabeza.add(caja(0.38, 0.34, 0.36, mats.main));
-  const mof = caja(0.3, 0.14, 0.14, mats.light); mof.position.set(0, -0.09, -0.15); cabeza.add(mof);
-  const nariz = caja(0.06, 0.05, 0.04, mats.negro); nariz.position.set(0, -0.04, -0.23); cabeza.add(nariz);
-  A.ojos(0.11, 0.04, -0.17, 1.1);
-  for(const s of [-1, 1]){
-    const oreja = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.16, 6), mats.main); oreja.position.set(s * 0.12, 0.23, 0.04); oreja.rotation.z = -s * 0.15; cabeza.add(oreja);
-    const pincel = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.08, 6), mats.dark); pincel.position.y = 0.09; oreja.add(pincel);
-  }
-  A.ponerPatas(0.34, 0.12, 0.16, 0.28, mats.main, mats.dark, -0.22);
-  // cola: un penacho continuo (tubo con radio variable) que sube por la espalda y se riza hacia delante
-  cola.position.set(0, 0.56, 0.36);
-  const curva = new THREE.CatmullRomCurve3([[0, 0, 0], [0, 0.18, 0.2], [0, 0.5, 0.3], [0, 0.82, 0.22], [0, 1.02, 0.02], [0, 1.04, -0.2], [0, 0.92, -0.32]].map(p => new THREE.Vector3(...p)));
-  const SEG = 48, RAD = 14, tubo = new THREE.TubeGeometry(curva, SEG, 1, RAD, false);
-  const pos = tubo.attributes.position, centro = new THREE.Vector3(), v = new THREE.Vector3();
-  for(let i = 0; i <= SEG; i++){
-    const t = i / SEG, radio = 0.07 + 0.24 * Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.08)), 0.7) + 0.02;
-    curva.getPointAt(t, centro);
-    for(let j = 0; j <= RAD; j++){
-      const k = i * (RAD + 1) + j; v.fromBufferAttribute(pos, k).sub(centro);
-      const pelo = 1 + 0.07 * Math.sin(j / RAD * Math.PI * 2 * 5); // borde algo irregular, como pelo
-      v.multiplyScalar(radio * pelo).add(centro); pos.setXYZ(k, v.x, v.y, v.z);
-    }
-  }
-  tubo.computeVertexNormals();
-  const penacho = new THREE.Mesh(tubo, mats.main); penacho.scale.x = 0.8; cola.add(penacho);
+  const A = baseAnimal(), { mats, huevo, cuerpo, cabeza, cola } = A;
+  const C = [[.36, .46, .07, .09], [.28, .47, .21, .22], [.08, .5, .245, .255], [-.14, .56, .2, .22], [-.28, .67, .145, .165], [-.35, .78, .11, .12]];
+  cuerpo.add(tubo(C, mats.main), mancha(C, mats.light, .62, Math.PI, .34, .85));
+  for(const s of [-1, 1]) huevo(cuerpo, mats.main, [s * .17, .42, .18], [.1, .19, .19]);
+  cabeza.position.set(0, .88, -.38);
+  cabeza.add(tubo([[.15, 0, .07, .08], [.07, .02, .165, .155], [-.05, .02, .185, .165], [-.15, -.02, .13, .12], [-.22, -.045, .08, .07], [-.26, -.05, .035, .03]], mats.main));
+  for(const s of [-1, 1]) huevo(cabeza, mats.light, [s * .075, -.075, -.13], [.075, .065, .08]);
+  huevo(cabeza, mats.light, [0, -.085, -.18], [.055, .045, .055]);
+  huevo(cabeza, mats.negro, [0, -.035, -.255], [.026, .02, .02]);
+  A.ojos(.115, .04, -.125, .042);
+  A.lados(cabeza, [[0, 0, .05, .03], [0, .07, .045, .024], [0, .15, .006, .006]], mats.main, [.1, .14, .02], [0, .2, .2]);
+  A.lados(cabeza, [[0, .1, .018, .016], [.01, .17, .02, .016], [.03, .25, .004, .004]], mats.dark, [.1, .14, .02], [0, .2, .2]); // pinceles
+  const pie = [[0, -.24, .042, .046], [-.025, -.28, .055, .075], [-.03, -.32, .054, .085]];
+  A.par(.12, .32, -.2, [[0, .14, .06, .075], [0, -.06, .052, .058], [0, -.2, .04, .044], [0, -.29, .04, .044]], mats.main, pie, mats.dark);
+  A.par(.15, .32, .2, [[0, .08, .07, .1], [0, -.08, .065, .08], [.02, -.2, .042, .05], [0, -.29, .042, .048]], mats.main, pie, mats.dark);
+  // cola: un penacho continuo que sube por la espalda y se riza hacia atrás en la punta
+  cola.position.set(0, .5, .34);
+  cola.add(tubo([[-.02, 0, .05, .05], [.12, .04, .12, .1], [.24, .22, .19, .16], [.25, .48, .23, .19], [.17, .74, .22, .18], [.14, .94, .17, .14], [.22, 1.08, .1, .09], [.31, 1.1, .02, .02]], mats.main, 14));
   return A.fin();
 }
 const modelos = { zorro:crearZorro(), oso:crearOso(), perro:crearPerro(), gato:crearGato(), vaca:crearVaca(),
@@ -1645,6 +1695,31 @@ function ponerMetal(m, si){
   Object.assign(m, si ? { roughness:0.24, metalness:1, flatShading:false, envMap:reflejo, envMapIntensity:1.5 } : m.userData.mate);
   m.needsUpdate = true;
 }
+// Franjas del zorro arcoíris: una textura con los siete colores fundidos que recorre el cuerpo del hocico a la cola.
+// La coordenada de cada vértice sale de su sitio en el zorro quieto, así las franjas siguen de una pieza a otra.
+const franjas = (() => {
+  const c = document.createElement('canvas'); c.width = 4; c.height = 448;
+  const x = c.getContext('2d'), n = ARCO.length, g = x.createLinearGradient(0, 0, 0, 448);
+  for(let i = 0; i <= n; i++) for(const d of [-.2, .2]){ const p = (i + d) / n; if(p >= 0 && p <= 1) g.addColorStop(p, ARCO[i % n]); } // el color se mantiene un poco y luego se funde con el siguiente
+  x.fillStyle = g; x.fillRect(0, 0, 4, 448);
+  const t = new THREE.CanvasTexture(c); t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const { raiz } = modelos.zorro, v = new THREE.Vector3(), aRaiz = new THREE.Matrix4();
+  raiz.updateWorldMatrix(true, true);
+  const inversa = raiz.matrixWorld.clone().invert();
+  raiz.traverse(o => {
+    if(!o.isMesh) return;
+    aRaiz.multiplyMatrices(inversa, o.matrixWorld);
+    const pos = o.geometry.attributes.position, uv = new Float32Array(pos.count * 2);
+    for(let i = 0; i < pos.count; i++){ v.fromBufferAttribute(pos, i).applyMatrix4(aRaiz); uv[i * 2] = .5; uv[i * 2 + 1] = (v.z + v.y * .55) / 1.5; }
+    o.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  });
+  return t;
+})();
+function ponerFranjas(m, si){
+  if(si) m.color.setHex(0xffffff); // la textura pone el color
+  if(!!m.map === si) return;
+  m.map = si ? franjas : null; m.needsUpdate = true;
+}
 let skinPuesta = SKINS[0]; // la que lleva el modelo: la equipada o la que se está probando
 function aplicarSkin(id){
   const s = skinPuesta = SKINS.find(k => k.id === id) || SKINS[0];
@@ -1658,6 +1733,7 @@ function aplicarSkin(id){
   zorro.mats.light.color.setHex(s.light);
   zorro.mats.dark.color.setHex(s.dark);
   for(const k of ['main', 'light', 'dark']) ponerMetal(zorro.mats[k], !!s.metal);
+  if(zorro === modelos.zorro) for(const k of ['main', 'dark']) ponerFranjas(zorro.mats[k], !!s.arcoiris);
 }
 aplicarSkin(save.skin);
 
@@ -2476,7 +2552,7 @@ function sueloBajo(yAntes){
   for(const o of obst) if(o.plataforma && yAntes >= o.alto - 0.1 && encima(o)) suelo = Math.max(suelo, o.alto);
   return suelo;
 }
-// Escudo: burbuja alrededor del personaje mientras dura; rompe todo lo que toca
+// Escudo: burbuja alrededor del personaje mientras dura; el primer choque lo gasta
 const burbuja = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 1),
   new THREE.MeshBasicMaterial({ color:0x7fd6ff, transparent:true, opacity:0.3, depthWrite:false, fog:false }));
 burbuja.add(new THREE.LineSegments(new THREE.WireframeGeometry(burbuja.geometry),
@@ -2488,7 +2564,8 @@ function romperObstaculo(i){
   golpeEscudo();
 }
 function golpeEscudo(){
-  P.tInvul = 0.6;
+  delete P.efectos.escudo;
+  P.tInvul = 0.6; // un respiro para salir de la fila en la que se ha chocado
   sfx.escudo(); vibrar([30, 30, 30]);
 }
 function actualizarJuego(dt){
@@ -2541,8 +2618,8 @@ function actualizarJuego(dt){
   for(let i = obst.length - 1; i >= 0; i--){
     const o = obst[i];
     if(encima(o) && P.y < o.alto - 0.08){
-      if(P.efectos.escudo){ romperObstaculo(i); continue; }
       if(P.tInvul > 0) continue;
+      if(P.efectos.escudo){ romperObstaculo(i); continue; }
       chocar(); return;
     }
   }
@@ -2568,8 +2645,8 @@ function actualizarJuego(dt){
   // objetos únicos
   for(let i = objetosMapa.length - 1; i >= 0; i--){
     const ob = objetosMapa[i], p = ob.g.position;
-    // el imán de rango III también atrae los objetos
-    if(ob.atraido || (P.efectos.iman?.rango === 2 && p.z - P.z < 1 && p.z - P.z > -9)){
+    // el imán de rango II y III también atrae los objetos
+    if(ob.atraido || (P.efectos.iman?.rango >= 1 && p.z - P.z < 1 && p.z - P.z > -9)){
       ob.atraido = true; const k = Math.min(1, dt * 14); p.z -= avance; p.x += (P.x - p.x) * k; p.z += (P.z - p.z) * k;
     }
     if(Math.abs(p.z - P.z) < 1.0 && Math.abs(p.x - P.x) < 0.95 && Math.abs(p.y - cy) < 1.25){
@@ -2866,7 +2943,7 @@ const URL_APK = 'https://github.com/albertopoty/Sendero/releases/download/apk-la
 const VERSION_KEY = 'sendero3d.version';
 const tienda = PLAY ? window.Capacitor?.Plugins?.Tienda : null; // TiendaPlugin.java
 let nuevaEnTienda = false;
-let publicada = null, comprobada = false, esperandoVersion = false;
+let publicada = null, nombrePublicada = '', comprobada = false, esperandoVersion = false;
 try{ publicada = localStorage.getItem(VERSION_KEY); }catch(e){}
 function hayVersionNueva(){
   if(PLAY) return nuevaEnTienda;
@@ -2880,7 +2957,7 @@ async function comprobarVersion(){
     if(PLAY) nuevaEnTienda = (await Promise.race([tienda.comprobar(), new Promise((_, no) => setTimeout(no, 4000))])).disponible;
     else{
       const r = await fetch(URL_VERSION, { cache:'no-cache', signal:AbortSignal.timeout(4000) });
-      if(r.ok){ publicada = (await r.json()).version; localStorage.setItem(VERSION_KEY, publicada); }
+      if(r.ok){ const v = await r.json(); publicada = v.version; nombrePublicada = v.nombre || v.version; localStorage.setItem(VERSION_KEY, publicada); }
     }
   }catch(e){} // sin conexión: vale lo último que se supo
   comprobada = true;
@@ -2898,7 +2975,7 @@ function exigirActualizar(){
   $('actTexto').textContent = PLAY ? 'Para seguir jugando, instala la nueva versión de Google Play. Tu partida se conserva.'
     : APK ? 'Para seguir jugando, descarga la nueva versión e instálala encima de esta. Tu partida se conserva.'
     : 'Para seguir jugando, carga la nueva versión. Tu partida se conserva.';
-  $('actVersion').textContent = `Tienes la v${VERSION}${PLAY ? '' : ` · Nueva: v${publicada}`}`;
+  $('actVersion').textContent = `Tienes la v${NOMBRE_VERSION}${PLAY || !nombrePublicada ? '' : ` · Nueva: v${nombrePublicada}`}`;
   $('actBoton').href = APK && !PLAY ? URL_APK : location.href;
   $('actualizar').classList.remove('oculto');
   bloquearFondo();
@@ -2970,7 +3047,7 @@ function activarConsumible(id, rango){
   const c = consumible(id), antes = rangoActivo(id), suma = antes >= rango;
   P.rangos[id] = Math.max(antes, rango);
   if(c.segundos){
-    const t = c.segundos[rango] + (suma ? P.efectos[id].t : 0);
+    const t = (antes > rango && c.sumaMejor || c.segundos[rango]) + (suma ? P.efectos[id].t : 0);
     P.efectos[id] = { t, total:t, rango:P.rangos[id] };
   } else {
     if(!suma){ P.buscar = P.lupa = 0; for(const o of objetosMapa) o.lupa = false; }
@@ -3154,7 +3231,7 @@ function equipoPerfilHTML(){
 // ---------- Apariencia: cada animal base a la izquierda y sus variantes a la derecha ----------
 const CANDADO = '<svg class="candado" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="10.5" width="16" height="11" rx="3" fill="currentColor"/></svg>';
 const skinHTML = (s, nombre) => { const suya = esSuya(s), puesta = save.skin === s.id;
-  return `<button class="skin ${suya ? 'suya' : ''} ${puesta ? 'equipada' : ''} ${!suya && Object.keys(s.coste).length > 2 ? 'ancha' : ''}" data-accion="probar" data-id="${s.id}" aria-pressed="${s === skinPuesta}">
+  return `<button class="skin ${suya ? 'suya' : ''} ${puesta ? 'equipada' : ''}" data-accion="probar" data-id="${s.id}" aria-pressed="${s === skinPuesta}">
     <i class="cabeza">${cabezaSVG(s)}</i>${suya ? '' : CANDADO}<b>${nombre}</b>${puesta ? '<small>Equipado</small>' : suya ? '<small>Lo tienes</small>' : costeHTML(s.coste)}</button>`; };
 // Lo que se puede hacer con el animal del escenario
 function accionSkinHTML(){
@@ -3250,7 +3327,7 @@ const PANELES = {
     ${nube?.uid ? '<button class="btn peligro" data-accion="eliminar">Eliminar cuenta</button>' : ''}
     <button class="btn suave" data-accion="cerrar">Volver</button>
     <p class="legal"><a href="https://albertopoty.github.io/Sendero/privacidad.html" target="_blank" rel="noopener">Privacidad</a> · <a href="https://albertopoty.github.io/Sendero/condiciones.html" target="_blank" rel="noopener">Condiciones de uso</a></p>
-    <div class="version">Sendero v${VERSION}</div>`,
+    <div class="version">Sendero v${NOMBRE_VERSION}</div>`,
 
   apariencia: () => `<div class="vitrina"><div class="t-cab"><h2>Apariencia</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
       <div class="escenario"><canvas id="escenario" aria-hidden="true"></canvas><b id="skinVista" aria-live="polite">${skinPuesta.nombre}</b></div>
@@ -3287,14 +3364,13 @@ const PANELES = {
 };
 
 /* ---------- Forja: mesa rúnica ---------- */
-// Los objetos se posan en los huecos de la mesa sin gastarse; solo se pagan (con las monedas) al forjar o fusionar.
+// Al elegir un consumible, la mesa enseña lo que lleva: en color lo que se tiene y en gris lo que falta. Se paga al forjar.
 const HUECOS = Math.max(...CONSUMIBLES.flatMap(c => c.recetas.map(cuantosObjetos)));
 const COLOR_OBJ = { margarita:'#ffd84a', pina:'#ffab5c', hielo:'#a8e8ff', concha:'#ffa3bb' };
 const RUNAS = ['M10 2 4 10l6 8 6-8zM10 7v6', 'M4 3l6 7 6-7M10 10v8', 'M6 2v16M6 4l9 4-9 4', 'M4 4l12 12M16 4 4 16', 'M4 18V8l6-6 6 6v10', 'M10 2v16M4 6l12 8', 'M3 10l7-6 7 6M3 17l7-6 7 6', 'M6 3v14M14 3v14M6 6l8 4M6 10l8 4'];
-// objetivo: receta elegida en la lista, { id, rango }. Con ella la mesa tiene los huecos justos; sin ella, los de la receta más larga.
-const mesa = { huecos:Array(HUECOS).fill(null), nueva:-1, objetivo:null, forjando:false, hecho:null, turno:0 };
-function vaciarMesa(){ mesa.huecos = Array(HUECOS).fill(null); mesa.nueva = -1; mesa.objetivo = mesa.hecho = null; mesa.forjando = false; mesa.turno++; }
-const enMesa = id => mesa.huecos.filter(h => h === id).length;
+// objetivo: lo elegido en la ventana, { id, rango }. nueva: se acaba de elegir y los objetos caen en la mesa.
+const mesa = { objetivo:null, nueva:false, forjando:false, hecho:null, turno:0 };
+function vaciarMesa(){ mesa.objetivo = mesa.hecho = null; mesa.nueva = mesa.forjando = false; mesa.turno++; }
 const polar = (grados, radio) => [180 + Math.cos(grados * Math.PI / 180) * radio, 180 + Math.sin(grados * Math.PI / 180) * radio];
 // Losa de piedra tallada en facetas, como el logo (se calcula una vez)
 const LOSA = (() => {
@@ -3318,106 +3394,66 @@ const ANILLO_RUNAS = Array.from({ length:24 }, (_, i) => {
   return `<g class="runa" style="--i:${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a + 90}) scale(.88) translate(-10 -10)"><path class="talla" d="${RUNAS[i * 5 % 8]}"/></g>`;
 }).join('');
 
-// Qué saldría con lo que hay en la mesa: { c, rango, falta, sinBase, monedas (las que faltan) }
-// Con receta elegida es esa mientras encaje; si no, la que menos objetos necesite para completarse, de cualquier nivel.
-function resultadoMesa(){
-  const puestos = mesa.huecos.filter(Boolean), obj = mesa.objetivo;
-  if(!puestos.length && !obj) return null;
-  const opciones = CONSUMIBLES.flatMap(c => c.recetas.map((receta, rango) => ({ c, rango, receta })))
-    .filter(o => puestos.every(p => enMesa(p) <= (o.receta[p] || 0)))
-    .map(o => ({ ...o, falta:Object.fromEntries(Object.entries(o.receta).map(([k, n]) => [k, n - enMesa(k)]).filter(([, n]) => n > 0)),
-      sinBase:o.rango > 0 && !save.consumibles[o.c.id][o.rango - 1], monedas:Math.max(0, MONEDAS_RANGO[o.rango] - save.monedas) }));
-  return opciones.find(o => obj && o.c.id === obj.id && o.rango === obj.rango)
-    || opciones.sort((a, b) => cuantosObjetos(a.falta) - cuantosObjetos(b.falta) || a.sinBase - b.sinBase || a.rango - b.rango)[0] || null;
+const sePuedeForjar = (c, rango) => (!rango || save.consumibles[c.id][rango - 1] > 0) && tiene(c.recetas[rango]) && save.monedas >= c.precios[rango];
+// Lo elegido y si se puede forjar ya: { c, rango, receta, huecos:[{ id, hay }], base (tiene el del nivel anterior), lista }
+function recetaMesa(){
+  if(!mesa.objetivo) return null;
+  const { id, rango } = mesa.objetivo, c = consumible(id), receta = c.recetas[rango];
+  const huecos = Object.entries(receta).flatMap(([k, n]) => Array.from({ length:n }, (_, i) => ({ id:k, hay:i < (save.objetos[k] || 0) })));
+  const base = !rango || save.consumibles[id][rango - 1] > 0;
+  return { c, rango, receta, huecos, base, lista:sePuedeForjar(c, rango) };
 }
-const mesaLista = res => !!res && !res.sinBase && !res.monedas && !Object.keys(res.falta).length;
 const nombreRango = (c, rango) => c.nombre + (rango ? ' ' + RANGOS[rango] : '');
 const listaObjetos = lista => Object.entries(lista).map(([k, n]) => { const m = mapaDeObjeto(k); return `${n} ${n === 1 ? m.objNombre.toLowerCase() : m.objPlural}`; }).join(', ').replace(/, ([^,]*)$/, ' y $1');
 function tallerHTML(){
-  const res = resultadoMesa(), rango = res ? res.rango : 0, hecho = mesa.hecho, lista = !hecho && mesaLista(res);
-  const vacia = !mesa.huecos.some(Boolean), base = rango && !res.sinBase ? res.c : null;
-  let canales = '', botones = '';
-  mesa.huecos.forEach((id, i) => {
-    const a = i * 360 / mesa.huecos.length - 90, [x, y] = polar(a, 101), [x1, y1] = polar(a, 67), [x2, y2] = polar(a, 47);
+  const res = recetaMesa(), rango = res ? res.rango : 0, hecho = mesa.hecho, lista = !!res && res.lista;
+  const huecos = res ? res.huecos : Array(HUECOS).fill(null);
+  let canales = '', objetos = '';
+  huecos.forEach((h, i) => {
+    const a = i * 360 / huecos.length - 90, [x, y] = polar(a, 101), [x1, y1] = polar(a, 67), [x2, y2] = polar(a, 47);
     const linea = `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
-    canales += `<g class="canal ${id ? 'on' : ''}" style="--c:${COLOR_OBJ[id] || '#ffd36b'}">
-      <circle cx="${x.toFixed(1)}" cy="${(y + 1.5).toFixed(1)}" r="32" fill="#b3baa4"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="31" fill="${id ? '#5b6455' : '#69725f'}" stroke="${id ? 'var(--c)' : '#4d5548'}" stroke-width="3"/>
-      ${id ? '' : `<path class="talla" transform="translate(${(x - 13).toFixed(1)} ${(y - 13).toFixed(1)}) scale(1.3)" d="${RUNAS[i]}"/>`}
+    canales += `<g class="canal ${h?.hay ? 'on' : ''}" style="--c:${COLOR_OBJ[h?.id] || '#ffd36b'}">
+      <circle cx="${x.toFixed(1)}" cy="${(y + 1.5).toFixed(1)}" r="32" fill="#b3baa4"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="31" fill="${h?.hay ? '#5b6455' : '#69725f'}" stroke="${h?.hay ? 'var(--c)' : '#4d5548'}" stroke-width="3"/>
+      ${h ? '' : `<path class="talla" transform="translate(${(x - 13).toFixed(1)} ${(y - 13).toFixed(1)}) scale(1.3)" d="${RUNAS[i]}"/>`}
       <path class="talla surco" d="${linea}"/><path class="flujo" d="${linea}"/></g>`;
-    if(!id) return;
-    botones += `<button class="hueco ${mesa.nueva === i ? 'nueva' : ''}" style="left:${(x / 3.6).toFixed(2)}%;top:${(y / 3.6).toFixed(2)}%;--dx:${((180 - x) / 49.3 * 100).toFixed(0)}%;--dy:${((180 - y) / 49.3 * 100).toFixed(0)}%"
-      data-accion="mesa-quitar" data-i="${i}" aria-label="Quitar ${mapaDeObjeto(id).objNombre}"><i>${iconoObjeto(id)}</i></button>`;
+    if(h) objetos += `<div class="hueco ${h.hay ? '' : 'falta'}" style="left:${(x / 3.6).toFixed(2)}%;top:${(y / 3.6).toFixed(2)}%;--dx:${((180 - x) / 49.3 * 100).toFixed(0)}%;--dy:${((180 - y) / 49.3 * 100).toFixed(0)}%"><i>${iconoObjeto(h.id)}</i></div>`;
   });
-  // en el centro: lo recién hecho o el consumible que vas a mejorar; en el nivel I va vacío, con un boceto de lo que saldrá
-  const centro = hecho || (base ? { c:base, rango:rango - 1 } : res);
+  // en el centro: lo recién hecho o el consumible que vas a mejorar (en gris si no lo tienes)
+  const centro = hecho || (res && { c:res.c, rango:Math.max(0, rango - 1) });
   const chispas = Array.from({ length:16 }, (_, i) => { const a = i * 22.5 * Math.PI / 180, d = 90 + (i * 37 % 60); return `<b class="chispa" style="--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d).toFixed(0)}px"></b>`; }).join('');
-  // texto bajo la mesa
-  let tit, txt;
-  if(hecho){ tit = `¡${nombreRango(hecho.c, hecho.rango)} ${hecho.rango ? 'fusionad' : 'forjad'}${hecho.c.nombre.endsWith('a') ? 'a' : 'o'}!`; txt = save.elegidos.includes(hecho.c.id) ? 'Tócalo durante la carrera para usarlo.' : `Ya llevas ${MAX_ELEGIDOS} objetos: elige en Inicio si quieres cambiar uno por este.`; }
-  else if(res){
-    const total = cuantosObjetos(res.falta), sin = Object.keys(res.falta).find(k => (save.objetos[k] || 0) - enMesa(k) < res.falta[k]);
-    tit = nombreRango(res.c, rango); txt = res.c.desc(rango);
-    if(res.sinBase) txt = `Antes necesitas ${res.c.nombre} ${RANGOS[rango - 1]}. ${rango > 1 ? 'Fusiónal' : 'Fórjal'}${res.c.nombre.endsWith('a') ? 'a' : 'o'} primero.`;
-    else if(total) txt = `Falta${total > 1 ? 'n' : ''} ${listaObjetos(res.falta)}.${sin ? ` Busca en el mapa ${mapaDeObjeto(sin).nombre}.` : ''}`;
-    else if(res.monedas) txt = `Te falta${res.monedas > 1 ? 'n' : ''} ${res.monedas} moneda${res.monedas > 1 ? 's' : ''}.`;
-  }
-  else if(vacia){ tit = 'Pon objetos en la mesa'; txt = 'Toca los que quieras juntar, o elige una receta.'; }
-  else { tit = 'Esto no encaja'; txt = 'Ninguna receta lleva esta mezcla. Toca un objeto de la mesa para quitarlo.'; }
-  const bandeja = `<div class="fichas">${MAPAS.map(m => { const q = (save.objetos[m.obj] || 0) - enMesa(m.obj);
-        return `<button class="ficha ${q > 0 ? '' : 'vacia'}" data-accion="mesa-poner" data-id="${m.obj}" aria-label="Poner ${m.objNombre}, quedan ${q}"><i>${iconoObjeto(m.obj)}</i>${q}</button>`; }).join('')}</div>
-      <div class="poderes"><div class="niveles" aria-hidden="true"><span></span>${RANGOS.map((r, i) => `<span>${i ? RANGOS[i - 1] + ' → ' : ''}${r}</span>`).join('')}</div>
-      ${CONSUMIBLES.map(c => `<div class="poder"><span><i>${iconoConsumible(c.id)}</i>${c.nombre}</span>${c.recetas.map((receta, r) => {
-        const n = save.consumibles[c.id][r], sinBase = r > 0 && !save.consumibles[c.id][r - 1];
-        return `<button class="nivel ${res && res.c === c && rango === r ? 'elegido' : ''} ${sinBase ? 'vacia' : ''}" data-accion="mesa-receta" data-id="${c.id}" data-rango="${r}" aria-label="${c.nombre} ${RANGOS[r]}: ${r ? `${c.nombre} ${RANGOS[r - 1]}, ` : ''}${listaObjetos(receta)}, ${MONEDAS_RANGO[r]} monedas${n ? `. Tienes ${n}` : ''}">${Object.entries(receta).map(([k, q]) =>
-          `<span class="${(save.objetos[k] || 0) >= q ? '' : 'falta'}">${q}<i class="ico-obj">${iconoObjeto(k)}</i></span>`).join('')}${n ? `<em class="tengo">${n}</em>` : ''}</button>`; }).join('')}</div>`).join('')}</div>`;
+  let tit = 'Elige qué forjar', txt = 'La mesa te enseña lo que necesitas.';
+  if(hecho){ tit = `¡${nombreRango(hecho.c, hecho.rango)} forjad${hecho.c.nombre.endsWith('a') ? 'a' : 'o'}!`; txt = save.elegidos.includes(hecho.c.id) ? 'Tócalo durante la carrera para usarlo.' : `Ya llevas ${MAX_ELEGIDOS} objetos: elige en Inicio si quieres cambiar uno por este.`; }
+  else if(res){ tit = `${res.c.nombre} ${RANGOS[rango]}`; txt = res.c.desc(rango); }
+  const fichas = MAPAS.map(m => { const q = save.objetos[m.obj] || 0;
+    return `<span class="ficha ${q ? '' : 'vacia'}" role="img" aria-label="${q} ${q === 1 ? m.objNombre.toLowerCase() : m.objPlural}"><i>${iconoObjeto(m.obj)}</i>${q}</span>`; }).join('');
+  const niveles = RANGOS.map((r, i) => CONSUMIBLES.map(c => { const n = save.consumibles[c.id][i], elegido = !!res && res.c === c && rango === i, puede = sePuedeForjar(c, i);
+    return `<button class="nivel ${elegido ? 'elegido' : ''} ${puede ? 'puede' : ''}" data-accion="mesa-receta" data-id="${c.id}" data-rango="${i}" aria-pressed="${elegido}" aria-label="${c.nombre} ${r}: ${i ? `${c.nombre} ${RANGOS[i - 1]}, ` : ''}${listaObjetos(c.recetas[i])}, ${c.precios[i]} monedas${puede ? '. Ya puedes forjarlo' : ''}${n ? `. Tienes ${n}` : ''}"><i>${iconoConsumible(c.id)}</i><b>${r}</b>${n ? `<em class="tengo">${n}</em>` : ''}</button>`; }).join('')).join('');
   return `<div class="t-cab"><h2>Forja</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
-    <div class="mesa ${lista ? 'lista' : ''} ${base ? 'mejora' : ''}" id="mesa">
+    <div class="fichas">${fichas}</div>
+    <div class="mesa ${lista ? 'lista' : ''} ${rango ? 'mejora' : ''} ${mesa.nueva ? 'nueva' : ''}" id="mesa">
       <svg viewBox="0 0 360 360" aria-hidden="true">${LOSA}${ANILLO_RUNAS}</svg><div class="halo"></div>
       <svg viewBox="0 0 360 360" aria-hidden="true">${canales}<circle cx="180" cy="180" r="43" fill="#69725f"/><circle class="anillo" cx="180" cy="180" r="43"/><circle class="anillo" cx="180" cy="180" r="37" style="stroke-width:1.5"/></svg>
-      <div class="rayos"></div>${botones}
-      <div class="centro ${hecho || base ? '' : 'boceto'}">${centro ? `<i>${iconoConsumible(centro.c.id)}</i>${centro.rango || base ? `<em class="rango">${RANGOS[centro.rango]}</em>` : ''}` : ''}</div>
+      <div class="rayos"></div>${objetos}
+      <div class="centro ${hecho || rango ? '' : 'boceto'} ${res && !res.base ? 'falta' : ''}">${centro ? `<i>${iconoConsumible(centro.c.id)}</i>${hecho || rango ? `<em class="rango">${RANGOS[centro.rango]}</em>` : ''}` : ''}</div>
       <div class="destello"></div>${chispas}
     </div>
-    <div class="t-info" aria-live="polite"><b>${tit}</b><span>${txt}</span></div>
-    <button class="btn naranja t-btn" data-accion="mesa-crear" ${lista ? '' : 'disabled'}>${rango ? 'Fusionar' : 'Forjar'} <span class="precio ${save.monedas < MONEDAS_RANGO[rango] ? 'falta' : ''}"><i class="moneda"></i>${MONEDAS_RANGO[rango]}</span></button>
-    <div class="bandeja">${bandeja}</div>`;
-}
-function posar(id){
-  const libre = mesa.huecos.indexOf(null), hay = save.objetos[id] || 0;
-  if(libre < 0 || hay - enMesa(id) <= 0) return false;
-  mesa.huecos[libre] = id; mesa.nueva = libre;
-  return true;
-}
-function soltarReceta(){
-  mesa.objetivo = null;
-  while(mesa.huecos.length < HUECOS) mesa.huecos.push(null);
+    <div class="bandeja"><div class="poderes">${niveles}</div>
+      <div class="t-info" aria-live="polite"><b>${tit}</b><span>${txt}</span></div>
+      <button class="btn naranja t-btn" data-accion="mesa-crear" ${lista ? '' : 'disabled'}>Forjar ${res ? `<span class="precio ${save.monedas < res.c.precios[rango] ? 'falta' : ''}"><i class="moneda"></i>${res.c.precios[rango]}</span>` : ''}</button></div>`;
 }
 function accionMesa(a, d){
   if(mesa.forjando) return;
   if(a === 'mesa-crear'){ crearEnMesa(); return; }
-  mesa.hecho = null; mesa.nueva = -1;
-  if(a === 'mesa-poner'){
-    if(posar(d.id)){
-      sfx.posar(); vibrar(10);
-      // si lo puesto ya no encaja en la receta elegida, se deja de seguirla
-      const res = resultadoMesa(), obj = mesa.objetivo;
-      if(obj && !(res && res.c.id === obj.id && res.rango === obj.rango)) soltarReceta();
-    } else sfx.resbalon();
-  }
-  else if(a === 'mesa-quitar'){ mesa.huecos[d.i] = null; if(!mesa.huecos.some(Boolean)) soltarReceta(); sfx.carril(); }
-  else if(a === 'mesa-receta'){
-    const receta = consumible(d.id).recetas[d.rango];
-    mesa.objetivo = { id:d.id, rango:+d.rango }; mesa.huecos = Array(cuantosObjetos(receta)).fill(null);
-    for(const [k, n] of Object.entries(receta)) for(let i = 0; i < n; i++) posar(k);
-    mesa.nueva = -1; sfx.posar();
-  }
+  mesa.hecho = null; mesa.objetivo = { id:d.id, rango:+d.rango }; mesa.nueva = true;
+  sfx.posar(); vibrar(10);
   repintarPanel();
+  mesa.nueva = false;
 }
 function crearEnMesa(){
-  const res = resultadoMesa();
-  if(!mesaLista(res) || !pagar(res.receta)) return;
+  const res = recetaMesa();
+  if(!res?.lista || !pagar(res.receta)) return;
   const n = save.consumibles[res.c.id];
-  save.monedas -= MONEDAS_RANGO[res.rango];
+  save.monedas -= res.c.precios[res.rango];
   if(res.rango) n[res.rango - 1]--;
   n[res.rango]++;
   // si queda un hueco para la carrera, lo recién hecho lo ocupa
@@ -3425,7 +3461,7 @@ function crearEnMesa(){
   guardar();            // se guarda ya: cerrar a mitad de la animación no pierde nada
   mesa.forjando = true;
   const turno = mesa.turno;
-  $('mesa').classList.remove('lista'); void $('mesa').offsetWidth; $('mesa').classList.add('forjando');
+  $('mesa').classList.remove('lista', 'nueva'); void $('mesa').offsetWidth; $('mesa').classList.add('forjando');
   panel.querySelector('.t-btn').disabled = true;
   sfx.forjar(); vibrar([15, 60, 15, 60, 15, 700, 60]);
   setTimeout(() => {
@@ -3466,12 +3502,51 @@ function verEquipos(vista){ Object.assign(eq, { vista, codigo:'', hallado:null, 
 const eqBarra = (nombre, volver) => `<div class="t-cab">${volver ? '<button class="eq-volver" data-accion="eq-volver" aria-label="Volver">‹</button>' : ''}<h2>${nombre}</h2>
     ${volver ? '' : `<div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div>`}</div>`;
 const eqFicha = e => `${escudoHTML(e.escudo)}<h3>${esc(e.nombre)}</h3>${e.descripcion ? `<p>${esc(e.descripcion)}</p>` : ''}`;
-const eqMiembros = (e, huecos) => `<div class="eq-sub"><span>Jugadores</span><span>${e.miembros.length} de ${MAX_MIEMBROS}</span></div>
+// Los de un equipo al que aún no se ha entrado
+const eqMiembros = e => `<div class="eq-sub"><span>Jugadores</span><span>${e.miembros.length} de ${MAX_MIEMBROS}</span></div>
     <ul class="eq-lista">${e.miembros.map(m => `<li><i class="cabeza">${cabezaDe(m.skin)}</i><span>${esc(nombreDe(m))}</span>
-      ${m.yo ? '<em>Tú</em>' : ''}${m.jefe ? '<em class="jefe">Jefe</em>' : ''}${verHTML(m, 'equipos')}</li>`).join('')}
-      ${huecos ? '<li class="libre"><i></i><span>Libre</span></li>'.repeat(Math.max(0, MAX_MIEMBROS - e.miembros.length)) : ''}</ul>`;
+      ${m.yo ? '<em>Tú</em>' : ''}${m.jefe ? '<em class="jefe">Jefe</em>' : ''}${verHTML(m, 'equipos')}</li>`).join('')}</ul>`;
 const eqPiezas = (clave, titulo, lista, dibujo) => `<div class="eq-sub">${titulo}</div><div class="eq-piezas">${Object.keys(lista).map(id =>
     `<button class="${clave}" data-accion="eq-pieza" data-clave="${clave}" data-id="${id}" aria-pressed="${eq.borrador[clave] === id}" aria-label="${lista[id].nombre || lista[id][0]}"><i>${dibujo(id)}</i></button>`).join('')}</div>`;
+
+// ---------- Mi equipo: su semana y sus jugadores ----------
+// eq.semana: lo que da nube.semanaEquipo; undefined mientras se lee y null si no se ha podido
+const enMetros = n => `${n.toLocaleString('es', { useGrouping:'always' })} m`;
+const MEDALLAS = ['oro', 'plata', 'bronce'];
+function eqPuestoHTML({ semana:s }){
+  const [puesto, nota] = s === undefined ? ['…', 'Buscando el puesto…'] : !s ? ['–', 'No se ha podido ver el puesto']
+    : s.puesto ? [`${s.puesto}.º`, 'en la clasificación'] : s.metros ? ['+10', 'Fuera de los 10 primeros'] : ['–', 'Aún sin puesto'];
+  return `<button class="eq-puesto" data-accion="ver-ranking" data-id="equipos"><b class="${MEDALLAS[s?.puesto - 1] || ''}">${puesto}</b>
+    <span>${nota}<small>${s?.metros ? `Puntúa ${enMetros(s.metros)}, su segunda mejor marca` : 'Ver la clasificación'}</small></span></button>`;
+}
+function eqJugadoresHTML(e){
+  const { semana } = eq, marcaDe = m => semana?.marcas[m.uid], lista = [...e.miembros].sort((a, b) => (marcaDe(b) || 0) - (marcaDe(a) || 0));
+  const puntua = semana?.metros && lista.findLast(m => marcaDe(m) === semana.metros);
+  const libres = MAX_MIEMBROS - e.miembros.length;
+  return `<div class="eq-sub"><span>Marcas de la semana</span><span>${e.miembros.length} de ${MAX_MIEMBROS}</span></div>
+    <ul class="eq-lista eq-marcas">${lista.map(m => { const x = marcaDe(m); return `<li><i class="cabeza">${cabezaDe(m.skin)}</i><div><span class="eq-quien">${esc(nombreDe(m))}</span>${m.yo ? '<em>Tú</em>' : ''}${m.jefe ? '<em class="jefe">Jefe</em>' : ''}
+        <b class="${x ? '' : 'sin'}">${x ? enMetros(x) : semana === undefined ? '…' : semana ? 'Sin marca' : 'Marca no disponible'}</b></div>
+        ${m === puntua ? '<em class="puntua">Puntúa</em>' : ''}${verHTML(m, 'equipos')}</li>`; }).join('')}
+      ${libres > 0 ? `<li class="libre"><i>+${libres}</i><div>${libres === 1 ? 'Queda 1 sitio libre' : `Quedan ${libres} sitios libres`}</div></li>` : ''}</ul>`;
+}
+const miEquipoHTML = (e, error, quieto) => `<div class="eq-cab eq-mio">${eqBarra('Equipos')}
+    <div class="eq-id">${escudoHTML(e.escudo)}<div><h3>${esc(e.nombre)}</h3>${e.descripcion ? `<p>${esc(e.descripcion)}</p>` : ''}</div></div>${eqPuestoHTML(eq)}</div>
+  <div class="eq">${eqJugadoresHTML(e)}
+    <div class="eq-codigo"><div><small>Código para unirse</small><b>${e.codigo}</b></div>
+      <button class="btn" data-accion="eq-compartir">${eq.copiado ? 'Copiado' : navigator.share ? 'Compartir' : 'Copiar'}</button></div>${error}
+    <div class="eq-botones">${e.jefe === nube.uid ? `<button class="btn suave" data-accion="eq-editar" ${quieto}>Editar</button>` : denunciaEquipoHTML(e)}
+      <button class="btn ${eq.confirmar ? 'peligro' : 'suave'}" data-accion="eq-salir" ${quieto}>${!eq.confirmar ? 'Salir del equipo' : e.miembros.length === 1 ? 'Toca otra vez: el equipo se borrará' : 'Toca otra vez para salir'}</button></div></div>`;
+let turnoSemana = 0;
+async function cargarSemana(){
+  const e = equipos.equipo, turno = ++turnoSemana;
+  if(!e) return;
+  if(eq.semanaDe !== e.codigo) Object.assign(eq, { semanaDe:e.codigo, semana:undefined }); // mientras se relee, sigue la anterior
+  let semana = null;
+  try{ semana = await nube.semanaEquipo(); }catch(err){ console.warn('Semana del equipo:', err.message); }
+  if(turno !== turnoSemana) return;
+  eq.semana = semana;
+  if(panelActual === 'equipos' && !eq.vista) repintarPanel();
+}
 
 function equiposHTML(){
   const trio = `<div class="eq-trio">${escudoHTML('clasico-azul-oso')}${escudoHTML('hexagono-verde-zorro')}${escudoHTML('redondo-morado-gato')}</div>`;
@@ -3498,13 +3573,7 @@ function equiposHTML(){
       ${error}<button class="btn naranja" data-accion="eq-buscar" ${quieto}>${ocupado ? 'Buscando…' : 'Buscar equipo'}</button>
       <p class="eq-nota">Pídeselo a alguien del equipo: lo tiene en su pestaña Equipos.</p></div>`;
   }
-  if(equipo) return `<div class="eq-cab">${eqBarra('Equipos')}${eqFicha(equipo)}</div>
-    <div class="eq"><div class="eq-codigo"><div><small>Código para unirse</small><b>${equipo.codigo}</b></div>
-      <button class="btn" data-accion="eq-compartir">${eq.copiado ? 'Copiado' : navigator.share ? 'Compartir' : 'Copiar'}</button></div>
-    ${eqMiembros(equipo, true)}${error}
-    ${equipo.jefe === nube.uid ? `<button class="btn suave" data-accion="eq-editar" ${quieto}>Editar equipo</button>` : ''}
-    <button class="btn ${eq.confirmar ? 'peligro' : 'suave'}" data-accion="eq-salir" ${quieto}>${!eq.confirmar ? 'Salir del equipo' : equipo.miembros.length === 1 ? 'Toca otra vez: el equipo se borrará' : 'Toca otra vez para salir'}</button>
-    ${equipo.jefe === nube.uid ? '' : denunciaEquipoHTML(equipo)}</div>`;
+  if(equipo) return miEquipoHTML(equipo, error, quieto);
   return `<div class="eq-cab">${eqBarra('Equipos')}${trio}<p>Juega en un equipo de hasta ${MAX_MIEMBROS} jugadores.</p></div>
     <div class="eq">${equipo === null ? `${error}<button class="btn naranja" data-accion="eq-crear" ${quieto}>Crear equipo</button><button class="btn" data-accion="eq-unirse" ${quieto}>Unirse a un equipo</button>
       <p class="eq-nota">En el equipo te verán como <b>${esc(save.nombre)}</b>. Puedes cambiarlo en tu perfil.</p>`
@@ -3514,7 +3583,7 @@ async function accionEquipos(a, d){
   if(equipos.ocupado) return;
   const confirmado = eq.confirmar;
   eq.aviso = ''; eq.confirmar = false; equipos.olvidarError();
-  if(a === 'eq-cargar') return equipos.cargar();
+  if(a === 'eq-cargar') return entrarEnEquipos();
   if(a === 'eq-volver'){ if(eq.hallado) eq.hallado = null; else verEquipos(null); }
   else if(a === 'eq-crear') verEquipos('crear'); // si ya había empezado uno, sigue como lo dejó
   else if(a === 'eq-unirse') verEquipos('unirse');
@@ -3529,11 +3598,11 @@ async function accionEquipos(a, d){
     if(nombre.length < LARGO.nombreMin) eq.aviso = `El nombre necesita al menos ${LARGO.nombreMin} letras.`;
     else if(await equipos[eq.vista]({ nombre, descripcion, escudo:escudoBorrador() })){
       if(eq.vista === 'crear') sfx.fabricar();
-      verEquipos(null); eq.borrador = borradorNuevo();
+      verEquipos(null); cargarSemana(); eq.borrador = borradorNuevo();
     }
   }
   else if(a === 'eq-buscar') eq.hallado = await equipos.buscar(eq.codigo);
-  else if(a === 'eq-entrar'){ if(await equipos.unirse(eq.hallado.codigo)){ sfx.fabricar(); verEquipos(null); } }
+  else if(a === 'eq-entrar'){ if(await equipos.unirse(eq.hallado.codigo)){ sfx.fabricar(); verEquipos(null); cargarSemana(); } }
   else if(a === 'eq-salir'){ if(confirmado) await equipos.salir(); else eq.confirmar = true; }
   else if(a === 'eq-compartir'){
     const { nombre, codigo } = equipos.equipo, text = `Únete a mi equipo «${nombre}» en Sendero con el código ${codigo}`;
@@ -3544,11 +3613,11 @@ async function accionEquipos(a, d){
   if(['eq-crear', 'eq-unirse', 'eq-editar', 'eq-volver', 'eq-guardar', 'eq-buscar', 'eq-entrar'].includes(a) && !eq.aviso && !equipos.error) panel.scrollTop = 0;
 }
 // Al abrir la pestaña se vuelve a leer el equipo, salvo con un formulario a medias
-function entrarEnEquipos(){ if(nube?.uid && !eq.vista) equipos.cargar(); }
+function entrarEnEquipos(){ if(nube?.uid && !eq.vista) equipos.cargar().then(cargarSemana); }
 // La sesión ha cambiado: lo que hubiera a medias era de otra cuenta
 function cuentaEquipos(){
   if(eq.uid === nube.uid) return;
-  eq.uid = nube.uid;
+  eq.uid = nube.uid; eq.semanaDe = null;
   verEquipos(null);
   if(panelActual === 'equipos'){ repintarPanel(); entrarEnEquipos(); }
 }
@@ -3616,10 +3685,9 @@ addEventListener('touchend', () => { desliz = null; });
 addEventListener('touchcancel', () => { desliz = null; });
 nav.addEventListener('click', e => { const b = e.target.closest('button'); if(b) irAMenu(b.dataset.menu); });
 function repintarPanel(){
-  const bajado = panel.querySelector('.poderes')?.scrollTop, alto = panel.scrollTop; // la lista de la Forja sigue donde estaba
-  const filas = [...panel.querySelectorAll('.variantes')].map(f => f.scrollLeft); // y las variantes, también
+  const alto = panel.scrollTop;
+  const filas = [...panel.querySelectorAll('.variantes')].map(f => f.scrollLeft); // las variantes siguen donde estaban
   panel.innerHTML = PANELES[panelActual]();
-  if(bajado) panel.querySelector('.poderes').scrollTop = bajado;
   panel.scrollTop = alto;
   panel.querySelectorAll('.variantes').forEach((f, i) => { f.scrollLeft = filas[i] || 0; });
   refrescarAvisos();

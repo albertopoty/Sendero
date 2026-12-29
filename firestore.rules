@@ -87,6 +87,10 @@ service cloud.firestore {
     // en la semana en curso (la misma cuenta que semanaDe en nube.js), y nunca para bajarla.
     // `equipo` es el id con el que cuenta en el ranking de equipos: uno por semana, y ya no se cambia.
     function esSemanaActual(semana) { return semana == string(int((request.time.toMillis() + 259200000) / 604800000)); }
+    // El id sale del código y la clave: solo lo puede calcular quien está en el equipo.
+    function miCodigo() { return get(/databases/$(database)/documents/equipoDe/$(request.auth.uid)).data.equipo; }
+    function miEquipo() { return get(/databases/$(database)/documents/equipos/$(miCodigo())).data; }
+    function miIdEnRanking() { return hashing.sha256(miCodigo() + miEquipo().clave).toHexString().lower(); }
     match /ranking/{semana}/marcas/{uid} {
       allow list: if request.query.limit <= 10;
       allow get: if request.auth != null && request.auth.uid == uid;
@@ -100,11 +104,15 @@ service cloud.firestore {
         && request.resource.data.metros is int
         && request.resource.data.metros > 0 && request.resource.data.metros <= 200000
         && (resource == null || request.resource.data.metros >= resource.data.metros);
+      // un compañero puede apuntar al equipo una marca que aún no tenga, sin tocar nada más
+      allow update: if request.auth != null && esSemanaActual(semana) && !('equipo' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['equipo'])
+        && request.resource.data.equipo == miIdEnRanking() && uid in miEquipo().miembros;
       allow delete: if request.auth != null && request.auth.uid == uid; // al eliminar la cuenta
     }
 
-    // Ranking de equipos: { nombre, escudo, marcas:{ uid:metros }, segunda }. Cada jugador pone solo su marca, la misma que tiene
-    // en el ranking de jugadores, y las reglas comprueban que `segunda` sea de verdad la segunda mejor (0 si solo hay una).
+    // Ranking de equipos: { nombre, escudo, marcas:{ uid:metros }, segunda }. Cada jugador pone su marca o las de sus compañeros,
+    // las mismas que tienen en el ranking de jugadores, y las reglas comprueban que `segunda` sea de verdad la segunda mejor (0 si solo hay una).
     match /ranking/{semana}/equipos/{id} {
       function yo() { return request.auth.uid; }
       function iguales(v, s) {
@@ -136,30 +144,32 @@ service cloud.firestore {
         let s = request.resource.data.segunda;
         return v.size() <= 10 && s is int && (v.size() < 2 ? s == 0 : (s in v && iguales(v, s) >= 2 && mayores(v, s) <= 1));
       }
-      function soloMiMarca() {
-        return request.resource.data.marcas.diff(resource == null ? {} : resource.data.marcas).affectedKeys().hasOnly([yo()]);
-      }
-      // el id solo lo puede calcular quien está en el equipo, y nombre y escudo son los suyos
+      function cambiadas() { return request.resource.data.marcas.diff(resource == null ? {} : resource.data.marcas).affectedKeys(); }
       function esMiEquipo() {
-        let codigo = get(/databases/$(database)/documents/equipoDe/$(yo())).data.equipo;
-        let e = get(/databases/$(database)/documents/equipos/$(codigo)).data;
-        return id == hashing.sha256(codigo + e.clave).toHexString().lower()
-          && request.resource.data.nombre == e.nombre && request.resource.data.escudo == e.escudo;
+        let e = miEquipo();
+        return id == miIdEnRanking() && request.resource.data.nombre == e.nombre && request.resource.data.escudo == e.escudo;
       }
-      function miMarca() {
-        let m = getAfter(/databases/$(database)/documents/ranking/$(semana)/marcas/$(yo())).data;
-        return m.equipo == id && m.metros == request.resource.data.marcas[yo()];
+      // el miembro número i no ha cambiado, o lleva la marca que tiene en el ranking de jugadores
+      function marcaBuena(uids, i) { return uids.size() <= i || !(uids[i] in cambiadas()) || esSuMarca(uids[i]); }
+      function esSuMarca(uid) {
+        let m = getAfter(/databases/$(database)/documents/ranking/$(semana)/marcas/$(uid)).data;
+        return m.equipo == id && m.metros == request.resource.data.marcas[uid];
+      }
+      function marcasBuenas() {
+        let uids = miEquipo().miembros.keys();
+        return cambiadas().hasOnly(uids) && marcaBuena(uids, 0) && marcaBuena(uids, 1) && marcaBuena(uids, 2)
+          && marcaBuena(uids, 3) && marcaBuena(uids, 4);
       }
 
       allow list: if request.query.limit <= 10;
       allow get: if request.auth != null;
       allow create, update: if request.auth != null && esSemanaActual(semana)
         && request.resource.data.keys().hasOnly(['nombre', 'escudo', 'marcas', 'segunda'])
-        && soloMiMarca() && segundaValida() && esMiEquipo() && miMarca();
+        && segundaValida() && esMiEquipo() && marcasBuenas();
       // al eliminar la cuenta se quita su marca, también de semanas pasadas
       allow update: if request.auth != null && yo() in resource.data.marcas && !(yo() in request.resource.data.marcas)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['marcas', 'segunda'])
-        && soloMiMarca() && segundaValida();
+        && cambiadas().hasOnly([yo()]) && segundaValida();
     }
 
     // Lo que el perfil de cada jugador enseña a los demás. Se lee de uno en uno; puede bajar si borra su progreso.
