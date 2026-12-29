@@ -371,6 +371,23 @@ export function crearNube(juego){
     return { filas:lista, mio:{ nombre:mio.nombre, puntuan:Object.keys(marcas).length, metros:segundaDe(marcas) } };
   }
 
+  // Cómo va la semana del equipo: { puesto (desde 1; 0 si no está entre los 10 primeros), metros (los que puntúan),
+  // marcas:{ uid:{ metros, cuenta, otro } } }. `cuenta`: suma para este equipo; `otro`: esta semana ya suma para otro.
+  async function semanaEquipo(uids){
+    const filas = await primerosDeHoy('equipos'), mio = await miEquipo(), semana = semanaDe(Date.now());
+    if(!mio) return null;
+    // como la lista del ranking, que las reglas dejan leer de 10 en 10, pero solo con estos jugadores
+    const r = await pedir(`${FIRESTORE}${RUTA}/ranking/${semana}:runQuery`, { cuerpo:{ structuredQuery:{ from:[{ collectionId:'marcas' }], limit:10,
+      where:{ fieldFilter:{ field:{ fieldPath:'__name__' }, op:'IN', value:{ arrayValue:{
+        values:uids.map(uid => ({ referenceValue:`${RUTA}/ranking/${semana}/marcas/${uid}` })) } } } } } } });
+    const marcas = Object.fromEntries(r.filter(x => x.document).map(({ document:{ name, fields:f } }) => {
+      const suyo = f.equipo?.stringValue;
+      return [name.split('/').pop(), { metros:Number(f.metros.integerValue), cuenta:suyo === mio.id, otro:Boolean(suyo) && suyo !== mio.id }];
+    }));
+    const i = filas.findIndex(f => f.id === mio.id);
+    return { puesto:i + 1, marcas, metros:i >= 0 ? filas[i].metros : segundaDe(marcasDe(await leer(`ranking/${semana}/equipos/${mio.id}`))) };
+  }
+
   // ---------- Premios semanales ----------
   // No hay servidor que los reparta: cada jugador mira cómo acabó la semana, que ya no puede cambiar, y se apunta lo suyo.
   // La última semana mirada va en la partida, junto a las monedas, y así no se cobra dos veces.
@@ -473,7 +490,7 @@ export function crearNube(juego){
     await sincronizar();
   }
 
-  return { arrancar, preparar, entrar, salir, eliminar, programar, resolver, leer, confirmar, ranking, rankingEquipos, contarConEquipo, perfil, denunciar,
+  return { arrancar, preparar, entrar, salir, eliminar, programar, resolver, leer, confirmar, ranking, rankingEquipos, semanaEquipo, contarConEquipo, perfil, denunciar,
     get uid(){ return sesion?.uid || null; },
     get cuenta(){ return sesion && { nombre:sesion.nombre, correo:sesion.correo }; },
     get lista(){ return lista; },

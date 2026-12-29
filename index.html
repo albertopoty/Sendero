@@ -285,7 +285,30 @@
   .eq-lista span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .eq-lista em{font-style:normal;font-size:13px;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--crema2)}
   .eq-lista em.jefe{background:var(--oro);color:#4a2c00}
-  .eq-lista .libre{color:#8a7f64;font-weight:700}
+  .eq-lista .libre{color:#6b6047;font-weight:700}
+  .eq-id{display:flex;align-items:center;gap:16px;max-width:520px;margin:0 auto;text-align:left}
+  .eq-id>div{flex:1;min-width:0}
+  .eq-cab .eq-id .escudo{flex:none;width:92px;margin:0}
+  .eq-cab .eq-id h3{margin:0;font-size:24px}
+  .eq-cab .eq-id p{margin:4px 0 0;font-size:15px;opacity:.9}
+  .eq-puesto{position:relative;display:flex;align-items:center;gap:14px;width:100%;max-width:520px;margin:16px auto 0;padding:10px 34px 10px 10px;border-radius:18px;background:rgba(0,0,0,.24);color:var(--crema);text-align:left;font-size:16px;font-weight:800;line-height:1.25}
+  .eq-puesto::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;border:solid currentColor;border-width:3px 3px 0 0;transform:translateY(-50%) rotate(45deg);opacity:.6}
+  .eq-puesto:active{background:rgba(0,0,0,.36)}
+  .eq-puesto b{flex:none;min-width:58px;height:58px;padding:0 8px;border-radius:14px;display:grid;place-items:center;background:var(--crema);color:var(--tinta);font-size:25px;font-weight:900;font-variant-numeric:tabular-nums}
+  .eq-puesto .oro{background:#ffc83d}.eq-puesto .plata{background:#cfd6de}.eq-puesto .bronce{background:#e0a070}
+  .eq-puesto small{display:block;margin-top:2px;font-size:13px;font-weight:700;opacity:.85}
+  .eq-marcas li{padding:10px 14px}
+  .eq-marcas li>div{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px}
+  .eq-marcas .eq-quien{flex:0 1 auto}
+  .eq-marcas em{font-size:12px;padding:1px 8px}
+  .eq-marcas b{flex-basis:100%;font-size:15px;font-weight:800;color:var(--verde2);font-variant-numeric:tabular-nums}
+  .eq-marcas .sin{color:#6b6047;font-weight:700}
+  .eq-marcas small{flex-basis:100%;font-size:13px;font-weight:700;line-height:1.3;color:#8f2a1c}
+  .eq-marcas .puntua{flex:none;padding:4px 10px;background:var(--verde2);color:#fff}
+  .eq-marcas .libre i{display:grid;place-items:center;font-style:normal;font-size:15px;font-weight:900}
+  .eq-marcas+.eq-codigo{margin-top:16px}
+  .eq-botones{display:flex;gap:10px;margin-top:4px}
+  .eq-botones .btn{flex:1;padding:12px 10px;font-size:16px}
   .eq-lista .libre i{width:42px;height:42px;flex:none;border-radius:50%;border:3px dashed #d9c79d}
   .eq label.campo+label.campo{margin-top:16px}
   .eq .campo span{float:right;font-weight:700;color:#6b6047}
@@ -3500,12 +3523,53 @@ function verEquipos(vista){ Object.assign(eq, { vista, codigo:'', hallado:null, 
 const eqBarra = (nombre, volver) => `<div class="t-cab">${volver ? '<button class="eq-volver" data-accion="eq-volver" aria-label="Volver">‹</button>' : ''}<h2>${nombre}</h2>
     ${volver ? '' : `<div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div>`}</div>`;
 const eqFicha = e => `${escudoHTML(e.escudo)}<h3>${esc(e.nombre)}</h3>${e.descripcion ? `<p>${esc(e.descripcion)}</p>` : ''}`;
-const eqMiembros = (e, huecos) => `<div class="eq-sub"><span>Jugadores</span><span>${e.miembros.length} de ${MAX_MIEMBROS}</span></div>
+// Los de un equipo al que aún no se ha entrado
+const eqMiembros = e => `<div class="eq-sub"><span>Jugadores</span><span>${e.miembros.length} de ${MAX_MIEMBROS}</span></div>
     <ul class="eq-lista">${e.miembros.map(m => `<li><i class="cabeza">${cabezaDe(m.skin)}</i><span>${esc(nombreDe(m))}</span>
-      ${m.yo ? '<em>Tú</em>' : ''}${m.jefe ? '<em class="jefe">Jefe</em>' : ''}${verHTML(m, 'equipos')}</li>`).join('')}
-      ${huecos ? '<li class="libre"><i></i><span>Libre</span></li>'.repeat(Math.max(0, MAX_MIEMBROS - e.miembros.length)) : ''}</ul>`;
+      ${m.yo ? '<em>Tú</em>' : ''}${m.jefe ? '<em class="jefe">Jefe</em>' : ''}${verHTML(m, 'equipos')}</li>`).join('')}</ul>`;
 const eqPiezas = (clave, titulo, lista, dibujo) => `<div class="eq-sub">${titulo}</div><div class="eq-piezas">${Object.keys(lista).map(id =>
     `<button class="${clave}" data-accion="eq-pieza" data-clave="${clave}" data-id="${id}" aria-pressed="${eq.borrador[clave] === id}" aria-label="${lista[id].nombre || lista[id][0]}"><i>${dibujo(id)}</i></button>`).join('')}</div>`;
+
+// ---------- Mi equipo: su semana y sus jugadores ----------
+// eq.semana: lo que da nube.semanaEquipo; undefined mientras se lee y null si no se ha podido
+const enMetros = n => `${n.toLocaleString('es', { useGrouping:'always' })} m`;
+const MEDALLAS = ['oro', 'plata', 'bronce'];
+function eqPuestoHTML({ semana:s }){
+  const [puesto, nota] = s === undefined ? ['…', 'Buscando el puesto…'] : !s ? ['–', 'No se ha podido ver el puesto']
+    : s.puesto ? [`${s.puesto}.º`, 'en la clasificación'] : s.metros ? ['+10', 'Fuera de los 10 primeros'] : ['–', 'Aún sin puesto'];
+  return `<button class="eq-puesto" data-accion="ver-ranking" data-id="equipos"><b class="${MEDALLAS[s?.puesto - 1] || ''}">${puesto}</b>
+    <span>${nota}<small>${s?.metros ? `Puntúa ${enMetros(s.metros)}, su segunda mejor marca` : s ? 'Hacen falta dos marcas que cuenten' : 'Ver la clasificación'}</small></span></button>`;
+}
+function eqJugadoresHTML(e){
+  const { semana } = eq, marcaDe = m => semana?.marcas[m.uid], lista = [...e.miembros].sort((a, b) => (marcaDe(b)?.metros || 0) - (marcaDe(a)?.metros || 0));
+  const puntua = semana?.metros && lista.find(m => marcaDe(m)?.cuenta && marcaDe(m).metros === semana.metros);
+  const libres = MAX_MIEMBROS - e.miembros.length;
+  return `<div class="eq-sub"><span>Marcas de la semana</span><span>${e.miembros.length} de ${MAX_MIEMBROS}</span></div>
+    <ul class="eq-lista eq-marcas">${lista.map(m => { const x = marcaDe(m);
+      const nota = !x || x.cuenta ? '' : x.otro ? 'Esta semana suma para otro equipo.' : m.yo ? 'Aún no suma: falta guardarla en la nube.' : 'Aún no suma: tiene que abrir el juego con conexión.';
+      return `<li><i class="cabeza">${cabezaDe(m.skin)}</i><div><span class="eq-quien">${esc(nombreDe(m))}</span>${m.yo ? '<em>Tú</em>' : ''}${m.jefe ? '<em class="jefe">Jefe</em>' : ''}
+        <b class="${x ? '' : 'sin'}">${x ? enMetros(x.metros) : semana === undefined ? '…' : semana ? 'Sin marca' : 'Marca no disponible'}</b>${nota ? `<small>${nota}</small>` : ''}</div>
+        ${m === puntua ? '<em class="puntua">Puntúa</em>' : ''}${verHTML(m, 'equipos')}</li>`; }).join('')}
+      ${libres > 0 ? `<li class="libre"><i>+${libres}</i><div>${libres === 1 ? 'Queda 1 sitio libre' : `Quedan ${libres} sitios libres`}</div></li>` : ''}</ul>`;
+}
+const miEquipoHTML = (e, error, quieto) => `<div class="eq-cab eq-mio">${eqBarra('Equipos')}
+    <div class="eq-id">${escudoHTML(e.escudo)}<div><h3>${esc(e.nombre)}</h3>${e.descripcion ? `<p>${esc(e.descripcion)}</p>` : ''}</div></div>${eqPuestoHTML(eq)}</div>
+  <div class="eq">${eqJugadoresHTML(e)}
+    <div class="eq-codigo"><div><small>Código para unirse</small><b>${e.codigo}</b></div>
+      <button class="btn" data-accion="eq-compartir">${eq.copiado ? 'Copiado' : navigator.share ? 'Compartir' : 'Copiar'}</button></div>${error}
+    <div class="eq-botones">${e.jefe === nube.uid ? `<button class="btn suave" data-accion="eq-editar" ${quieto}>Editar</button>` : denunciaEquipoHTML(e)}
+      <button class="btn ${eq.confirmar ? 'peligro' : 'suave'}" data-accion="eq-salir" ${quieto}>${!eq.confirmar ? 'Salir del equipo' : e.miembros.length === 1 ? 'Toca otra vez: el equipo se borrará' : 'Toca otra vez para salir'}</button></div></div>`;
+let turnoSemana = 0;
+async function cargarSemana(){
+  const e = equipos.equipo, turno = ++turnoSemana;
+  if(!e) return;
+  if(eq.semanaDe !== e.codigo) Object.assign(eq, { semanaDe:e.codigo, semana:undefined }); // mientras se relee, sigue la anterior
+  let semana = null;
+  try{ semana = await nube.semanaEquipo(e.miembros.map(m => m.uid)); }catch(err){ console.warn('Semana del equipo:', err.message); }
+  if(turno !== turnoSemana) return;
+  eq.semana = semana;
+  if(panelActual === 'equipos' && !eq.vista) repintarPanel();
+}
 
 function equiposHTML(){
   const trio = `<div class="eq-trio">${escudoHTML('clasico-azul-oso')}${escudoHTML('hexagono-verde-zorro')}${escudoHTML('redondo-morado-gato')}</div>`;
@@ -3532,13 +3596,7 @@ function equiposHTML(){
       ${error}<button class="btn naranja" data-accion="eq-buscar" ${quieto}>${ocupado ? 'Buscando…' : 'Buscar equipo'}</button>
       <p class="eq-nota">Pídeselo a alguien del equipo: lo tiene en su pestaña Equipos.</p></div>`;
   }
-  if(equipo) return `<div class="eq-cab">${eqBarra('Equipos')}${eqFicha(equipo)}</div>
-    <div class="eq"><div class="eq-codigo"><div><small>Código para unirse</small><b>${equipo.codigo}</b></div>
-      <button class="btn" data-accion="eq-compartir">${eq.copiado ? 'Copiado' : navigator.share ? 'Compartir' : 'Copiar'}</button></div>
-    ${eqMiembros(equipo, true)}${error}
-    ${equipo.jefe === nube.uid ? `<button class="btn suave" data-accion="eq-editar" ${quieto}>Editar equipo</button>` : ''}
-    <button class="btn ${eq.confirmar ? 'peligro' : 'suave'}" data-accion="eq-salir" ${quieto}>${!eq.confirmar ? 'Salir del equipo' : equipo.miembros.length === 1 ? 'Toca otra vez: el equipo se borrará' : 'Toca otra vez para salir'}</button>
-    ${equipo.jefe === nube.uid ? '' : denunciaEquipoHTML(equipo)}</div>`;
+  if(equipo) return miEquipoHTML(equipo, error, quieto);
   return `<div class="eq-cab">${eqBarra('Equipos')}${trio}<p>Juega en un equipo de hasta ${MAX_MIEMBROS} jugadores.</p></div>
     <div class="eq">${equipo === null ? `${error}<button class="btn naranja" data-accion="eq-crear" ${quieto}>Crear equipo</button><button class="btn" data-accion="eq-unirse" ${quieto}>Unirse a un equipo</button>
       <p class="eq-nota">En el equipo te verán como <b>${esc(save.nombre)}</b>. Puedes cambiarlo en tu perfil.</p>`
@@ -3548,7 +3606,7 @@ async function accionEquipos(a, d){
   if(equipos.ocupado) return;
   const confirmado = eq.confirmar;
   eq.aviso = ''; eq.confirmar = false; equipos.olvidarError();
-  if(a === 'eq-cargar') return equipos.cargar();
+  if(a === 'eq-cargar') return entrarEnEquipos();
   if(a === 'eq-volver'){ if(eq.hallado) eq.hallado = null; else verEquipos(null); }
   else if(a === 'eq-crear') verEquipos('crear'); // si ya había empezado uno, sigue como lo dejó
   else if(a === 'eq-unirse') verEquipos('unirse');
@@ -3563,11 +3621,11 @@ async function accionEquipos(a, d){
     if(nombre.length < LARGO.nombreMin) eq.aviso = `El nombre necesita al menos ${LARGO.nombreMin} letras.`;
     else if(await equipos[eq.vista]({ nombre, descripcion, escudo:escudoBorrador() })){
       if(eq.vista === 'crear') sfx.fabricar();
-      verEquipos(null); eq.borrador = borradorNuevo();
+      verEquipos(null); cargarSemana(); eq.borrador = borradorNuevo();
     }
   }
   else if(a === 'eq-buscar') eq.hallado = await equipos.buscar(eq.codigo);
-  else if(a === 'eq-entrar'){ if(await equipos.unirse(eq.hallado.codigo)){ sfx.fabricar(); verEquipos(null); } }
+  else if(a === 'eq-entrar'){ if(await equipos.unirse(eq.hallado.codigo)){ sfx.fabricar(); verEquipos(null); cargarSemana(); } }
   else if(a === 'eq-salir'){ if(confirmado) await equipos.salir(); else eq.confirmar = true; }
   else if(a === 'eq-compartir'){
     const { nombre, codigo } = equipos.equipo, text = `Únete a mi equipo «${nombre}» en Sendero con el código ${codigo}`;
@@ -3578,11 +3636,11 @@ async function accionEquipos(a, d){
   if(['eq-crear', 'eq-unirse', 'eq-editar', 'eq-volver', 'eq-guardar', 'eq-buscar', 'eq-entrar'].includes(a) && !eq.aviso && !equipos.error) panel.scrollTop = 0;
 }
 // Al abrir la pestaña se vuelve a leer el equipo, salvo con un formulario a medias
-function entrarEnEquipos(){ if(nube?.uid && !eq.vista) equipos.cargar(); }
+function entrarEnEquipos(){ if(nube?.uid && !eq.vista) equipos.cargar().then(cargarSemana); }
 // La sesión ha cambiado: lo que hubiera a medias era de otra cuenta
 function cuentaEquipos(){
   if(eq.uid === nube.uid) return;
-  eq.uid = nube.uid;
+  eq.uid = nube.uid; eq.semanaDe = null;
   verEquipos(null);
   if(panelActual === 'equipos'){ repintarPanel(); entrarEnEquipos(); }
 }
