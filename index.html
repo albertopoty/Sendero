@@ -303,7 +303,6 @@
   .eq-marcas em{font-size:12px;padding:1px 8px}
   .eq-marcas b{flex-basis:100%;font-size:15px;font-weight:800;color:var(--verde2);font-variant-numeric:tabular-nums}
   .eq-marcas .sin{color:#6b6047;font-weight:700}
-  .eq-marcas small{flex-basis:100%;font-size:13px;font-weight:700;line-height:1.3;color:#8f2a1c}
   .eq-marcas .puntua{flex:none;padding:4px 10px;background:var(--verde2);color:#fff}
   .eq-marcas .libre i{display:grid;place-items:center;font-style:normal;font-size:15px;font-weight:900}
   .eq-marcas+.eq-codigo{margin-top:16px}
@@ -3504,17 +3503,15 @@ function eqPuestoHTML({ semana:s }){
   const [puesto, nota] = s === undefined ? ['…', 'Buscando el puesto…'] : !s ? ['–', 'No se ha podido ver el puesto']
     : s.puesto ? [`${s.puesto}.º`, 'en la clasificación'] : s.metros ? ['+10', 'Fuera de los 10 primeros'] : ['–', 'Aún sin puesto'];
   return `<button class="eq-puesto" data-accion="ver-ranking" data-id="equipos"><b class="${MEDALLAS[s?.puesto - 1] || ''}">${puesto}</b>
-    <span>${nota}<small>${s?.metros ? `Puntúa ${enMetros(s.metros)}, su segunda mejor marca` : s ? 'Hacen falta dos marcas que cuenten' : 'Ver la clasificación'}</small></span></button>`;
+    <span>${nota}<small>${s?.metros ? `Puntúa ${enMetros(s.metros)}, su segunda mejor marca` : 'Ver la clasificación'}</small></span></button>`;
 }
 function eqJugadoresHTML(e){
-  const { semana } = eq, marcaDe = m => semana?.marcas[m.uid], lista = [...e.miembros].sort((a, b) => (marcaDe(b)?.metros || 0) - (marcaDe(a)?.metros || 0));
-  const puntua = semana?.metros && lista.find(m => marcaDe(m)?.cuenta && marcaDe(m).metros === semana.metros);
+  const { semana } = eq, marcaDe = m => semana?.marcas[m.uid], lista = [...e.miembros].sort((a, b) => (marcaDe(b) || 0) - (marcaDe(a) || 0));
+  const puntua = semana?.metros && lista.findLast(m => marcaDe(m) === semana.metros);
   const libres = MAX_MIEMBROS - e.miembros.length;
   return `<div class="eq-sub"><span>Marcas de la semana</span><span>${e.miembros.length} de ${MAX_MIEMBROS}</span></div>
-    <ul class="eq-lista eq-marcas">${lista.map(m => { const x = marcaDe(m);
-      const nota = !x || x.cuenta ? '' : x.otro ? 'Esta semana suma para otro equipo.' : m.yo ? 'Aún no suma: falta guardarla en la nube.' : 'Aún no suma: tiene que abrir el juego con conexión.';
-      return `<li><i class="cabeza">${cabezaDe(m.skin)}</i><div><span class="eq-quien">${esc(nombreDe(m))}</span>${m.yo ? '<em>Tú</em>' : ''}${m.jefe ? '<em class="jefe">Jefe</em>' : ''}
-        <b class="${x ? '' : 'sin'}">${x ? enMetros(x.metros) : semana === undefined ? '…' : semana ? 'Sin marca' : 'Marca no disponible'}</b>${nota ? `<small>${nota}</small>` : ''}</div>
+    <ul class="eq-lista eq-marcas">${lista.map(m => { const x = marcaDe(m); return `<li><i class="cabeza">${cabezaDe(m.skin)}</i><div><span class="eq-quien">${esc(nombreDe(m))}</span>${m.yo ? '<em>Tú</em>' : ''}${m.jefe ? '<em class="jefe">Jefe</em>' : ''}
+        <b class="${x ? '' : 'sin'}">${x ? enMetros(x) : semana === undefined ? '…' : semana ? 'Sin marca' : 'Marca no disponible'}</b></div>
         ${m === puntua ? '<em class="puntua">Puntúa</em>' : ''}${verHTML(m, 'equipos')}</li>`; }).join('')}
       ${libres > 0 ? `<li class="libre"><i>+${libres}</i><div>${libres === 1 ? 'Queda 1 sitio libre' : `Quedan ${libres} sitios libres`}</div></li>` : ''}</ul>`;
 }
@@ -3531,7 +3528,7 @@ async function cargarSemana(){
   if(!e) return;
   if(eq.semanaDe !== e.codigo) Object.assign(eq, { semanaDe:e.codigo, semana:undefined }); // mientras se relee, sigue la anterior
   let semana = null;
-  try{ semana = await nube.semanaEquipo(e.miembros.map(m => m.uid)); }catch(err){ console.warn('Semana del equipo:', err.message); }
+  try{ semana = await nube.semanaEquipo(); }catch(err){ console.warn('Semana del equipo:', err.message); }
   if(turno !== turnoSemana) return;
   eq.semana = semana;
   if(panelActual === 'equipos' && !eq.vista) repintarPanel();
