@@ -22,7 +22,11 @@ const DIA = 864e5;
 export const semanaDe = ms => Math.floor((ms + 3 * DIA) / (7 * DIA));
 export const finDeSemana = semana => (semana + 1) * 7 * DIA - 3 * DIA;
 const PRIMERA_SEMANA = 2973; // la del estreno del ranking: antes no hay marcas que borrar
-const TOPE_METROS = 200000; // el mismo que en firestore.rules
+const TOPE_METROS = 200000, TOPE_TOTAL = 1e9; // los mismos que en firestore.rules
+const MAX_PUNTUAN = 10;     // jugadores que pueden puntuar con un equipo en una semana, contando a los que se van; también en firestore.rules
+export const PREMIOS = [500, 250, 100]; // monedas para los tres primeros, de jugadores y de equipos
+const PRIMERA_PREMIADA = 2974; // la del 28 de diciembre de 2026: las anteriores no tenían premio
+const SEMANAS_PREMIO = 4;      // quien tarde más en volver pierde los premios más antiguos
 
 class ErrorHttp extends Error { constructor(estado, texto){ super(texto); this.estado = estado; } }
 
@@ -46,20 +50,24 @@ async function pedir(url, { token, cuerpo } = {}){
 //   estrenar(nombre)   primera vez que la cuenta juega, con el nombre de Google
 //   vaciar()           la cuenta ha salido y su partida ya está en la nube: se quita de este dispositivo
 //   alCambiar()        hay que repintar la cuenta
-//   marca()            { semana, metros, nombre, skin } con lo mejor de esta semana, o null; es lo único que ven los demás
+//   marca()            { semana, metros, nombre, skin } con lo mejor de esta semana, o null; es lo que sale en el ranking
 //                      (`skin` es la foto de perfil: el campo se llama así desde que era el animal puesto)
+//   perfil()           { record, metros }: lo que ven los demás en su perfil, además del nombre y la foto
+//   premiada()         última semana cuyos premios ya se han mirado, o undefined
+//   puedePremiar()     true si se le puede enseñar un premio ahora
+//   premiar(premios, semana)  suma los premios, [{ semana, puesto (desde 0), monedas, equipo }], y anota la última semana mirada
 //   elegir()           las dos partidas han avanzado por separado: que decida el jugador
 export function crearNube(juego){
   const plugins = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins : null;
   const prefs = plugins?.Preferences;
   let ventana = null;    // web: promesa con la función que abre la ventana de Google
-  let sesion = null;     // { access, refresh, caduca, uid, nombre, correo, copia:{ version, contenido }, marca }; la versión es el updateTime de Firestore
+  let sesion = null;     // { access, refresh, caduca, uid, nombre, correo, copia:{ version, contenido }, marca, perfil }; la versión es el updateTime de Firestore
   let conflicto = null;  // fila de la nube que choca con la partida de aquí
   let estado = '';       // texto para el jugador
   let lista = false;     // ya se sabe si había una sesión guardada
   let trayendo = false;  // acaba de entrar y aún no se sabe si la cuenta tenía partida
   let borrando = false;  // se está eliminando la cuenta: no se sincroniza
-  let top = null;        // último ranking leído: { semana, hasta, filas }
+  let top = {};          // últimos rankings leídos, por colección: { semana, hasta, filas }
   let temporizador = 0, enMarcha = null, repetir = false, pendiente = false;
 
   const poner = texto => { estado = texto; juego.alCambiar(); };
@@ -144,7 +152,7 @@ export function crearNube(juego){
     sesion = { ...nueva, copia:null }; conflicto = null;
     await guardarSesion();
     trayendo = true;
-    try{ await sincronizar(); }finally{ trayendo = false; juego.alCambiar(); }
+    try{ await sincronizar(); }finally{ trayendo = false; juego.alCambiar(); programar(); }
   }
   // La partida se va con su cuenta, así que solo se puede salir cuando la nube la tiene entera
   async function salir(){
@@ -179,9 +187,10 @@ export function crearNube(juego){
       poner('Eliminando la cuenta…');
       if(!await dejarEquipo()) throw new Error('No se ha podido salir del equipo');
       const semanas = Array.from({ length:semanaDe(Date.now()) - PRIMERA_SEMANA + 1 }, (_, i) => PRIMERA_SEMANA + i);
-      await confirmar([`partidas/${nueva.uid}`, `denuncias/${nueva.uid}`, ...semanas.map(n => `ranking/${n}/marcas/${nueva.uid}`)].map(borrar => ({ borrar })));
+      const equipos = await dejarDePuntuar(semanas);
+      await confirmar([...equipos, ...[`partidas/${nueva.uid}`, `denuncias/${nueva.uid}`, `perfiles/${nueva.uid}`, ...semanas.map(n => `ranking/${n}/marcas/${nueva.uid}`)].map(borrar => ({ borrar }))]);
       await pedir(`https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${CONFIG.apiKey}`, { cuerpo:{ idToken:nueva.access } });
-      sesion = conflicto = top = null;
+      sesion = conflicto = null; top = {};
       if(aqui){ await guardarSesion(); juego.vaciar(); }
       plugins?.SocialLogin.logout({ provider:'google' })?.catch?.(() => {});
       poner('Tu cuenta y tus datos se han eliminado.');
@@ -202,13 +211,14 @@ export function crearNube(juego){
     try{ return await pedir(`${FIRESTORE}${RUTA}/${ruta}`, { token:t }); }
     catch(e){ if(e.estado === 404) return null; throw e; }
   }
-  // Varios cambios a la vez, o todos o ninguno: { ruta, campos, mascara, existe } o { borrar:ruta }.
+  // Varios cambios a la vez, o todos o ninguno: { ruta, campos, mascara, existe, version } o { borrar:ruta }.
   // Con `mascara` solo se tocan esos campos; los que no vengan en `campos` se borran.
   async function confirmar(cambios){
     const t = await token();
     return pedir(`${FIRESTORE}${RUTA}:commit`, { token:t, cuerpo:{ writes:cambios.map(c => c.borrar ? { delete:`${RUTA}/${c.borrar}` } : {
       update:{ name:`${RUTA}/${c.ruta}`, fields:c.campos },
       ...(c.mascara && { updateMask:{ fieldPaths:c.mascara } }),
+      ...(c.version && { currentDocument:{ updateTime:c.version } }),
       ...(c.existe !== undefined && { currentDocument:{ exists:c.existe } }) }) } });
   }
   async function leerFila(){
@@ -253,34 +263,159 @@ export function crearNube(juego){
   }
 
   // ---------- Ranking semanal ----------
-  const textoMarca = () => { const m = juego.marca(); return m && JSON.stringify(m); };
+  const textoMarca = () => { const m = juego.marca(); return m && JSON.stringify({ ...m, v:2 }); }; // v:2, desde que cuentan para el equipo
   const faltaMarca = () => { const m = textoMarca(); return Boolean(m) && m !== sesion.marca; };
   // Solo con la partida ya al día: si hay otra en la cuenta, aún no se sabe cuál vale
   async function subirMarca(){
     if(!sesion || conflicto || pendiente || !faltaMarca()) return;
-    const texto = textoMarca(), { semana, metros, nombre, skin } = juego.marca(), t = await token();
-    const doc = `${RUTA}/ranking/${semana}/marcas/${sesion.uid}`;
-    let antes = 0; // otro dispositivo puede haber llegado más lejos
-    try{ antes = Number((await pedir(FIRESTORE + doc, { token:t })).fields.metros.integerValue); }
-    catch(e){ if(e.estado !== 404) throw e; }
-    await pedir(`${FIRESTORE}${RUTA}:commit`, { token:t, cuerpo:{ writes:[{ update:{ name:doc, fields:{
-      nombre:{ stringValue:nombre }, skin:{ stringValue:skin },
-      metros:{ integerValue:String(Math.max(antes, Math.min(metros, TOPE_METROS))) } } } }] } });
-    top = null;
+    const texto = textoMarca(), { semana, metros, nombre, skin } = juego.marca(), { uid } = sesion;
+    const equipo = await miEquipo(), ruta = `ranking/${semana}/marcas/${uid}`;
+    for(let intento = 0; ; intento++){
+      const d = await leer(ruta), suyo = d?.fields.equipo?.stringValue; // equipo con el que ya cuenta esta semana
+      const total = Math.max(Number(d?.fields.metros.integerValue || 0), Math.min(metros, TOPE_METROS)); // otro dispositivo puede haber llegado más lejos
+      // si el equipo se resiste (sus compañeros suben a la vez, o ya ha tenido demasiados jugadores), al menos sube la marca
+      const cambioEquipo = equipo && intento < 3 && (!suyo || suyo === equipo.id) ? await sumarAlEquipo(semana, equipo, total) : null;
+      const id = suyo || (cambioEquipo && equipo.id);
+      const marca = { ruta, campos:{ nombre:{ stringValue:nombre }, skin:{ stringValue:skin }, metros:{ integerValue:String(total) },
+        ...(id && { equipo:{ stringValue:id } }) } };
+      try{ await confirmar(cambioEquipo ? [marca, cambioEquipo] : [marca]); break; }
+      catch(e){ if(!cambioEquipo || !e.estado) throw e; }
+    }
+    top = {};
+    if(sesion?.uid !== uid) return;
     sesion.marca = texto;
     await guardarSesion();
   }
-  // Las 10 mejores marcas de la semana
-  async function ranking(){
+
+  // ---------- Ranking de equipos ----------
+  // ranking/{semana}/equipos/{id}: { nombre, escudo, marcas:{ uid:metros }, segunda }. Se ordena por `segunda`, la segunda mejor marca.
+  // El id sale del código y de la `clave` del equipo: así el ranking, que es público, no descubre el código para unirse.
+  // El equipo del jugador: { id, nombre, escudo, desde (cuándo entró) }, o null
+  async function miEquipo(){
+    const { uid } = sesion, suyo = await leer(`equipoDe/${uid}`);
+    if(!suyo) return null;
+    const codigo = suyo.fields.equipo.stringValue, ruta = `equipos/${codigo}`;
+    let d = await leer(ruta);
+    if(d && !d.fields.clave){ // el primero que puntúa la pone
+      const clave = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
+      try{ await confirmar([{ ruta, campos:{ clave:{ stringValue:clave } }, mascara:['clave'], existe:true }]); }
+      catch(e){ if(e.estado !== 403) throw e; } // un compañero se ha adelantado
+      d = await leer(ruta);
+    }
+    const f = d?.fields, ficha = f?.miembros.mapValue.fields[uid];
+    if(!f?.clave || !ficha) return null;
+    const suma = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(codigo + f.clave.stringValue));
+    return { id:Array.from(new Uint8Array(suma), n => n.toString(16).padStart(2, '0')).join(''),
+      nombre:f.nombre.stringValue, escudo:f.escudo.stringValue, desde:Number(ficha.mapValue.fields.desde.integerValue) };
+  }
+  const marcasDe = d => Object.fromEntries(Object.entries(d?.fields.marcas.mapValue.fields || {}).map(([uid, v]) => [uid, Number(v.integerValue)]));
+  const segundaDe = marcas => Object.values(marcas).sort((a, b) => b - a)[1] || 0; // 0: con una sola marca aún no puntúa
+  // Cambio que pone la marca del jugador en su equipo, o null si ya no caben más jugadores esta semana
+  async function sumarAlEquipo(semana, { id, nombre, escudo }, metros){
+    const { uid } = sesion, ruta = `ranking/${semana}/equipos/${id}`, d = await leer(ruta), marcas = marcasDe(d);
+    if(!(uid in marcas) && Object.keys(marcas).length >= MAX_PUNTUAN) return null;
+    marcas[uid] = metros;
+    return { ruta, mascara:['nombre', 'escudo', 'segunda', 'marcas.`' + uid + '`'], ...(d ? { version:d.updateTime } : { existe:false }), campos:{
+      nombre:{ stringValue:nombre }, escudo:{ stringValue:escudo }, segunda:{ integerValue:String(segundaDe(marcas)) },
+      marcas:{ mapValue:{ fields:{ [uid]:{ integerValue:String(metros) } } } } } };
+  }
+  // Al entrar en un equipo, la marca de esta semana pasa a contar para él
+  function contarConEquipo(){
+    if(!sesion) return;
+    sesion.marca = null;
+    sincronizar();
+  }
+  // Cambios que quitan al jugador de los equipos con los que ha puntuado en esas semanas (al eliminar la cuenta)
+  async function dejarDePuntuar(semanas){
+    const { uid } = sesion, cambios = [];
+    const marcas = await pedir(`${FIRESTORE}${RUTA}:batchGet`, { token:await token(), cuerpo:{ documents:semanas.map(n => `${RUTA}/ranking/${n}/marcas/${uid}`) } });
+    for(const { found } of marcas){
+      const id = found?.fields.equipo?.stringValue;
+      if(!id) continue;
+      const ruta = `ranking/${found.name.split('/').at(-3)}/equipos/${id}`, d = await leer(ruta), resto = marcasDe(d);
+      if(!(uid in resto)) continue;
+      delete resto[uid];
+      cambios.push({ ruta, mascara:['segunda', 'marcas.`' + uid + '`'], version:d.updateTime, campos:{ segunda:{ integerValue:String(segundaDe(resto)) } } });
+    }
+    return cambios;
+  }
+
+  // Los primeros de una semana, de jugadores ('marcas') o de equipos ('equipos'), y la hora del servidor al leerlos
+  async function primeros(semana, coleccion, limite){
+    const campo = coleccion === 'equipos' ? 'segunda' : 'metros';
+    const r = await pedir(`${FIRESTORE}${RUTA}/ranking/${semana}:runQuery`, { cuerpo:{ structuredQuery:{
+      from:[{ collectionId:coleccion }], where:{ fieldFilter:{ field:{ fieldPath:campo }, op:'GREATER_THAN', value:{ integerValue:'0' } } },
+      orderBy:[{ field:{ fieldPath:campo }, direction:'DESCENDING' }], limit:limite } } });
+    return { hora:Date.parse(r[0].readTime), filas:r.filter(x => x.document).map(({ document:d }) => {
+      const id = d.name.split('/').pop(), f = d.fields;
+      return coleccion === 'equipos' ? { id, nombre:f.nombre.stringValue, escudo:f.escudo.stringValue, metros:Number(f.segunda.integerValue), marcas:marcasDe(d) }
+        : { uid:id, nombre:f.nombre.stringValue, skin:f.skin.stringValue, metros:Number(f.metros.integerValue) };
+    }) };
+  }
+  async function primerosDeHoy(coleccion){
     if(sesion && hayCambios()) await sincronizar();
     const semana = semanaDe(Date.now());
-    if(top?.semana !== semana || top.hasta < Date.now()){
-      const r = await pedir(`${FIRESTORE}${RUTA}/ranking/${semana}:runQuery`, { cuerpo:{ structuredQuery:{
-        from:[{ collectionId:'marcas' }], orderBy:[{ field:{ fieldPath:'metros' }, direction:'DESCENDING' }], limit:10 } } });
-      top = { semana, hasta:Date.now() + 60000, filas:r.filter(x => x.document).map(({ document:{ name, fields:f } }) => ({
-        uid:name.split('/').pop(), nombre:f.nombre.stringValue, skin:f.skin.stringValue, metros:Number(f.metros.integerValue) })) };
+    if(top[coleccion]?.semana !== semana || top[coleccion].hasta < Date.now())
+      top[coleccion] = { semana, hasta:Date.now() + 60000, filas:(await primeros(semana, coleccion, 10)).filas };
+    return top[coleccion].filas;
+  }
+  // Las 10 mejores marcas de la semana
+  const ranking = async () => (await primerosDeHoy('marcas')).map(fila => ({ ...fila, yo:fila.uid === sesion?.uid }));
+  // Los 10 mejores equipos, y el del jugador si no está entre ellos: { nombre, puntuan (cuántos llevan marca), metros }
+  async function rankingEquipos(){
+    const filas = await primerosDeHoy('equipos'), uid = sesion?.uid;
+    const mio = uid ? await miEquipo() : null;
+    const lista = filas.map(({ marcas, ...fila }) => ({ ...fila, yo:Boolean(uid) && (uid in marcas || fila.id === mio?.id) }));
+    if(!mio || lista.some(f => f.yo)) return { filas:lista, mio:null };
+    const marcas = marcasDe(await leer(`ranking/${semanaDe(Date.now())}/equipos/${mio.id}`));
+    return { filas:lista, mio:{ nombre:mio.nombre, puntuan:Object.keys(marcas).length, metros:segundaDe(marcas) } };
+  }
+
+  // ---------- Premios semanales ----------
+  // No hay servidor que los reparta: cada jugador mira cómo acabó la semana, que ya no puede cambiar, y se apunta lo suyo.
+  // La última semana mirada va en la partida, junto a las monedas, y así no se cobra dos veces.
+  const primeraSinMirar = () => Math.max((juego.premiada?.() || 0) + 1, PRIMERA_PREMIADA, semanaDe(Date.now()) - SEMANAS_PREMIO);
+  const faltanPremios = () => primeraSinMirar() < semanaDe(Date.now());
+  async function repartirPremios(){
+    const puede = () => sesion && !conflicto && !pendiente && juego.puedePremiar() && faltanPremios();
+    if(!puede()) return;
+    const { uid } = sesion, desde = primeraSinMirar(), hasta = semanaDe(Date.now()) - 1, premios = [];
+    let mio; // equipo actual; solo se lee si hace falta
+    for(let semana = desde; semana <= hasta; semana++){
+      const jugadores = await primeros(semana, 'marcas', PREMIOS.length);
+      if(semanaDe(jugadores.hora) <= semana) return; // el reloj de este dispositivo va adelantado
+      const { filas } = await primeros(semana, 'equipos', PREMIOS.length);
+      const puesto = jugadores.filas.findIndex(f => f.uid === uid);
+      if(puesto >= 0) premios.push({ semana, puesto, monedas:PREMIOS[puesto] });
+      // cobran los que puntuaron con el equipo y los que ya estaban en él aunque no corrieran
+      let suyo = filas.findIndex(f => uid in f.marcas);
+      if(suyo < 0 && filas.length){
+        if(mio === undefined) mio = await miEquipo();
+        const marca = mio && mio.desde < finDeSemana(semana) ? await leer(`ranking/${semana}/marcas/${uid}`) : null;
+        if(mio && mio.desde < finDeSemana(semana) && !marca?.fields.equipo) suyo = filas.findIndex(f => f.id === mio.id);
+      }
+      if(suyo >= 0) premios.push({ semana, puesto:suyo, monedas:PREMIOS[suyo], equipo:filas[suyo].nombre });
     }
-    return top.filas.map(fila => ({ ...fila, yo:fila.uid === sesion?.uid }));
+    if(puede() && sesion.uid === uid) juego.premiar(premios, hasta);
+  }
+
+  // ---------- Perfil público ----------
+  const textoPerfil = () => {
+    const { record, metros } = juego.perfil(), entero = (n, tope) => Math.max(0, Math.min(tope, Math.floor(n) || 0));
+    return JSON.stringify({ record:entero(record, TOPE_METROS), metros:entero(metros, TOPE_TOTAL) });
+  };
+  const faltaPerfil = () => textoPerfil() !== sesion.perfil;
+  async function subirPerfil(){
+    if(!sesion || conflicto || pendiente || !faltaPerfil()) return;
+    const texto = textoPerfil(), campos = Object.entries(JSON.parse(texto)).map(([k, n]) => [k, { integerValue:String(n) }]);
+    await confirmar([{ ruta:`perfiles/${sesion.uid}`, campos:Object.fromEntries(campos) }]);
+    sesion.perfil = texto;
+    await guardarSesion();
+  }
+  // Lo público de otro jugador, o null si aún no ha jugado con una versión que lo suba
+  async function perfil(uid){
+    const d = await leer(`perfiles/${uid}`);
+    return d && { record:Number(d.fields.record.integerValue), metros:Number(d.fields.metros.integerValue) };
   }
 
   // ---------- Denuncias ----------
@@ -300,15 +435,17 @@ export function crearNube(juego){
         let vueltas = 0;
         do{ repetir = false; await pasada(); }while(repetir && sesion && !juego.enCarrera() && ++vueltas < 3);
         poner(conflicto ? 'Hay dos partidas distintas.' : repetir ? 'La nube no responde bien. Se intentará más tarde.' : pendiente ? '' : 'Partida guardada en la nube.');
-        // si el ranking falla, la partida ya está a salvo: se reintenta en la próxima sincronización
+        // si el ranking o el perfil fallan, la partida ya está a salvo: se reintenta en la próxima sincronización
         await subirMarca().catch(e => console.warn('Ranking:', e.message));
+        await subirPerfil().catch(e => console.warn('Perfil:', e.message));
+        await repartirPremios().catch(e => console.warn('Premios:', e.message));
       }catch(e){
         if(sesion) poner(e.estado ? 'La nube no responde bien. Se intentará más tarde.' : 'Sin conexión. Se guardará en la nube más tarde.');
       }
     })().finally(() => { enMarcha = null; });
     return enMarcha;
   }
-  const hayCambios = () => pendiente || faltaMarca() || sesion.copia?.contenido !== juego.contenido();
+  const hayCambios = () => pendiente || faltaMarca() || faltaPerfil() || faltanPremios() || sesion.copia?.contenido !== juego.contenido();
   function programar(){
     clearTimeout(temporizador);
     if(!sesion || conflicto || juego.enCarrera()) return;
@@ -336,7 +473,7 @@ export function crearNube(juego){
     await sincronizar();
   }
 
-  return { arrancar, preparar, entrar, salir, eliminar, programar, resolver, leer, confirmar, ranking, denunciar,
+  return { arrancar, preparar, entrar, salir, eliminar, programar, resolver, leer, confirmar, ranking, rankingEquipos, contarConEquipo, perfil, denunciar,
     get uid(){ return sesion?.uid || null; },
     get cuenta(){ return sesion && { nombre:sesion.nombre, correo:sesion.correo }; },
     get lista(){ return lista; },

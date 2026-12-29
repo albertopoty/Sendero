@@ -18,7 +18,7 @@ class Aviso extends Error {} // mensaje pensado para el jugador
 const sinPermiso = e => e.estado === 403;
 const porAntiguedad = miembros => Object.entries(miembros).sort((a, b) => a[1].desde - b[1].desde);
 
-// nube: { uid, leer(ruta), confirmar(cambios) } de nube.js
+// nube: { uid, leer(ruta), confirmar(cambios), contarConEquipo() } de nube.js
 // ficha(): { nombre, skin } con los que el equipo ve al jugador; `skin` es su foto de perfil
 // alCambiar(): hay que repintar
 export function crearEquipos(nube, { ficha, alCambiar }){
@@ -79,6 +79,7 @@ export function crearEquipos(nube, { ficha, alCambiar }){
           { ruta:`equipos/${codigo}`, campos:aCampos({ ...datos, jefe:uid, miembros:{ [uid]:miFicha(Date.now()) } }), existe:false },
           { ruta:`equipoDe/${uid}`, campos:aCampos({ equipo:codigo }), existe:false }]);
         equipo = await leerEquipo(codigo);
+        nube.contarConEquipo();
         return;
       }catch(e){
         // o ya está en un equipo, o ese código estaba cogido
@@ -116,6 +117,7 @@ export function crearEquipos(nube, { ficha, alCambiar }){
       throw e;
     }
     equipo = await leerEquipo(codigo);
+    nube.contarConEquipo();
   });
 
   const editar = datos => hacer(async () => {

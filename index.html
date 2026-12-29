@@ -234,7 +234,6 @@
   .coste{display:inline-flex;align-items:center;gap:3px;background:var(--crema);border-radius:999px;padding:3px 8px 3px 4px;font-weight:900;font-size:13px}
   .coste.falta{color:#c0392b}
   .coste .ico-obj{width:18px;height:18px}
-  .skin .costes{justify-content:center}
 
   /* ---------- HUD ---------- */
   #hud{display:flex;justify-content:space-between;align-items:flex-start}
@@ -301,7 +300,7 @@
   .eq-piezas svg{display:block;width:100%;height:100%}
   .eq button:focus-visible,.eq-cab button:focus-visible{outline:3px solid #2d8cff;outline-offset:2px}
   .vitrina{position:sticky;top:0;z-index:1;background:linear-gradient(#3d7050,var(--verde2));border-radius:0 0 24px 24px;padding-bottom:14px;box-shadow:0 5px 0 var(--crema2)}
-  .escenario{position:relative;width:min(100% - 28px,560px);height:clamp(130px,24vh,230px);margin:12px auto 0;border-radius:18px;overflow:hidden;background:#a8dcef;box-shadow:0 0 0 3px var(--crema)}
+  .escenario{position:relative;width:min(100% - 28px,560px);height:clamp(110px,22vh,230px);margin:12px auto 0;border-radius:18px;overflow:hidden;background:#a8dcef;box-shadow:0 0 0 3px var(--crema)}
   .escenario canvas{display:block;width:100%;height:100%}
   .escenario b{position:absolute;left:10px;bottom:10px;background:var(--crema);border-radius:999px;padding:4px 12px;font-size:15px}
   .armario{max-width:760px;margin:0 auto;padding:18px 14px 30px}
@@ -352,18 +351,38 @@
   .segmento{display:flex;background:var(--crema2);border-radius:12px;padding:3px}
   .segmento button{padding:7px 14px;border-radius:10px;font-weight:800;background:transparent}
   .segmento button.on{background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.1)}
-  .skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
-  .skin{background:#fff;border-radius:18px;padding:12px;text-align:center;border:3px solid transparent;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800}
+  /* Apariencia: el animal base ocupa la columna izquierda y sus variantes, una fila a la derecha que se desliza si no caben */
+  .familia{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;padding:8px;border-radius:20px;background:var(--crema2)}
+  .familia+.familia{margin-top:12px}
+  .variantes{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y;border-radius:14px}
+  /* el borde derecho se difumina mientras queden variantes por ver */
+  .variantes{animation:queda-mas linear both;animation-timeline:scroll(self x);animation-range:calc(100% - 32px) 100%}
+  @keyframes queda-mas{from,to{mask-image:linear-gradient(90deg,#000 calc(100% - 32px),#0000);mask-repeat:no-repeat} from{mask-size:100% 100%} to{mask-size:calc(100% + 32px) 100%}}
+  .variantes .skin{flex:none;width:92px}
+  .variantes .skin.ancha{width:122px}
+  @media (pointer:coarse){.variantes{scrollbar-width:none}}
+  .skin{position:relative;min-width:0;background:#fff;border-radius:14px;padding:8px 3px;border:3px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:inherit}
+  .skin[aria-pressed=true]{border-color:var(--naranja)}
   .skin.equipada{border-color:var(--verde)}
-  .especie{margin:16px 2px 8px;font-size:15px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;opacity:.7;display:flex;align-items:center;gap:8px}
-  .especie:first-of-type{margin-top:4px}
-  .especie::after{content:"";flex:1;height:2px;background:var(--crema2);border-radius:2px}
-  .skin .cabeza{width:58px;height:58px}
-  .skin .accion{width:100%;padding:8px;border-radius:12px;font-weight:900;background:var(--naranja);color:#fff;display:flex;align-items:center;justify-content:center;gap:5px}
-  .skin .accion.equipar{background:var(--verde)}
-  .skin .accion.ya{background:var(--crema2);color:var(--tinta)}
-  .skin .accion:disabled{opacity:.45}
-  .skin .accion .moneda{width:16px;height:16px}
+  .skin b{font-size:13px;font-weight:800;line-height:1.2}
+  .skin small{font-size:12px;font-weight:700;color:var(--verde2)}
+  .skin .cabeza{width:42px;height:42px}
+  .familia>.skin .cabeza{width:64px;height:64px}
+  .familia>.skin b{font-size:17px;font-weight:900}
+  .skin:not(.suya) .cabeza{opacity:.5}
+  .skin .candado{position:absolute;top:6px;right:6px;width:15px;height:15px;color:#8a7f64}
+  .skin .costes{justify-content:center;gap:1px 6px}
+  .skin .coste{background:none;padding:0;font-size:12px}
+  .skin .coste .ico-obj,.coste .moneda{width:14px;height:14px}
+  .skin:focus-visible{outline:3px solid #2d8cff;outline-offset:-3px} /* por dentro: la fila recorta lo que sobresale */
+  .v-accion button:focus-visible{outline:3px solid #2d8cff;outline-offset:2px}
+  .v-accion{display:flex;align-items:center;gap:10px;width:min(100% - 28px,560px);min-height:44px;margin:12px auto 0}
+  .v-accion .costes{flex:1}
+  .v-accion p{flex:1;margin:0;color:var(--crema);font-size:15px;font-weight:700;line-height:1.25}
+  .accion{flex:none;margin-left:auto;padding:11px 18px;border-radius:14px;font-weight:900;font-size:16px;background:var(--naranja);color:#fff}
+  .accion.equipar{background:#69ac55}
+  .accion.ya{background:var(--crema2);color:var(--tinta)}
+  .accion:disabled{opacity:.55}
   .resumen{display:flex;gap:10px;margin:6px 0 4px}
   .resumen .stat{flex:1}
   /* Fin de carrera: sin tarjeta, el resumen va directamente sobre la escena */
@@ -409,10 +428,30 @@
   .r-lista li:nth-child(3) .r-puesto{background:#e0a070}
   .r-lista .cabeza{flex:none;width:32px;height:32px}
   .r-nombre{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .mas{flex:none;width:32px;height:32px;margin:-4px -8px -4px 0;border-radius:50%;background:none;font-size:20px;font-weight:900;line-height:1;opacity:.6}
+  /* La fila entera de un jugador abre su perfil: el botón la cubre, con una flecha a la derecha */
+  .r-lista li,.eq-lista li{position:relative}
+  .ver{position:absolute;inset:0;width:100%;border-radius:14px;background:none}
+  .ver::after{content:"";position:absolute;right:14px;top:50%;width:8px;height:8px;border:solid currentColor;border-width:3px 3px 0 0;transform:translateY(-50%) rotate(45deg);opacity:.4}
+  .ver:active{background:rgba(0,0,0,.06)}
+  .r-lista li:has(.ver),.eq-lista li:has(.ver){padding-right:34px}
+  .j-nombre{flex:1;min-width:0;font-size:24px;font-weight:900;line-height:1.2;overflow-wrap:anywhere}
+  .j-nombre small{display:block;font-size:14px;font-weight:700;opacity:.7}
+  .j-nota{margin:14px 0 0;padding:16px 12px;border-radius:16px;background:#fff;text-align:center;font-weight:700}
   .legal{margin:12px 0 0;text-align:center;font-size:13px;line-height:1.5}
   .legal a{color:inherit;font-weight:800}
   .r-metros{flex:none;font-weight:900;font-variant-numeric:tabular-nums}
+  .r-metros small{display:flex;align-items:center;justify-content:flex-end;gap:4px;font-size:13px;opacity:.8}
+  .r-metros .moneda,.premio .moneda{width:14px;height:14px}
+  .r-tipos{margin-bottom:20px}
+  .r-tipos button{flex:1}
+  .r-lista .escudo{flex:none;width:32px}
+  .r-lista .escudo + .r-nombre{white-space:normal;line-height:1.2}
+  .premio{display:flex;align-items:center;gap:12px;margin-top:8px;padding:12px 14px;border-radius:14px;background:#fff;font-weight:800}
+  .premio span:first-child{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:900}
+  .premio div{flex:1;min-width:0;overflow-wrap:anywhere}
+  .premio small{display:block;font-size:13px;opacity:.75}
+  .premio b{display:flex;align-items:center;gap:6px;font-size:20px;font-weight:900}
+  .premio .moneda{width:20px;height:20px}
   .r-vacio{margin:0;padding:28px 12px;text-align:center;font-weight:700;line-height:1.45}
   .r-tuya{margin:14px 2px 0;text-align:center;font-size:15px;font-weight:700;line-height:1.4}
   .texto{font-size:15px;line-height:1.45}
@@ -540,10 +579,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { crearNube, hayNube, semanaDe, finDeSemana } from './nube.js';
+import { crearNube, hayNube, semanaDe, finDeSemana, PREMIOS } from './nube.js';
 import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS } from './equipos.js';
 
-const VERSION = '1.14.0'; // súbela a la vez que version.json: quien tenga una anterior no puede jugar hasta actualizar
+const VERSION = '1.16.0'; // súbela a la vez que version.json: quien tenga una anterior no puede jugar hasta actualizar
 
 /* =========================================================
    Guardado
@@ -657,34 +696,35 @@ if(save.enCurso){ sumarCarrera(save.enCurso); save.enCurso = null; }
 // En la web, pide al navegador que no borre los datos si le falta espacio
 if(!nativo) navigator.storage?.persist?.().catch(() => {});
 
+// El primero de cada especie es el animal base; los demás son sus variantes, que piden tenerlo antes.
+// `coste` pide una sola cosa, monedas o un objeto; solo el Arcoíris las pide todas. El zorro rojo es el único que se tiene desde el principio.
 const SKINS = [
-  { id:'rojo',     nombre:'Zorro rojo',     variante:'Rojo',     precio:0,    main:0xe8742a, light:0xfff1dc, dark:0x3b2418 },
-  { id:'artico',   nombre:'Zorro ártico',   variante:'Ártico',   precio:150,  main:0xeef2f7, light:0xffffff, dark:0x93a3b6 },
-  { id:'plateado', nombre:'Zorro plateado', variante:'Plateado', precio:300,  main:0x5b6270, light:0xe9edf2, dark:0x1d2027 },
-  { id:'otono',    nombre:'Zorro otoñal',   variante:'Otoñal',   precio:500,  main:0xb04e25, light:0xf6d7a7, dark:0x4a2a12 },
-  { id:'dorado',   nombre:'Zorro dorado',   variante:'Dorado',   precio:800,  main:0xe9b73c, light:0xfff6d6, dark:0x6b4a12 },
-  { id:'oso',      nombre:'Oso pardo',      variante:'Pardo',    precio:400,  main:0x7a4a2a, light:0xc99d70, dark:0x452a17, especie:'oso' },
-  { id:'polar',    nombre:'Oso polar',      variante:'Polar',    precio:650,  main:0xf2f1ea, light:0xfdfcf7, dark:0xc9cdc6, especie:'oso' },
-  { id:'perro',    nombre:'Perro canela',   variante:'Canela',   precio:250,  main:0xc98a4b, light:0xf6e6cc, dark:0x6b4123, especie:'perro' },
-  { id:'collie',   nombre:'Perro pastor',   variante:'Pastor',   precio:450,  main:0x2b2a2e, light:0xf4f1ea, dark:0x17161a, especie:'perro' },
-  { id:'gato',     nombre:'Gato naranja',   variante:'Naranja',  precio:250,  main:0xeb9a3e, light:0xfff1dc, dark:0xb15a1c, especie:'gato' },
-  { id:'gatogris', nombre:'Gato gris',      variante:'Gris',     precio:450,  main:0x8c919b, light:0xeef0f3, dark:0x4c5059, especie:'gato' },
-  { id:'cerdo',    nombre:'Cerdo rosa',     variante:'Rosa',     precio:300,  main:0xf4abb3, light:0xffd3d8, dark:0xd77d89, especie:'cerdo' },
-  { id:'iberico',  nombre:'Cerdo ibérico',  variante:'Ibérico',  precio:500,  main:0x4e4042, light:0x7d6a6c, dark:0x2a2123, especie:'cerdo' },
-  { id:'oveja',    nombre:'Oveja blanca',   variante:'Blanca',   precio:300,  main:0xf6f3ea, light:0xf1dcc4, dark:0x3a302a, especie:'oveja' },
-  { id:'ovejanegra', nombre:'Oveja negra',  variante:'Negra',    precio:500,  main:0x3d3735, light:0x2a2422, dark:0x161210, especie:'oveja' },
-  { id:'vaca',     nombre:'Vaca lechera',   variante:'Lechera',  precio:400,  main:0xf5f3ee, light:0xf2b8b6, dark:0x1f1c1c, especie:'vaca' },
-  { id:'vacaparda', nombre:'Vaca parda',    variante:'Parda',    precio:600,  main:0x9a6438, light:0xead0b0, dark:0x5a3519, especie:'vaca' },
-  { id:'caballo',  nombre:'Caballo alazán', variante:'Alazán',   precio:600,  main:0xa8582b, light:0xf6ead8, dark:0x3a2214, especie:'caballo' },
-  { id:'tordo',    nombre:'Caballo tordo',  variante:'Tordo',    precio:900,  main:0xcdd0d6, light:0xf7f8fa, dark:0x585c64, especie:'caballo' },
-  { id:'ardilla',  nombre:'Ardilla roja',   variante:'Roja',     precio:350,  main:0xc85a22, light:0xf8e4c6, dark:0x7a3212, especie:'ardilla' },
-  { id:'ardillagris', nombre:'Ardilla gris', variante:'Gris',    precio:550,  main:0x8e9096, light:0xf3f3f3, dark:0x56585e, especie:'ardilla' },
-  // Apariencias de la Forja: se fabrican con objetos de los mapas
-  { id:'primavera', nombre:'Zorro primavera', variante:'Primavera', coste:{ margarita:15 },        main:0xf7f4ea, light:0xffd84a, dark:0x7d9a3c },
-  { id:'musgo',     nombre:'Oso musgo',       variante:'Musgo',     coste:{ pina:15 },             main:0x5f7a3a, light:0xbccb8c, dark:0x33401f, especie:'oso' },
-  { id:'glaciar',   nombre:'Zorro glaciar',   variante:'Glaciar',   coste:{ hielo:15 },            main:0x8fd0f0, light:0xf0faff, dark:0x2c6a94 },
-  { id:'coral',     nombre:'Oso coral',       variante:'Coral',     coste:{ concha:15 },           main:0xf29ab0, light:0xffe1e9, dark:0xa94a66, especie:'oso' },
-  { id:'arcoiris',  nombre:'Zorro arcoíris',  variante:'Arcoíris',  coste:{ margarita:10, pina:10, hielo:10, concha:10 }, main:0xa55cf0, light:0xffe46b, dark:0x2fb6d8 },
+  { id:'rojo', nombre:'Zorro rojo', variante:'Rojo', main:0xe8742a, light:0xfff1dc, dark:0x3b2418 },
+  { id:'otono', nombre:'Zorro otoñal', variante:'Otoñal', coste:{ monedas:250 }, main:0xb04e25, light:0xf6d7a7, dark:0x4a2a12 },
+  { id:'primavera', nombre:'Zorro primavera', variante:'Primavera', coste:{ margarita:20 }, main:0xf7f4ea, light:0xffd84a, dark:0x7d9a3c },
+  { id:'plateado', nombre:'Zorro plateado', variante:'Plateado', coste:{ monedas:500 }, main:0x5b6270, light:0xe9edf2, dark:0x1d2027 },
+  { id:'artico', nombre:'Zorro ártico', variante:'Ártico', coste:{ hielo:25 }, main:0xeef2f7, light:0xffffff, dark:0x93a3b6 },
+  { id:'glaciar', nombre:'Zorro glaciar', variante:'Glaciar', coste:{ hielo:35 }, main:0x8fd0f0, light:0xf0faff, dark:0x2c6a94 },
+  { id:'dorado', nombre:'Zorro dorado', variante:'Dorado', coste:{ monedas:2000 }, main:0xffb52e, light:0xffe9a8, dark:0x8a5a14, metal:true },
+  { id:'arcoiris', nombre:'Zorro arcoíris', variante:'Arcoíris', coste:{ monedas:1500, margarita:10, pina:10, hielo:10, concha:10 }, main:0xa55cf0, light:0xffe46b, dark:0x2fb6d8 },
+  { id:'gato', nombre:'Gato naranja', variante:'Naranja', coste:{ margarita:20 }, main:0xeb9a3e, light:0xfff1dc, dark:0xb15a1c, especie:'gato' },
+  { id:'gatogris', nombre:'Gato gris', variante:'Gris', coste:{ monedas:600 }, main:0x8c919b, light:0xeef0f3, dark:0x4c5059, especie:'gato' },
+  { id:'perro', nombre:'Perro canela', variante:'Canela', coste:{ monedas:400 }, main:0xc98a4b, light:0xf6e6cc, dark:0x6b4123, especie:'perro' },
+  { id:'collie', nombre:'Perro pastor', variante:'Pastor', coste:{ pina:30 }, main:0x2b2a2e, light:0xf4f1ea, dark:0x17161a, especie:'perro' },
+  { id:'cerdo', nombre:'Cerdo rosa', variante:'Rosa', coste:{ monedas:500 }, main:0xf4abb3, light:0xffd3d8, dark:0xd77d89, especie:'cerdo' },
+  { id:'iberico', nombre:'Cerdo ibérico', variante:'Ibérico', coste:{ pina:35 }, main:0x4e4042, light:0x7d6a6c, dark:0x2a2123, especie:'cerdo' },
+  { id:'ardilla', nombre:'Ardilla roja', variante:'Roja', coste:{ pina:25 }, main:0xc85a22, light:0xf8e4c6, dark:0x7a3212, especie:'ardilla' },
+  { id:'ardillagris', nombre:'Ardilla gris', variante:'Gris', coste:{ monedas:700 }, main:0x8e9096, light:0xf3f3f3, dark:0x56585e, especie:'ardilla' },
+  { id:'oso', nombre:'Oso pardo', variante:'Pardo', coste:{ monedas:600 }, main:0x7a4a2a, light:0xc99d70, dark:0x452a17, especie:'oso' },
+  { id:'musgo', nombre:'Oso musgo', variante:'Musgo', coste:{ pina:40 }, main:0x5f7a3a, light:0xbccb8c, dark:0x33401f, especie:'oso' },
+  { id:'polar', nombre:'Oso polar', variante:'Polar', coste:{ hielo:40 }, main:0xf2f1ea, light:0xfdfcf7, dark:0xc9cdc6, especie:'oso' },
+  { id:'coral', nombre:'Oso coral', variante:'Coral', coste:{ concha:40 }, main:0xf29ab0, light:0xffe1e9, dark:0xa94a66, especie:'oso' },
+  { id:'oveja', nombre:'Oveja blanca', variante:'Blanca', coste:{ margarita:30 }, main:0xf6f3ea, light:0xf1dcc4, dark:0x3a302a, especie:'oveja' },
+  { id:'ovejanegra', nombre:'Oveja negra', variante:'Negra', coste:{ monedas:800 }, main:0x3d3735, light:0x2a2422, dark:0x161210, especie:'oveja' },
+  { id:'vaca', nombre:'Vaca lechera', variante:'Lechera', coste:{ margarita:40 }, main:0xf5f3ee, light:0xf2b8b6, dark:0x1f1c1c, especie:'vaca' },
+  { id:'vacaparda', nombre:'Vaca parda', variante:'Parda', coste:{ monedas:900 }, main:0x9a6438, light:0xead0b0, dark:0x5a3519, especie:'vaca' },
+  { id:'caballo', nombre:'Caballo alazán', variante:'Alazán', coste:{ monedas:1000 }, main:0xa8582b, light:0xf6ead8, dark:0x3a2214, especie:'caballo' },
+  { id:'tordo', nombre:'Caballo tordo', variante:'Tordo', coste:{ concha:50 }, main:0xcdd0d6, light:0xf7f8fa, dark:0x585c64, especie:'caballo' },
 ];
 // Consumibles de la Forja: se forjan con objetos y se gastan en la carrera.
 // Para subir de nivel se pone el consumible en el centro de la mesa, con los objetos de su receta alrededor.
@@ -724,20 +764,26 @@ function iconoConsumible(id){
   return svg(`<path d="m38 38 18 18" stroke="#6b3f1d" stroke-width="10" stroke-linecap="round"/><path d="m40 38 15 15" stroke="#a5682f" stroke-width="4" stroke-linecap="round"/>
     <circle cx="26" cy="26" r="21" fill="#e9a72c"/><circle cx="26" cy="26" r="15.5" fill="#ffd0dc"/><path d="M26 10.5A15.5 15.5 0 0 0 10.5 26L26 26z" fill="#ffeef3"/><path d="m26 34-7-8q7-8 14 0z" fill="#e2708d"/>`);
 }
-const tiene = coste => Object.entries(coste).every(([k, n]) => (save.objetos[k] || 0) >= n);
+const cuanto = k => (k === 'monedas' ? save.monedas : save.objetos[k]) || 0; // lo que se tiene de cada cosa que puede pedir un coste
+const tiene = coste => Object.entries(coste).every(([k, n]) => cuanto(k) >= n);
 function pagar(coste){
   if(!tiene(coste)) return false;
-  for(const [k, n] of Object.entries(coste)) save.objetos[k] -= n;
+  for(const [k, n] of Object.entries(coste)) if(k === 'monedas') save.monedas -= n; else save.objetos[k] -= n;
   return true;
 }
 const costeHTML = coste => `<span class="costes">${Object.entries(coste).map(([k, n]) =>
-  `<span class="coste ${(save.objetos[k] || 0) >= n ? '' : 'falta'}"><i class="ico-obj">${iconoObjeto(k)}</i>${n}</span>`).join('')}</span>`;
-// Aviso del menú: una apariencia que ya puedas desbloquear con objetos
-const hayDesbloqueable = () => SKINS.some(k => k.coste && !save.skins.includes(k.id) && tiene(k.coste));
+  `<span class="coste ${cuanto(k) >= n ? '' : 'falta'}">${k === 'monedas' ? '<i class="moneda"></i>' : `<i class="ico-obj">${iconoObjeto(k)}</i>`}${n}</span>`).join('')}</span>`;
+const deEspecie = id => SKINS.filter(s => (s.especie || 'zorro') === id);
+const baseDe = s => deEspecie(s.especie || 'zorro')[0];
+// Antes las variantes se compraban sueltas: quien tenga alguna tiene también su animal base
+const esSuya = s => save.skins.includes(s.id) || (s === baseDe(s) && deEspecie(s.especie || 'zorro').some(v => save.skins.includes(v.id)));
+const desbloqueable = s => !esSuya(s) && (s === baseDe(s) || esSuya(baseDe(s))) && tiene(s.coste);
+// Aviso del menú: un animal o una variante que ya se pueda desbloquear
+const hayDesbloqueable = () => SKINS.some(desbloqueable);
 // Animales en el orden en que salen en Apariencia
-const ESPECIES = [{ id:'zorro', nombre:'Zorro' }, { id:'oso', nombre:'Oso' }, { id:'perro', nombre:'Perro' },
-  { id:'gato', nombre:'Gato' }, { id:'cerdo', nombre:'Cerdo' }, { id:'oveja', nombre:'Oveja' },
-  { id:'vaca', nombre:'Vaca' }, { id:'caballo', nombre:'Caballo' }, { id:'ardilla', nombre:'Ardilla' }];
+const ESPECIES = [{ id:'zorro', nombre:'Zorro' }, { id:'gato', nombre:'Gato' }, { id:'perro', nombre:'Perro' },
+  { id:'cerdo', nombre:'Cerdo' }, { id:'ardilla', nombre:'Ardilla' }, { id:'oso', nombre:'Oso' },
+  { id:'oveja', nombre:'Oveja' }, { id:'vaca', nombre:'Vaca' }, { id:'caballo', nombre:'Caballo' }];
 // Cabezas en SVG de los animales nuevos (contenido del <svg> de 64x64)
 const CABEZAS = {
   perro: (M, L, D, N, b) => `
@@ -1581,6 +1627,24 @@ const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.65, 18),
   new THREE.MeshBasicMaterial({ color:0x000000, transparent:true, opacity:0.22, depthWrite:false }));
 sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.03; scene.add(sombra);
 
+// Lo que reflejan los animales de metal (`metal` en SKINS): cielo claro, horizonte brillante, suelo oscuro y dos focos
+const reflejo = (() => {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 128);
+  for(const [p, k] of [[0, '#ffffff'], [.3, '#b9c6cf'], [.46, '#fffdf2'], [.52, '#6b5a40'], [.7, '#2c2115'], [1, '#574428']]) g.addColorStop(p, k);
+  x.fillStyle = g; x.fillRect(0, 0, 256, 128);
+  for(const [cx, an] of [[40, 22], [150, 34]]){ // focos altos, con sombra al lado para que el metal tenga contraste
+    x.fillStyle = 'rgba(40,30,18,.75)'; x.fillRect(cx + an, 12, an, 46);
+    x.fillStyle = '#fff'; x.fillRect(cx, 12, an, 46);
+  }
+  const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+function ponerMetal(m, si){
+  if(!m.userData.mate) m.userData.mate = { roughness:m.roughness, metalness:m.metalness, flatShading:m.flatShading, envMap:null };
+  if(!!m.envMap === si) return;
+  Object.assign(m, si ? { roughness:0.24, metalness:1, flatShading:false, envMap:reflejo, envMapIntensity:1.5 } : m.userData.mate);
+  m.needsUpdate = true;
+}
 let skinPuesta = SKINS[0]; // la que lleva el modelo: la equipada o la que se está probando
 function aplicarSkin(id){
   const s = skinPuesta = SKINS.find(k => k.id === id) || SKINS[0];
@@ -1593,6 +1657,7 @@ function aplicarSkin(id){
   zorro.mats.main.color.setHex(s.main);
   zorro.mats.light.color.setHex(s.light);
   zorro.mats.dark.color.setHex(s.dark);
+  for(const k of ['main', 'light', 'dark']) ponerMetal(zorro.mats[k], !!s.metal);
 }
 aplicarSkin(save.skin);
 
@@ -2994,10 +3059,22 @@ function plazoRanking(){
   const horas = Math.ceil((finDeSemana(semanaDe(Date.now())) - Date.now()) / 36e5), dias = Math.floor(horas / 24);
   return dias > 1 ? `Quedan ${dias} días.` : dias ? 'Queda 1 día.' : horas > 1 ? `Quedan ${horas} horas.` : 'Queda menos de 1 hora.';
 }
+let rankingDe = 'jugadores'; // o 'equipos': la pestaña abierta
+const premioHTML = i => PREMIOS[i] ? `<small><i class="moneda"></i>${PREMIOS[i]}</small>` : '';
+function rankingEquiposHTML({ filas, mio }){
+  const lista = filas.length ? `<ol class="r-lista">${filas.map((f, i) => `<li class="${f.yo ? 'yo' : ''}"><span class="r-puesto">${i + 1}</span>
+      ${escudoHTML(f.escudo)}<span class="r-nombre">${esc(f.nombre)}</span><span class="r-metros">${f.metros} m${premioHTML(i)}</span>${f.yo || !nube.uid ? ''
+        : `<button class="mas" data-accion="opciones" data-i="${opciones.push({ id:f.id, tipo:'equipo', texto:f.nombre, desde:'ranking' }) - 1}" aria-label="Opciones de ${esc(f.nombre)}">⋯</button>`}</li>`).join('')}</ol>`
+    : '<p class="r-vacio">Esta semana aún no puntúa ningún equipo. Hacen falta dos jugadores con marca.</p>';
+  const tuyo = filas.some(f => f.yo) ? '' : !mio ? 'Entra en un equipo para participar.'
+    : mio.puntuan > 1 ? `${mio.nombre}: ${mio.metros} m.`
+    : `A ${mio.nombre} le ${mio.puntuan ? 'falta otro jugador' : 'faltan dos jugadores'} con marca para puntuar.`;
+  return lista + (tuyo && `<p class="r-tuya">${esc(tuyo)}</p>`);
+}
 function rankingHTML(filas){
   const mia = marcaSemana();
   const lista = filas.length ? `<ol class="r-lista">${filas.map((f, i) => `<li class="${f.yo ? 'yo' : ''}"><span class="r-puesto">${i + 1}</span>
-      <i class="cabeza">${cabezaDe(f.skin)}</i><span class="r-nombre">${esc(nombreDe(f))}${f.yo ? ' (tú)' : ''}</span><span class="r-metros">${f.metros} m</span>${masHTML(f, 'ranking')}</li>`).join('')}</ol>`
+      <i class="cabeza">${cabezaDe(f.skin)}</i><span class="r-nombre">${esc(nombreDe(f))}${f.yo ? ' (tú)' : ''}</span><span class="r-metros">${f.metros} m${premioHTML(i)}</span>${verHTML(f, 'ranking')}</li>`).join('')}</ol>`
     : '<p class="r-vacio">Esta semana aún no hay marcas. ¡Estrena tú el ranking!</p>';
   const tuya = mia ? `Tu mejor carrera de esta semana: ${mia} m.` : '';
   return lista + (filas.some(f => f.yo) ? '' : `<p class="r-tuya">${tuya || 'Esta semana aún no has corrido.'}</p>`);
@@ -3008,12 +3085,15 @@ const OCULTOS_KEY = 'sendero3d.ocultos';
 let ocultos = new Set();
 try{ ocultos = new Set(JSON.parse(localStorage.getItem(OCULTOS_KEY)) || []); }catch(e){}
 const nombreDe = j => !j.yo && ocultos.has(j.uid) ? 'Jugador oculto' : j.nombre;
-// visto: de quién se abren las opciones, { id, tipo:'jugador' | 'equipo', texto, desde (panel al que se vuelve), aviso, enviada }
+// visto: de quién se abre el perfil o las opciones, { id, tipo:'jugador' | 'equipo', texto, desde (panel al que se vuelve), aviso, enviada }.
+// Los jugadores llevan además skin, yo, total ({ record, metros }; undefined = cargando, null = aún no lo ha subido, false = no se sabe), metros y puesto (undefined = cargando, 0 = fuera de los 10 primeros, -1 = no se sabe)
 let visto = null, opciones = [];
-const masHTML = (j, desde) => j.yo || !nube?.uid ? '' : `<button class="mas" data-accion="opciones" data-i="${opciones.push({ id:j.uid, tipo:'jugador', texto:j.nombre, desde }) - 1}" aria-label="Opciones de ${esc(nombreDe(j))}">⋯</button>`;
+const verHTML = (j, desde) => `<button class="ver" data-accion="jugador" data-i="${opciones.push({ id:j.uid, tipo:'jugador', texto:j.nombre, skin:j.skin, yo:j.yo, desde }) - 1}" aria-label="Ver el perfil de ${esc(nombreDe(j))}"></button>`;
 const denunciaEquipoHTML = e => `<button class="btn suave" data-accion="opciones" data-i="${opciones.push({ id:e.codigo, tipo:'equipo', texto:[e.nombre, e.descripcion].filter(Boolean).join(' · '), desde:'equipos' }) - 1}">Denunciar equipo</button>`;
 async function accionVisto(a, d){
   const v = visto;
+  if(a === 'visto-opciones'){ abrirPanel('opciones'); return; }
+  if(a === 'visto-volver' && panelActual === 'opciones' && v.tipo === 'jugador'){ abrirJugador(); return; }
   if(a === 'visto-volver'){ v.desde === 'ranking' ? abrirRanking() : abrirPanel(v.desde); return; }
   if(a === 'visto-ocultar'){
     ocultos.has(v.id) ? ocultos.delete(v.id) : ocultos.add(v.id);
@@ -3027,10 +3107,35 @@ async function accionVisto(a, d){
   }
   repintarPanel();
 }
-async function abrirRanking(){
+// ---------- Perfil de un jugador ----------
+// Enseña lo que se ve en el ranking y en los equipos, más su récord y su distancia: el resto de la partida es privado (firestore.rules).
+async function abrirJugador(){
+  const v = visto, pintar = () => { if(panelActual === 'jugador' && visto === v) repintarPanel(); };
+  v.puesto = v.total = undefined;
+  abrirPanel('jugador');
+  if(equipos.equipo === undefined) equipos.cargar().then(pintar); // para saber si es de mi equipo
+  (v.yo ? Promise.resolve({ record:save.record, metros:save.metros }) : nube.perfil(v.id))
+    .catch(e => { console.warn('Perfil:', e.message); return false; }).then(t => { v.total = t; pintar(); });
+  try{
+    const filas = await nube.ranking();
+    v.puesto = filas.findIndex(f => f.uid === v.id) + 1;
+    v.metros = filas[v.puesto - 1]?.metros;
+  }catch(e){ console.warn('Ranking:', e.message); v.puesto = -1; }
+  pintar();
+}
+function equipoDeHTML(uid){
+  for(const e of [equipos.equipo, eq.hallado]){
+    const m = e?.miembros.find(x => x.uid === uid);
+    if(m) return `<div class="p-equipo">${escudoHTML(e.escudo)}<span><small>${m.jefe ? 'Jefe del equipo' : 'Equipo'}</small><b>${esc(e.nombre)}</b>
+      Desde el ${new Date(m.desde).toLocaleDateString('es', { day:'numeric', month:'short', year:'numeric' })}</span></div>`;
+  }
+  return '';
+}
+async function abrirRanking(de = rankingDe){
+  rankingDe = de;
   abrirPanel('ranking');
   const hueco = $('ranking'); // si se cierra el panel mientras carga, este elemento ya no está a la vista
-  try{ hueco.innerHTML = rankingHTML(await nube.ranking()); }
+  try{ hueco.innerHTML = de === 'equipos' ? rankingEquiposHTML(await nube.rankingEquipos()) : rankingHTML(await nube.ranking()); }
   catch(e){
     console.warn('Ranking:', e.message);
     hueco.innerHTML = `<p class="r-vacio">${e.estado ? 'El ranking no responde ahora mismo.' : 'Sin conexión no se puede ver el ranking.'}</p>
@@ -3044,6 +3149,20 @@ const marcaHTML = metros => metros < 1000 ? `${metros} m` : enKm(Math.floor(metr
 function equipoPerfilHTML(){
   const equipo = equipos?.equipo;
   return equipo ? `<button class="p-equipo" data-accion="ir-menu" data-menu="equipos">${escudoHTML(equipo.escudo)}<span><small>Equipo</small><b>${esc(equipo.nombre)}</b></span></button>` : '';
+}
+
+// ---------- Apariencia: cada animal base a la izquierda y sus variantes a la derecha ----------
+const CANDADO = '<svg class="candado" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="10.5" width="16" height="11" rx="3" fill="currentColor"/></svg>';
+const skinHTML = (s, nombre) => { const suya = esSuya(s), puesta = save.skin === s.id;
+  return `<button class="skin ${suya ? 'suya' : ''} ${puesta ? 'equipada' : ''} ${!suya && Object.keys(s.coste).length > 2 ? 'ancha' : ''}" data-accion="probar" data-id="${s.id}" aria-pressed="${s === skinPuesta}">
+    <i class="cabeza">${cabezaSVG(s)}</i>${suya ? '' : CANDADO}<b>${nombre}</b>${puesta ? '<small>Equipado</small>' : suya ? '<small>Lo tienes</small>' : costeHTML(s.coste)}</button>`; };
+// Lo que se puede hacer con el animal del escenario
+function accionSkinHTML(){
+  const s = skinPuesta, base = baseDe(s);
+  if(save.skin === s.id) return '<button class="accion ya" disabled>Equipado</button>';
+  if(esSuya(s)) return `<button class="accion equipar" data-accion="equipar" data-id="${s.id}">Equipar</button>`;
+  if(s !== base && !esSuya(base)) return `<p>Antes tienes que desbloquear: ${base.nombre}</p><button class="accion ya" data-accion="probar" data-id="${base.id}">Ver</button>`;
+  return `${costeHTML(s.coste)}<button class="accion" data-accion="comprar" data-id="${s.id}" ${desbloqueable(s) ? '' : 'disabled'}>Desbloquear</button>`;
 }
 
 const PANELES = {
@@ -3071,6 +3190,20 @@ const PANELES = {
     <div class="p-fotos">${SKINS.map(s => `<button class="cabeza" data-accion="foto" data-id="${s.id}" aria-label="${s.nombre}" aria-pressed="${s.id === save.foto}">${cabezaSVG(s)}</button>`).join('')}</div>
     <button class="btn suave" data-accion="ver-perfil">Volver</button>`,
 
+  jugador: () => { const v = visto; return `${titulo('Perfil')}
+    <div class="p-cab"><i class="p-foto cabeza">${cabezaDe(v.skin)}</i><div class="j-nombre">${esc(nombreDe({ uid:v.id, nombre:v.texto, yo:v.yo }))}${v.yo ? '<small>Así te ven los demás</small>' : ''}</div></div>
+    ${equipoDeHTML(v.id)}
+    <div role="status">${v.total ? `<div class="stats">
+      <div class="stat"><b>${marcaHTML(v.total.record)}</b><span>Récord</span></div>
+      <div class="stat"><b>${enKm(v.total.metros, 1)}</b><span>Distancia total</span></div></div>`
+    : `<p class="j-nota">${v.total === undefined ? 'Cargando…' : v.total === null ? 'Todavía no hay récord.' : 'Ahora mismo no se puede ver su récord.'}</p>`}
+    ${v.puesto > 0 ? `<div class="stats">
+      <div class="stat"><b>${v.metros} m</b><span>Esta semana</span></div>
+      <div class="stat"><b>${v.puesto}.º</b><span>Ranking semanal</span></div></div>`
+    : v.puesto === undefined ? '' : `<p class="j-nota">${v.puesto ? `Ahora mismo no se puede ver ${v.yo ? 'tu' : 'su'} marca semanal.` : `Esta semana no ${v.yo ? 'estás' : 'está'} entre los 10 primeros.`}</p>`}</div>
+    <button class="btn" data-accion="visto-volver">Volver</button>
+    ${v.yo || !nube.uid ? '' : '<button class="btn suave" data-accion="visto-opciones">Ocultar o denunciar</button>'}`; },
+
   opciones: () => { const v = visto, oculto = ocultos.has(v.id), quieto = v.enviada || v.aviso === 'Enviando…' ? 'disabled' : ''; return `${titulo(v.tipo === 'equipo' ? 'Denunciar equipo' : oculto ? 'Jugador oculto' : esc(v.texto))}
     <p class="texto">${v.tipo === 'equipo' ? 'Avísanos si el nombre o la descripción del equipo son ofensivos.' : 'Si lo ocultas, dejarás de ver su nombre en este dispositivo.'}</p>
     ${v.tipo === 'jugador' ? `<button class="btn" data-accion="visto-ocultar">${oculto ? 'Mostrar jugador' : 'Ocultar jugador'}</button>` : ''}
@@ -3092,8 +3225,17 @@ const PANELES = {
     ${opcionPartida('local', 'La de este dispositivo', save)}`,
 
   ranking: () => `${titulo('Ranking semanal')}
-    <p class="r-plazo">Las 10 carreras más largas. ${plazoRanking()}</p>
+    <div class="segmento r-tipos">${[['jugadores', 'Jugadores'], ['equipos', 'Equipos']].map(([id, nombre]) =>
+      `<button class="${rankingDe === id ? 'on' : ''}" data-accion="ver-ranking" data-id="${id}" aria-pressed="${rankingDe === id}">${nombre}</button>`).join('')}</div>
+    <p class="r-plazo">${rankingDe === 'equipos' ? 'Cuenta la segunda mejor marca del equipo, y el premio es para cada jugador.' : 'Las 10 carreras más largas.'} ${plazoRanking()}</p>
     <div id="ranking" role="status"><p class="r-vacio">Cargando…</p></div>`,
+
+  premio: premios => `${titulo(premios.length > 1 ? '¡Premios semanales!' : '¡Premio semanal!', false)}
+    <p class="texto">Así quedaste en el ranking. Las monedas ya son tuyas.</p>
+    ${premios.map(p => `<div class="premio"><span style="background:${['#ffc83d', '#cfd6de', '#e0a070'][p.puesto]}">${p.puesto + 1}.º</span>
+      <div>${p.equipo ? esc(p.equipo) : 'Jugadores'}<small>${p.equipo ? 'Con tu equipo, s' : 'S'}emana del ${new Date(finDeSemana(p.semana - 1)).toLocaleDateString('es', { day:'numeric', month:'long', timeZone:'UTC' })}</small></div>
+      <b><i class="moneda"></i>+${p.monedas}</b></div>`).join('')}
+    <button class="btn" data-accion="cerrar">Genial</button>`,
 
   ajustes: () => `${titulo('Ajustes')}
     <div class="fila">Sonido<button class="toggle ${save.ajustes.sonido ? 'on' : ''}" data-accion="toggle" data-clave="sonido" aria-label="Sonido"></button></div>
@@ -3111,18 +3253,10 @@ const PANELES = {
     <div class="version">Sendero v${VERSION}</div>`,
 
   apariencia: () => `<div class="vitrina"><div class="t-cab"><h2>Apariencia</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
-      <div class="escenario"><canvas id="escenario" aria-hidden="true"></canvas><b id="skinVista" aria-live="polite">${skinPuesta.nombre}</b></div></div>
-    <div class="armario">${ESPECIES.map(e => `<div class="especie">${e.nombre}</div>
-    <div class="skins">${SKINS.filter(s => (s.especie || 'zorro') === e.id).sort((a, b) => (a.coste ? 1e4 : a.precio) - (b.coste ? 1e4 : b.precio)).map(s => {
-      const suya = save.skins.includes(s.id), equipada = save.skin === s.id;
-      const accion = equipada ? `<button class="accion ya" disabled>Equipado</button>`
-        : suya ? `<button class="accion equipar" data-accion="equipar" data-id="${s.id}">Equipar</button>`
-        : s.coste ? `${costeHTML(s.coste)}<button class="accion" data-accion="comprar" data-id="${s.id}" ${tiene(s.coste) ? '' : 'disabled'}>Desbloquear</button>`
-        : `<button class="accion" data-accion="comprar" data-id="${s.id}" ${save.monedas < s.precio ? 'disabled' : ''}><i class="moneda"></i>${s.precio}</button>`;
-      return `<div class="skin ${equipada ? 'equipada' : ''}" data-accion="probar" data-id="${s.id}">
-        <i class="cabeza">${cabezaSVG(s)}</i>
-        ${s.variante}${accion}</div>`;
-    }).join('')}</div>`).join('')}</div>`,
+      <div class="escenario"><canvas id="escenario" aria-hidden="true"></canvas><b id="skinVista" aria-live="polite">${skinPuesta.nombre}</b></div>
+      <div class="v-accion" id="skinAccion">${accionSkinHTML()}</div></div>
+    <div class="armario">${ESPECIES.map(e => { const [base, ...variantes] = deEspecie(e.id);
+      return `<section class="familia" aria-label="${e.nombre}">${skinHTML(base, e.nombre)}<div class="variantes">${variantes.map(s => skinHTML(s, s.variante)).join('')}</div></section>`; }).join('')}</div>`,
 
   taller: () => tallerHTML(),
 
@@ -3334,7 +3468,7 @@ const eqBarra = (nombre, volver) => `<div class="t-cab">${volver ? '<button clas
 const eqFicha = e => `${escudoHTML(e.escudo)}<h3>${esc(e.nombre)}</h3>${e.descripcion ? `<p>${esc(e.descripcion)}</p>` : ''}`;
 const eqMiembros = (e, huecos) => `<div class="eq-sub"><span>Jugadores</span><span>${e.miembros.length} de ${MAX_MIEMBROS}</span></div>
     <ul class="eq-lista">${e.miembros.map(m => `<li><i class="cabeza">${cabezaDe(m.skin)}</i><span>${esc(nombreDe(m))}</span>
-      ${m.yo ? '<em>Tú</em>' : ''}${m.jefe ? '<em class="jefe">Jefe</em>' : ''}${masHTML(m, 'equipos')}</li>`).join('')}
+      ${m.yo ? '<em>Tú</em>' : ''}${m.jefe ? '<em class="jefe">Jefe</em>' : ''}${verHTML(m, 'equipos')}</li>`).join('')}
       ${huecos ? '<li class="libre"><i></i><span>Libre</span></li>'.repeat(Math.max(0, MAX_MIEMBROS - e.miembros.length)) : ''}</ul>`;
 const eqPiezas = (clave, titulo, lista, dibujo) => `<div class="eq-sub">${titulo}</div><div class="eq-piezas">${Object.keys(lista).map(id =>
     `<button class="${clave}" data-accion="eq-pieza" data-clave="${clave}" data-id="${id}" aria-pressed="${eq.borrador[clave] === id}" aria-label="${lista[id].nombre || lista[id][0]}"><i>${dibujo(id)}</i></button>`).join('')}</div>`;
@@ -3461,7 +3595,8 @@ function irAMenu(menu){
 // Deslizar a los lados pasa al menú vecino; si el dedo empieza en vertical, es desplazamiento de la lista
 let desliz = null;
 addEventListener('touchstart', e => {
-  const libre = estado === 'menu' && (!panelActual || menuActual() !== 'inicio') && e.touches.length === 1;
+  const fila = e.target.closest?.('.variantes'), filaDesliza = fila && fila.scrollWidth > fila.clientWidth; // ahí el dedo mueve las variantes
+  const libre = estado === 'menu' && (!panelActual || menuActual() !== 'inicio') && e.touches.length === 1 && !filaDesliza;
   desliz = libre ? { x:e.touches[0].clientX, y:e.touches[0].clientY, horizontal:false } : null;
 }, { passive:true });
 addEventListener('touchmove', e => {
@@ -3482,9 +3617,11 @@ addEventListener('touchcancel', () => { desliz = null; });
 nav.addEventListener('click', e => { const b = e.target.closest('button'); if(b) irAMenu(b.dataset.menu); });
 function repintarPanel(){
   const bajado = panel.querySelector('.poderes')?.scrollTop, alto = panel.scrollTop; // la lista de la Forja sigue donde estaba
+  const filas = [...panel.querySelectorAll('.variantes')].map(f => f.scrollLeft); // y las variantes, también
   panel.innerHTML = PANELES[panelActual]();
   if(bajado) panel.querySelector('.poderes').scrollTop = bajado;
   panel.scrollTop = alto;
+  panel.querySelectorAll('.variantes').forEach((f, i) => { f.scrollLeft = filas[i] || 0; });
   refrescarAvisos();
 }
 function apuntarNombre(){
@@ -3515,8 +3652,9 @@ panel.addEventListener('click', e => {
   else if(a === 'ver-perfil') abrirPanel('perfil');
   else if(a === 'foto'){ save.foto = b.dataset.id; guardar(); refrescarMenu(); abrirPanel('perfil'); equipos?.cargar(); } // cargar() también se la enseña al equipo
   else if(a === 'ir-menu') irAMenu(b.dataset.menu);
-  else if(a === 'ver-ranking') abrirRanking();
+  else if(a === 'ver-ranking') abrirRanking(b.dataset.id);
   else if(a === 'opciones'){ visto = opciones[b.dataset.i]; abrirPanel('opciones'); }
+  else if(a === 'jugador'){ visto = opciones[b.dataset.i]; abrirJugador(); }
   else if(a.startsWith('visto-')) accionVisto(a, b.dataset);
   else if(a === 'eliminar'){ abrirPanel('eliminar'); nube.preparar(true); }
   else if(a === 'eliminar-no') abrirPanel('ajustes');
@@ -3527,20 +3665,20 @@ panel.addEventListener('click', e => {
   else if(a === 'calidad'){ save.ajustes.calidad = b.dataset.valor; guardar(); aplicarCalidad(); repintarPanel(); }
   else if(a === 'borrar'){
     if(!confirmarBorrado){ confirmarBorrado = true; panel.innerHTML = PANELES.ajustes(); return; }
-    save = { ...structuredClone(POR_DEFECTO), rev:save.rev }; guardar(); aplicarSkin(save.skin); aplicarCalidad(); confirmarBorrado = false; repintarPanel(); refrescarMenu();
+    save = { ...structuredClone(POR_DEFECTO), rev:save.rev, ...(save.premiada && { premiada:save.premiada }) }; guardar(); // los premios ya cobrados no se cobran otra vez
+    aplicarSkin(save.skin); aplicarCalidad(); confirmarBorrado = false; repintarPanel(); refrescarMenu();
   }
-  else if(a === 'probar'){ aplicarSkin(b.dataset.id); $('skinVista').textContent = skinPuesta.nombre; }
-  else if(a === 'equipar'){ e.stopPropagation(); save.skin = b.dataset.id; guardar(); aplicarSkin(save.skin); repintarPanel(); refrescarMenu(); }
+  else if(a === 'probar'){
+    aplicarSkin(b.dataset.id); $('skinVista').textContent = skinPuesta.nombre; $('skinAccion').innerHTML = accionSkinHTML();
+    for(const t of panel.querySelectorAll('.skin')) t.setAttribute('aria-pressed', t.dataset.id === skinPuesta.id);
+  }
+  else if(a === 'equipar'){ save.skin = b.dataset.id; guardar(); aplicarSkin(save.skin); repintarPanel(); refrescarMenu(); }
   else if(a === 'comprar'){
-    e.stopPropagation();
     const s = SKINS.find(k => k.id === b.dataset.id);
-    if(!s || save.skins.includes(s.id)) return;
-    const pagado = s.coste ? pagar(s.coste) : save.monedas >= s.precio && ((save.monedas -= s.precio), true);
-    if(pagado){
-      if(s.coste) sfx.fabricar();
-      save.skins.push(s.id); save.skin = s.id; guardar();
-      aplicarSkin(s.id); repintarPanel(); refrescarMenu();
-    }
+    if(!s || !desbloqueable(s) || !pagar(s.coste)) return;
+    sfx.fabricar(); vibrar(40);
+    save.skins.push(s.id); save.skin = s.id; guardar();
+    aplicarSkin(s.id); repintarPanel(); refrescarMenu();
   }
   else if(a.startsWith('mesa-')) accionMesa(a, b.dataset);
   else if(a.startsWith('eq-')) accionEquipos(a, b.dataset);
@@ -3600,6 +3738,17 @@ if(hayNube) nube = crearNube({
   },
   alCambiar(){ cuentaEquipos(); const c = $('cuenta'), el = $('eliEstado'); if(c) c.innerHTML = cuentaHTML(); if(el) el.textContent = nube.estado; pintarEntrada(); },
   marca:() => marcaSemana() ? { semana:save.semana.n, metros:marcaSemana(), nombre:save.nombre, skin:save.foto } : null,
+  perfil:() => save,
+  premiada:() => save.premiada,
+  puedePremiar:() => estado === 'menu' && !panelActual && $('entrar').classList.contains('oculto') && $('actualizar').classList.contains('oculto'),
+  premiar(premios, semana){
+    save.premiada = semana; // va en la misma partida que las monedas
+    for(const p of premios) save.monedas += p.monedas;
+    guardar();
+    if(!premios.length) return;
+    refrescarMenu(); sfx.fabricar();
+    abrirPanel('premio', premios);
+  },
   elegir:() => abrirPanel('conflicto'),
 });
 if(nube) equipos = crearEquipos(nube, {
