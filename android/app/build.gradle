@@ -15,7 +15,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         // En CI el número de ejecución sube en cada build, así cada APK es una actualización.
         versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as Integer)
-        versionName new groovy.json.JsonSlurper().parse(rootProject.file("../version.json")).version
+        versionName new groovy.json.JsonSlurper().parse(rootProject.file("../version.json")).nombre
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

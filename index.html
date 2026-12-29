@@ -582,7 +582,10 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { crearNube, hayNube, semanaDe, finDeSemana, PREMIOS } from './nube.js';
 import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS } from './equipos.js';
 
-const VERSION = '1.16.0'; // súbela a la vez que version.json: quien tenga una anterior no puede jugar hasta actualizar
+// NOMBRE_VERSION es la que se enseña; VERSION, el número interno que se compara para obligar a actualizar y que nunca puede bajar
+// (la 1.16.0 ya estaba publicada cuando se empezó a llamarlas 0.26.x). Sube las dos a la vez que version.json.
+const NOMBRE_VERSION = '0.26.17';
+const VERSION = '1.17.0';
 
 /* =========================================================
    Guardado
@@ -736,14 +739,14 @@ const CONSUMIBLES = [
     segundos:[45, 60, 90], mult:[3, 5, 10],
     desc: r => `Las monedas valen ${['el triple', 'por cinco', 'por diez'][r]} durante ${[45, 60, 90][r]} segundos.` },
   { id:'iman', nombre:'Imán', recetas:[{ margarita:2, pina:3 }, { margarita:2, pina:1, hielo:3 }, { pina:1, hielo:2, concha:2 }],
-    segundos:[30, 60, 90], radio:[3.2, 5.2, 5.2],
-    desc: r => ['Atrae las monedas cercanas durante 30 segundos.', 'Atrae las monedas de los tres carriles durante 60 segundos.', 'Atrae monedas y objetos de los tres carriles durante 90 segundos.'][r] },
+    segundos:[30, 60, 90], radio:[5.2, 5.2, 5.2],
+    desc: r => ['Atrae las monedas de los tres carriles durante 30 segundos.', 'Atrae las monedas de los tres carriles durante 60 segundos.', 'Atrae monedas y objetos de los tres carriles durante 90 segundos.'][r] },
   { id:'doble', nombre:'Pluma', recetas:[{ margarita:1, pina:4 }, { margarita:1, pina:3, hielo:2 }, { margarita:1, hielo:2, concha:2 }],
     segundos:[20, 50, 120],
     desc: r => `Puedes saltar otra vez en el aire durante ${[20, 50, 120][r]} segundos.` },
   { id:'escudo', nombre:'Escudo', recetas:[{ margarita:4, pina:1 }, { margarita:2, pina:2, hielo:2 }, { pina:1, hielo:3, concha:1 }],
     segundos:[30, 45, 60],
-    desc: r => `Te protege de todos los choques durante ${[30, 45, 60][r]} segundos.` },
+    desc: r => `Te protege de un choque durante ${[30, 45, 60][r]} segundos. Al chocar se acaba.` },
   { id:'buscador', nombre:'Lupa', recetas:[{ margarita:3, pina:3 }, { margarita:3, pina:1, hielo:2 }, { margarita:2, hielo:1, concha:2 }],
     hallazgos:[10, 18, 30],
     desc: r => `Hace aparecer ${[10, 18, 30][r]} objetos del mapa más adelante.` },
@@ -2476,7 +2479,7 @@ function sueloBajo(yAntes){
   for(const o of obst) if(o.plataforma && yAntes >= o.alto - 0.1 && encima(o)) suelo = Math.max(suelo, o.alto);
   return suelo;
 }
-// Escudo: burbuja alrededor del personaje mientras dura; rompe todo lo que toca
+// Escudo: burbuja alrededor del personaje mientras dura; el primer choque lo gasta
 const burbuja = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 1),
   new THREE.MeshBasicMaterial({ color:0x7fd6ff, transparent:true, opacity:0.3, depthWrite:false, fog:false }));
 burbuja.add(new THREE.LineSegments(new THREE.WireframeGeometry(burbuja.geometry),
@@ -2488,7 +2491,8 @@ function romperObstaculo(i){
   golpeEscudo();
 }
 function golpeEscudo(){
-  P.tInvul = 0.6;
+  delete P.efectos.escudo;
+  P.tInvul = 0.6; // un respiro para salir de la fila en la que se ha chocado
   sfx.escudo(); vibrar([30, 30, 30]);
 }
 function actualizarJuego(dt){
@@ -2541,8 +2545,8 @@ function actualizarJuego(dt){
   for(let i = obst.length - 1; i >= 0; i--){
     const o = obst[i];
     if(encima(o) && P.y < o.alto - 0.08){
-      if(P.efectos.escudo){ romperObstaculo(i); continue; }
       if(P.tInvul > 0) continue;
+      if(P.efectos.escudo){ romperObstaculo(i); continue; }
       chocar(); return;
     }
   }
@@ -2866,7 +2870,7 @@ const URL_APK = 'https://github.com/albertopoty/Sendero/releases/download/apk-la
 const VERSION_KEY = 'sendero3d.version';
 const tienda = PLAY ? window.Capacitor?.Plugins?.Tienda : null; // TiendaPlugin.java
 let nuevaEnTienda = false;
-let publicada = null, comprobada = false, esperandoVersion = false;
+let publicada = null, nombrePublicada = '', comprobada = false, esperandoVersion = false;
 try{ publicada = localStorage.getItem(VERSION_KEY); }catch(e){}
 function hayVersionNueva(){
   if(PLAY) return nuevaEnTienda;
@@ -2880,7 +2884,7 @@ async function comprobarVersion(){
     if(PLAY) nuevaEnTienda = (await Promise.race([tienda.comprobar(), new Promise((_, no) => setTimeout(no, 4000))])).disponible;
     else{
       const r = await fetch(URL_VERSION, { cache:'no-cache', signal:AbortSignal.timeout(4000) });
-      if(r.ok){ publicada = (await r.json()).version; localStorage.setItem(VERSION_KEY, publicada); }
+      if(r.ok){ const v = await r.json(); publicada = v.version; nombrePublicada = v.nombre || v.version; localStorage.setItem(VERSION_KEY, publicada); }
     }
   }catch(e){} // sin conexión: vale lo último que se supo
   comprobada = true;
@@ -2898,7 +2902,7 @@ function exigirActualizar(){
   $('actTexto').textContent = PLAY ? 'Para seguir jugando, instala la nueva versión de Google Play. Tu partida se conserva.'
     : APK ? 'Para seguir jugando, descarga la nueva versión e instálala encima de esta. Tu partida se conserva.'
     : 'Para seguir jugando, carga la nueva versión. Tu partida se conserva.';
-  $('actVersion').textContent = `Tienes la v${VERSION}${PLAY ? '' : ` · Nueva: v${publicada}`}`;
+  $('actVersion').textContent = `Tienes la v${NOMBRE_VERSION}${PLAY || !nombrePublicada ? '' : ` · Nueva: v${nombrePublicada}`}`;
   $('actBoton').href = APK && !PLAY ? URL_APK : location.href;
   $('actualizar').classList.remove('oculto');
   bloquearFondo();
@@ -3250,7 +3254,7 @@ const PANELES = {
     ${nube?.uid ? '<button class="btn peligro" data-accion="eliminar">Eliminar cuenta</button>' : ''}
     <button class="btn suave" data-accion="cerrar">Volver</button>
     <p class="legal"><a href="https://albertopoty.github.io/Sendero/privacidad.html" target="_blank" rel="noopener">Privacidad</a> · <a href="https://albertopoty.github.io/Sendero/condiciones.html" target="_blank" rel="noopener">Condiciones de uso</a></p>
-    <div class="version">Sendero v${VERSION}</div>`,
+    <div class="version">Sendero v${NOMBRE_VERSION}</div>`,
 
   apariencia: () => `<div class="vitrina"><div class="t-cab"><h2>Apariencia</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
       <div class="escenario"><canvas id="escenario" aria-hidden="true"></canvas><b id="skinVista" aria-live="polite">${skinPuesta.nombre}</b></div>

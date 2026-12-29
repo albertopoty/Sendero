@@ -25,8 +25,11 @@ let html = readFileSync(join(raiz, 'index.html'), 'utf8');
 
 // version.json es lo que consulta el juego para exigir la actualización: tiene que coincidir con VERSION.
 const version = html.match(/const VERSION = '([\d.]+)'/)?.[1];
-const publicada = JSON.parse(readFileSync(join(raiz, 'version.json'), 'utf8')).version;
-if (version !== publicada) throw new Error(`index.html es la versión ${version} y version.json dice ${publicada}. Iguálalas.`);
+const nombre = html.match(/const NOMBRE_VERSION = '([\d.]+)'/)?.[1];
+const publicada = JSON.parse(readFileSync(join(raiz, 'version.json'), 'utf8'));
+if (!version || !nombre || version !== publicada.version || nombre !== publicada.nombre) {
+  throw new Error(`index.html es la versión ${nombre} (${version}) y version.json dice ${publicada.nombre} (${publicada.version}). Iguálalas.`);
+}
 
 // Solo copia los addons que el juego importa (p. ej. utils/BufferGeometryUtils.js).
 const addons = new Set([...html.matchAll(/from\s+['"]three\/addons\/([^'"]+)['"]/g)].map((m) => m[1]));
