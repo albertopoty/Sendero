@@ -753,23 +753,23 @@ const SKINS = [
 // Consumibles de la Forja: se forjan con objetos y se gastan en la carrera.
 // Para subir de nivel se pone el consumible en el centro de la mesa, con los objetos de su receta alrededor.
 const RANGOS = ['I', 'II', 'III'];
-const MONEDAS_RANGO = [100, 250, 1000];
 // recetas: una por nivel. No puede haber dos iguales, porque la mesa reconoce la receta por sus objetos.
 const CONSUMIBLES = [
   { id:'hucha', nombre:'Hucha', recetas:[{ margarita:3, pina:2 }, { margarita:1, pina:2, hielo:3 }, { pina:2, hielo:2, concha:1 }],
-    segundos:[45, 60, 90], mult:[3, 5, 10],
+    precios:[100, 250, 1000], segundos:[45, 60, 90], sumaMejor:15, // una del camino con otra mejor en marcha solo la alarga 15 s: el x10 vale mucho más
+    mult:[3, 5, 10],
     desc: r => `Las monedas valen ${['el triple', 'por cinco', 'por diez'][r]} durante ${[45, 60, 90][r]} segundos.` },
   { id:'iman', nombre:'Imán', recetas:[{ margarita:2, pina:3 }, { margarita:2, pina:1, hielo:3 }, { pina:1, hielo:2, concha:2 }],
-    segundos:[30, 60, 90], radio:[5.2, 5.2, 5.2],
-    desc: r => ['Atrae las monedas de los tres carriles durante 30 segundos.', 'Atrae las monedas de los tres carriles durante 60 segundos.', 'Atrae monedas y objetos de los tres carriles durante 90 segundos.'][r] },
+    precios:[50, 100, 200], segundos:[30, 60, 90], radio:[5.2, 5.2, 5.2],
+    desc: r => ['Atrae las monedas de los tres carriles durante 30 segundos.', 'Atrae monedas y objetos de los tres carriles durante 60 segundos.', 'Atrae monedas y objetos de los tres carriles durante 90 segundos.'][r] },
   { id:'doble', nombre:'Pluma', recetas:[{ margarita:1, pina:4 }, { margarita:1, pina:3, hielo:2 }, { margarita:1, hielo:2, concha:2 }],
-    segundos:[20, 50, 120],
+    precios:[50, 100, 200], segundos:[20, 50, 120],
     desc: r => `Puedes saltar otra vez en el aire durante ${[20, 50, 120][r]} segundos.` },
   { id:'escudo', nombre:'Escudo', recetas:[{ margarita:4, pina:1 }, { margarita:2, pina:2, hielo:2 }, { pina:1, hielo:3, concha:1 }],
-    segundos:[30, 45, 60],
-    desc: r => `Te protege de un choque durante ${[30, 45, 60][r]} segundos. Al chocar se acaba.` },
+    precios:[100, 200, 400], segundos:[30, 60, 120],
+    desc: r => `Te protege de un choque durante ${[30, 60, 120][r]} segundos. Al chocar se acaba.` },
   { id:'buscador', nombre:'Lupa', recetas:[{ margarita:3, pina:3 }, { margarita:3, pina:1, hielo:2 }, { margarita:2, hielo:1, concha:2 }],
-    hallazgos:[10, 18, 30],
+    precios:[100, 200, 400], hallazgos:[10, 18, 30],
     desc: r => `Hace aparecer ${[10, 18, 30][r]} objetos del mapa más adelante.` },
 ];
 const cuantosObjetos = receta => Object.values(receta).reduce((a, b) => a + b, 0);
@@ -2624,8 +2624,8 @@ function actualizarJuego(dt){
   // objetos únicos
   for(let i = objetosMapa.length - 1; i >= 0; i--){
     const ob = objetosMapa[i], p = ob.g.position;
-    // el imán de rango III también atrae los objetos
-    if(ob.atraido || (P.efectos.iman?.rango === 2 && p.z - P.z < 1 && p.z - P.z > -9)){
+    // el imán de rango II y III también atrae los objetos
+    if(ob.atraido || (P.efectos.iman?.rango >= 1 && p.z - P.z < 1 && p.z - P.z > -9)){
       ob.atraido = true; const k = Math.min(1, dt * 14); p.z -= avance; p.x += (P.x - p.x) * k; p.z += (P.z - p.z) * k;
     }
     if(Math.abs(p.z - P.z) < 1.0 && Math.abs(p.x - P.x) < 0.95 && Math.abs(p.y - cy) < 1.25){
@@ -3026,7 +3026,7 @@ function activarConsumible(id, rango){
   const c = consumible(id), antes = rangoActivo(id), suma = antes >= rango;
   P.rangos[id] = Math.max(antes, rango);
   if(c.segundos){
-    const t = c.segundos[rango] + (suma ? P.efectos[id].t : 0);
+    const t = (antes > rango && c.sumaMejor || c.segundos[rango]) + (suma ? P.efectos[id].t : 0);
     P.efectos[id] = { t, total:t, rango:P.rangos[id] };
   } else {
     if(!suma){ P.buscar = P.lupa = 0; for(const o of objetosMapa) o.lupa = false; }
@@ -3382,7 +3382,7 @@ function resultadoMesa(){
   const opciones = CONSUMIBLES.flatMap(c => c.recetas.map((receta, rango) => ({ c, rango, receta })))
     .filter(o => puestos.every(p => enMesa(p) <= (o.receta[p] || 0)))
     .map(o => ({ ...o, falta:Object.fromEntries(Object.entries(o.receta).map(([k, n]) => [k, n - enMesa(k)]).filter(([, n]) => n > 0)),
-      sinBase:o.rango > 0 && !save.consumibles[o.c.id][o.rango - 1], monedas:Math.max(0, MONEDAS_RANGO[o.rango] - save.monedas) }));
+      sinBase:o.rango > 0 && !save.consumibles[o.c.id][o.rango - 1], monedas:Math.max(0, o.c.precios[o.rango] - save.monedas) }));
   return opciones.find(o => obj && o.c.id === obj.id && o.rango === obj.rango)
     || opciones.sort((a, b) => cuantosObjetos(a.falta) - cuantosObjetos(b.falta) || a.sinBase - b.sinBase || a.rango - b.rango)[0] || null;
 }
@@ -3424,7 +3424,7 @@ function tallerHTML(){
       <div class="poderes"><div class="niveles" aria-hidden="true"><span></span>${RANGOS.map((r, i) => `<span>${i ? RANGOS[i - 1] + ' → ' : ''}${r}</span>`).join('')}</div>
       ${CONSUMIBLES.map(c => `<div class="poder"><span><i>${iconoConsumible(c.id)}</i>${c.nombre}</span>${c.recetas.map((receta, r) => {
         const n = save.consumibles[c.id][r], sinBase = r > 0 && !save.consumibles[c.id][r - 1];
-        return `<button class="nivel ${res && res.c === c && rango === r ? 'elegido' : ''} ${sinBase ? 'vacia' : ''}" data-accion="mesa-receta" data-id="${c.id}" data-rango="${r}" aria-label="${c.nombre} ${RANGOS[r]}: ${r ? `${c.nombre} ${RANGOS[r - 1]}, ` : ''}${listaObjetos(receta)}, ${MONEDAS_RANGO[r]} monedas${n ? `. Tienes ${n}` : ''}">${Object.entries(receta).map(([k, q]) =>
+        return `<button class="nivel ${res && res.c === c && rango === r ? 'elegido' : ''} ${sinBase ? 'vacia' : ''}" data-accion="mesa-receta" data-id="${c.id}" data-rango="${r}" aria-label="${c.nombre} ${RANGOS[r]}: ${r ? `${c.nombre} ${RANGOS[r - 1]}, ` : ''}${listaObjetos(receta)}, ${c.precios[r]} monedas${n ? `. Tienes ${n}` : ''}">${Object.entries(receta).map(([k, q]) =>
           `<span class="${(save.objetos[k] || 0) >= q ? '' : 'falta'}">${q}<i class="ico-obj">${iconoObjeto(k)}</i></span>`).join('')}${n ? `<em class="tengo">${n}</em>` : ''}</button>`; }).join('')}</div>`).join('')}</div>`;
   return `<div class="t-cab"><h2>Forja</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
     <div class="mesa ${lista ? 'lista' : ''} ${base ? 'mejora' : ''}" id="mesa">
@@ -3435,7 +3435,7 @@ function tallerHTML(){
       <div class="destello"></div>${chispas}
     </div>
     <div class="t-info" aria-live="polite"><b>${tit}</b><span>${txt}</span></div>
-    <button class="btn naranja t-btn" data-accion="mesa-crear" ${lista ? '' : 'disabled'}>${rango ? 'Fusionar' : 'Forjar'} <span class="precio ${save.monedas < MONEDAS_RANGO[rango] ? 'falta' : ''}"><i class="moneda"></i>${MONEDAS_RANGO[rango]}</span></button>
+    <button class="btn naranja t-btn" data-accion="mesa-crear" ${lista ? '' : 'disabled'}>${rango ? 'Fusionar' : 'Forjar'} ${res ? `<span class="precio ${res.monedas ? 'falta' : ''}"><i class="moneda"></i>${res.c.precios[rango]}</span>` : ''}</button>
     <div class="bandeja">${bandeja}</div>`;
 }
 function posar(id){
@@ -3473,7 +3473,7 @@ function crearEnMesa(){
   const res = resultadoMesa();
   if(!mesaLista(res) || !pagar(res.receta)) return;
   const n = save.consumibles[res.c.id];
-  save.monedas -= MONEDAS_RANGO[res.rango];
+  save.monedas -= res.c.precios[res.rango];
   if(res.rango) n[res.rango - 1]--;
   n[res.rango]++;
   // si queda un hueco para la carrera, lo recién hecho lo ocupa
