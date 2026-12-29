@@ -359,7 +359,6 @@
   .variantes{animation:queda-mas linear both;animation-timeline:scroll(self x);animation-range:calc(100% - 32px) 100%}
   @keyframes queda-mas{from,to{mask-image:linear-gradient(90deg,#000 calc(100% - 32px),#0000);mask-repeat:no-repeat} from{mask-size:100% 100%} to{mask-size:calc(100% + 32px) 100%}}
   .variantes .skin{flex:none;width:92px}
-  .variantes .skin.ancha{width:122px}
   @media (pointer:coarse){.variantes{scrollbar-width:none}}
   .skin{position:relative;min-width:0;background:#fff;border-radius:14px;padding:8px 3px;border:3px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:inherit}
   .skin[aria-pressed=true]{border-color:var(--naranja)}
@@ -700,7 +699,7 @@ if(save.enCurso){ sumarCarrera(save.enCurso); save.enCurso = null; }
 if(!nativo) navigator.storage?.persist?.().catch(() => {});
 
 // El primero de cada especie es el animal base; los demás son sus variantes, que piden tenerlo antes.
-// `coste` pide una sola cosa, monedas o un objeto; solo el Arcoíris las pide todas. El zorro rojo es el único que se tiene desde el principio.
+// `coste` pide una sola cosa, monedas o un objeto. El zorro rojo es el único que se tiene desde el principio.
 const SKINS = [
   { id:'rojo', nombre:'Zorro rojo', variante:'Rojo', main:0xe8742a, light:0xfff1dc, dark:0x3b2418 },
   { id:'otono', nombre:'Zorro otoñal', variante:'Otoñal', coste:{ monedas:250 }, main:0xb04e25, light:0xf6d7a7, dark:0x4a2a12 },
@@ -709,7 +708,7 @@ const SKINS = [
   { id:'artico', nombre:'Zorro ártico', variante:'Ártico', coste:{ hielo:25 }, main:0xeef2f7, light:0xffffff, dark:0x93a3b6 },
   { id:'glaciar', nombre:'Zorro glaciar', variante:'Glaciar', coste:{ hielo:35 }, main:0x8fd0f0, light:0xf0faff, dark:0x2c6a94 },
   { id:'dorado', nombre:'Zorro dorado', variante:'Dorado', coste:{ monedas:2000 }, main:0xffb52e, light:0xffe9a8, dark:0x8a5a14, metal:true },
-  { id:'arcoiris', nombre:'Zorro arcoíris', variante:'Arcoíris', coste:{ monedas:1500, margarita:10, pina:10, hielo:10, concha:10 }, main:0xa55cf0, light:0xffe46b, dark:0x2fb6d8 },
+  { id:'arcoiris', nombre:'Zorro arcoíris', variante:'Arcoíris', coste:{ concha:50 }, main:0xa55cf0, light:0xfffaf0, dark:0x2fb6d8, arcoiris:true },
   { id:'gato', nombre:'Gato naranja', variante:'Naranja', coste:{ margarita:20 }, main:0xeb9a3e, light:0xfff1dc, dark:0xb15a1c, especie:'gato' },
   { id:'gatogris', nombre:'Gato gris', variante:'Gris', coste:{ monedas:600 }, main:0x8c919b, light:0xeef0f3, dark:0x4c5059, especie:'gato' },
   { id:'perro', nombre:'Perro canela', variante:'Canela', coste:{ monedas:400 }, main:0xc98a4b, light:0xf6e6cc, dark:0x6b4123, especie:'perro' },
@@ -845,6 +844,9 @@ const CABEZAS = {
 };
 // Cabeza del personaje en SVG con los colores de su apariencia (botón Apariencia y tarjetas)
 const cabezaDe = id => cabezaSVG(SKINS.find(s => s.id === id) || SKINS[0]);
+// Colores del zorro arcoíris (`arcoiris` en SKINS), en el modelo y en su cara
+const ARCO = ['#ff3b3b', '#ff9226', '#ffe02e', '#35cf5a', '#22b8ee', '#4a5cf0', '#b04af0'];
+let arcos = 0; // cada cara lleva su propio degradado, con un id distinto
 function cabezaSVG(s){
   const c = n => '#' + n.toString(16).padStart(6, '0');
   const M = c(s.main), L = c(s.light), D = c(s.dark), N = '#15110d', borde = 'stroke="rgba(0,0,0,.18)" stroke-width="1.2" stroke-linejoin="round"';
@@ -858,10 +860,12 @@ function cabezaSVG(s){
     <ellipse cx="32" cy="39.5" rx="4.6" ry="3.2" fill="${N}"/>
     <circle cx="23" cy="30" r="2.8" fill="${N}"/><circle cx="41" cy="30" r="2.8" fill="${N}"/>
   </svg>`;
-  return `<svg viewBox="0 0 64 64" aria-hidden="true">
-    <polygon points="9,30 13,4 30,20" fill="${M}" ${borde}/><polygon points="55,30 51,4 34,20" fill="${M}" ${borde}/>
+  const id = s.arcoiris && `arco${++arcos}`, P = id ? `url(#${id})` : M;
+  const degradado = id ? `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="6" y1="0" x2="58" y2="0">${ARCO.map((k, i) => `<stop offset="${i / (ARCO.length - 1)}" stop-color="${k}"/>`).join('')}</linearGradient>` : '';
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">${degradado}
+    <polygon points="9,30 13,4 30,20" fill="${P}" ${borde}/><polygon points="55,30 51,4 34,20" fill="${P}" ${borde}/>
     <polygon points="14,24 16,11 25,20" fill="${D}"/><polygon points="50,24 48,11 39,20" fill="${D}"/>
-    <polygon points="6,28 32,19 58,28 53,44 32,60 11,44" fill="${M}" ${borde}/>
+    <polygon points="6,28 32,19 58,28 53,44 32,60 11,44" fill="${P}" ${borde}/>
     <polygon points="8,36 24,40 32,48 40,40 56,36 51,46 32,61 13,46" fill="${L}"/>
     <ellipse cx="22.5" cy="33" rx="2.6" ry="3.3" fill="${N}"/><ellipse cx="41.5" cy="33" rx="2.6" ry="3.3" fill="${N}"/>
     <path d="M28 53 Q32 51 36 53 L33 57 Q32 58 31 57 Z" fill="${N}"/>
@@ -1648,6 +1652,31 @@ function ponerMetal(m, si){
   Object.assign(m, si ? { roughness:0.24, metalness:1, flatShading:false, envMap:reflejo, envMapIntensity:1.5 } : m.userData.mate);
   m.needsUpdate = true;
 }
+// Franjas del zorro arcoíris: una textura con los siete colores fundidos que recorre el cuerpo del hocico a la cola.
+// La coordenada de cada vértice sale de su sitio en el zorro quieto, así las franjas siguen de una pieza a otra.
+const franjas = (() => {
+  const c = document.createElement('canvas'); c.width = 4; c.height = 448;
+  const x = c.getContext('2d'), n = ARCO.length, g = x.createLinearGradient(0, 0, 0, 448);
+  for(let i = 0; i <= n; i++) for(const d of [-.2, .2]){ const p = (i + d) / n; if(p >= 0 && p <= 1) g.addColorStop(p, ARCO[i % n]); } // el color se mantiene un poco y luego se funde con el siguiente
+  x.fillStyle = g; x.fillRect(0, 0, 4, 448);
+  const t = new THREE.CanvasTexture(c); t.wrapT = THREE.RepeatWrapping; t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const { raiz } = modelos.zorro, v = new THREE.Vector3(), aRaiz = new THREE.Matrix4();
+  raiz.updateWorldMatrix(true, true);
+  const inversa = raiz.matrixWorld.clone().invert();
+  raiz.traverse(o => {
+    if(!o.isMesh) return;
+    aRaiz.multiplyMatrices(inversa, o.matrixWorld);
+    const pos = o.geometry.attributes.position, uv = new Float32Array(pos.count * 2);
+    for(let i = 0; i < pos.count; i++){ v.fromBufferAttribute(pos, i).applyMatrix4(aRaiz); uv[i * 2] = .5; uv[i * 2 + 1] = (v.z + v.y * .55) / 1.5; }
+    o.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  });
+  return t;
+})();
+function ponerFranjas(m, si){
+  if(si) m.color.setHex(0xffffff); // la textura pone el color
+  if(!!m.map === si) return;
+  m.map = si ? franjas : null; m.needsUpdate = true;
+}
 let skinPuesta = SKINS[0]; // la que lleva el modelo: la equipada o la que se está probando
 function aplicarSkin(id){
   const s = skinPuesta = SKINS.find(k => k.id === id) || SKINS[0];
@@ -1661,6 +1690,7 @@ function aplicarSkin(id){
   zorro.mats.light.color.setHex(s.light);
   zorro.mats.dark.color.setHex(s.dark);
   for(const k of ['main', 'light', 'dark']) ponerMetal(zorro.mats[k], !!s.metal);
+  if(zorro === modelos.zorro) for(const k of ['main', 'dark']) ponerFranjas(zorro.mats[k], !!s.arcoiris);
 }
 aplicarSkin(save.skin);
 
@@ -3158,7 +3188,7 @@ function equipoPerfilHTML(){
 // ---------- Apariencia: cada animal base a la izquierda y sus variantes a la derecha ----------
 const CANDADO = '<svg class="candado" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="10.5" width="16" height="11" rx="3" fill="currentColor"/></svg>';
 const skinHTML = (s, nombre) => { const suya = esSuya(s), puesta = save.skin === s.id;
-  return `<button class="skin ${suya ? 'suya' : ''} ${puesta ? 'equipada' : ''} ${!suya && Object.keys(s.coste).length > 2 ? 'ancha' : ''}" data-accion="probar" data-id="${s.id}" aria-pressed="${s === skinPuesta}">
+  return `<button class="skin ${suya ? 'suya' : ''} ${puesta ? 'equipada' : ''}" data-accion="probar" data-id="${s.id}" aria-pressed="${s === skinPuesta}">
     <i class="cabeza">${cabezaSVG(s)}</i>${suya ? '' : CANDADO}<b>${nombre}</b>${puesta ? '<small>Equipado</small>' : suya ? '<small>Lo tienes</small>' : costeHTML(s.coste)}</button>`; };
 // Lo que se puede hacer con el animal del escenario
 function accionSkinHTML(){
