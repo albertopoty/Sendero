@@ -752,7 +752,7 @@ const SKINS = [
   { id:'caballo', nombre:'Caballo alazán', variante:'Alazán', coste:{ monedas:1000 }, main:0xa8582b, light:0xf6ead8, dark:0x3a2214, especie:'caballo' },
   { id:'tordo', nombre:'Caballo tordo', variante:'Tordo', coste:{ concha:50 }, main:0xcdd0d6, light:0xf7f8fa, dark:0x585c64, especie:'caballo' },
   { id:'tigre', nombre:'Tigre de Bengala', variante:'Bengala', coste:{ monedas:1500 }, main:0xee8a2c, light:0xfff3e0, dark:0x2a1c16, especie:'tigre' },
-  { id:'dientesdesable', nombre:'Tigre dientes de sable', variante:'Dientes de sable', premio:'equipos', main:0xc79a62, light:0xf3e3c6, dark:0x6a4326, especie:'tigre', sable:true },
+  { id:'dientesdesable', nombre:'Tigre dientes de sable', variante:'Dientes de sable', premio:'equipos', main:0xc79a62, light:0xf3e3c6, dark:0x6a4326, especie:'tigre', modelo:'sable' },
 ];
 // Apariencia que gana cada puesto del ranking semanal: los tres primeros jugadores y cada miembro del mejor equipo
 const PREMIOS_SKIN = { jugadores:['dorado', 'dorado', 'dorado'], equipos:['dientesdesable'] };
@@ -873,14 +873,17 @@ const CABEZAS = {
     <circle cx="23" cy="31" r="3" fill="${N}"/><circle cx="39" cy="31" r="3" fill="${N}"/>
     <circle cx="24" cy="30" r="1" fill="#fff"/><circle cx="40" cy="30" r="1" fill="#fff"/>`,
   tigre: (M, L, D, N, b, s) => `
-    <circle cx="13" cy="16" r="8.5" fill="${M}" ${b}/><circle cx="51" cy="16" r="8.5" fill="${M}" ${b}/><circle cx="13" cy="16" r="4" fill="${D}"/><circle cx="51" cy="16" r="4" fill="${D}"/>
-    <path d="M32 11 Q52 11 55 28 L60 41 L51 45 Q45 57 32 57 Q19 57 13 45 L4 41 L9 28 Q12 11 32 11 Z" fill="${M}" ${b}/>
-    <path d="M4 41 L14 36 Q17 44 25 42 L39 42 Q47 44 50 36 L60 41 L51 45 Q45 57 32 57 Q19 57 13 45 Z" fill="${L}"/>
-    <ellipse cx="22" cy="26" rx="5" ry="3.4" fill="${L}"/><ellipse cx="42" cy="26" rx="5" ry="3.4" fill="${L}"/>
-    <path d="M30 11.5h4l-2 11z M22 13l4-1 1 8z M42 13l-4-1-1 8z M8.5 29l9 3-10 2z M55.5 29l-9 3 10 2z M8 43l8-2-4 5z M56 43l-8-2 4 5z" fill="${D}"/>
-    <circle cx="23" cy="32" r="3" fill="${N}"/><circle cx="41" cy="32" r="3" fill="${N}"/><circle cx="24" cy="31" r="1" fill="#fff"/><circle cx="42" cy="31" r="1" fill="#fff"/>
-    <path d="M27 38 L37 38 L32 43 Z" fill="#e58a86"/><path d="M32 43v3 M25 48q4 1 7-2q3 3 7 2" stroke="${N}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
-    ${s.sable ? `<path d="M22 46 L28 47 Q28 57 24 63 Q21 55 22 46 Z M42 46 L36 47 Q36 57 40 63 Q43 55 42 46 Z" fill="#fffbea" stroke="#a8936a" stroke-width="1" stroke-linejoin="round"/>` : ''}`,
+    <path d="M8 22 Q3 9 12 8 Q20 8 24 16 Z M56 22 Q61 9 52 8 Q44 8 40 16 Z" fill="${M}" ${b}/><path d="M10 19 Q8 12 13 12 Q17 12 19 16 Z M54 19 Q56 12 51 12 Q47 12 45 16 Z" fill="${D}"/>
+    <path d="M32 10 Q50 10 55 25 L62 35 L56 36 L60 45 L52 44 L52 52 L44 49 L20 49 L12 52 L12 44 L4 45 L8 36 L2 35 L9 25 Q14 10 32 10 Z" fill="${M}" ${b}/>
+    <path d="M2 35 L14 33 L18 40 L46 40 L50 33 L62 35 L56 36 L60 45 L52 44 L52 52 L44 49 L20 49 L12 52 L12 44 L4 45 L8 36 Z" fill="${L}"/>
+    <path d="M20 44 Q32 38 44 44 L42 56 Q32 64 22 56 Z" fill="${L}" ${b}/><path d="M22 44 Q32 41 42 44 L39 55 Q32 60 25 55 Z" fill="#7d1f1f"/><path d="M27 55 Q32 49 37 55 Q32 59 27 55 Z" fill="#d9706c"/>
+    <path d="M17 38 Q24 32 32 34 Q40 32 47 38 Q46 47 38 46 L32 43 L26 46 Q18 47 17 38 Z" fill="${L}" ${b}/>
+    <path d="M26 33 L38 33 L34 39 L30 39 Z" fill="#d9706c"/><path d="M27 30q5-2 10 0M28 27q4-1.6 8 0" stroke="${D}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <path d="M30 10.5h4l-2 10z M22 12l4-1 2 8z M42 12l-4-1-2 8z M8.5 27l8 3-9 2z M55.5 27l-8 3 9 2z M5 41l9-2-6 5z M59 41l-9-2 6 5z" fill="${D}"/>
+    <path d="M15 24 L28 30 Q22 35 17 30 Z M49 24 L36 30 Q42 35 47 30 Z" fill="#ffd21f"/><ellipse cx="22" cy="29.3" rx="1.5" ry="2.5" fill="${N}"/><ellipse cx="42" cy="29.3" rx="1.5" ry="2.5" fill="${N}"/>
+    <path d="M12 20 L29 28 L28 31 L14 25 Z M52 20 L35 28 L36 31 L50 25 Z" fill="${D}"/>
+    ${s.modelo === 'sable' ? `<path d="M20.500 44 L27 45 Q27 56 23 63 Q19.500 54 20.500 44 Z M43.500 44 L37 45 Q37 56 41 63 Q44.500 54 43.500 44 Z" fill="#fffbea" stroke="#a8936a" stroke-width="1" stroke-linejoin="round"/>`
+      : '<path d="M22 44.500 L27.500 45 L25 53 Z M42 44.500 L36.500 45 L39 53 Z M26 57 L28 51 L30 57.500 Z M38 57 L36 51 L34 57.500 Z" fill="#fffbea"/>'}`,
 };
 // Cabeza del personaje en SVG con los colores de su apariencia (botón Apariencia y tarjetas)
 const cabezaDe = id => cabezaSVG(SKINS.find(s => s.id === id) || SKINS[0]);
@@ -1692,43 +1695,74 @@ function crearArdilla(){
   cola.add(tubo([[-.02, 0, .05, .05], [.12, .04, .12, .1], [.24, .22, .19, .16], [.25, .48, .23, .19], [.17, .74, .22, .18], [.14, .94, .17, .14], [.22, 1.08, .1, .09], [.31, 1.1, .02, .02]], mats.main, 14));
   return A.fin();
 }
-function crearTigre(){
-  const A = baseAnimal({ rosa:0xe58a86, ojo:0xf2c53a, marfil:0xfff8e2 }), { mats, huevo, cuerpo, cabeza, cola } = A;
-  const C = [[.66, .9, .08, .1], [.56, .9, .22, .23], [.3, .88, .26, .26], [-.04, .86, .265, .27], [-.34, .91, .27, .3], [-.54, 1, .22, .25], [-.68, 1.1, .17, .19]];
+// Tigre rugiendo. El dientes de sable (`sable`) es más macizo, con la cruz alta, la cola corta y la boca más abierta
+function crearTigre(sable){
+  const A = baseAnimal({ rosa:0xd9706c, ojo:0xffd21f, marfil:0xfff8e2, boca:0x7d1f1f }), { mats, huevo, cuerpo, cabeza, cola } = A;
+  const C = sable
+    ? [[.6, .84, .08, .1], [.5, .85, .22, .23], [.26, .86, .26, .26], [-.04, .92, .29, .3], [-.32, 1.02, .34, .38], [-.54, 1.05, .29, .32], [-.74, 1.08, .2, .22]]
+    : [[.68, .88, .08, .1], [.58, .9, .22, .24], [.32, .87, .255, .26], [0, .87, .26, .27], [-.3, .96, .295, .33], [-.52, 1.0, .25, .28], [-.72, 1.06, .18, .2]];
   cuerpo.add(tubo(C, mats.main, 16, 28), mancha(C, mats.light, .46, Math.PI, .4, .75), mancha(C, mats.light, .86, Math.PI, .12, .95));
   // rayas: unas bajan del lomo y otras, más cortas, suben por los costados entre ellas
   for(const t of [.14, .27, .4, .53, .66, .8]) for(const s of [-1, 1]) cuerpo.add(mancha(C, mats.dark, t, s * .62, .021, .66));
   for(const t of [.205, .335, .465, .595]) for(const s of [-1, 1]) cuerpo.add(mancha(C, mats.dark, t, s * 1.62, .015, .42));
-  cabeza.position.set(0, 1.2, -.7);
-  const K = [[.2, 0, .1, .11], [.1, .03, .225, .21], [-.05, .03, .265, .225], [-.18, -.01, .2, .175], [-.25, -.03, .13, .12]];
-  cabeza.add(tubo(K, mats.main, 16), tubo([[-.14, -.07, .11, .08], [-.24, -.065, .145, .095], [-.34, -.075, .125, .08], [-.39, -.08, .07, .05]], mats.light, 12));
-  for(const a of [-.4, 0, .4]) cabeza.add(mancha(K, mats.dark, .55, a, .12, .08));
+  cabeza.position.set(0, sable ? 1.17 : 1.14, sable ? -.84 : -.8); // baja y adelantada, al acecho
+  const K = [[.24, 0, .12, .13], [.12, .04, .24, .2], [-.03, .05, .265, .2], [-.16, .035, .21, .155], [-.26, .005, .14, .1]];
+  cabeza.add(tubo(K, mats.main, 16));
+  // hocico: labio de arriba, puente de la nariz con arrugas, boca abierta y mandíbula
+  cabeza.add(tubo([[-.14, -.02, .13, .08], [-.25, -.01, .16, .085], [-.36, -.015, .15, .08], [-.43, -.025, .09, .05]], mats.light, 12));
+  const puente = [[-.1, .12, .11, .07], [-.24, .085, .09, .055], [-.36, .05, .068, .042], [-.43, .03, .045, .025]];
+  cabeza.add(tubo(puente, mats.main, 10)); for(const t of [.42, .58, .74]) cabeza.add(mancha(puente, mats.dark, t, 0, .03, .95));
+  huevo(cabeza, mats.rosa, [0, .028, -.44], [.06, .036, .032]);
+  cabeza.add(tubo([[.02, -.1, .13, .09], [-.18, -.1, .125, .075], [-.36, -.075, .115, .03]], mats.boca, 12));
+  const abre = sable ? .78 : .55, boca = new THREE.Vector3(0, -.12, -.06);
+  const mandibula = secs => secs.map(([z, y, w, h]) => [boca.z + z * Math.cos(abre) - y * Math.sin(abre), boca.y + y * Math.cos(abre) + z * Math.sin(abre), w, h]);
+  cabeza.add(tubo(mandibula([[.05, -.02, .12, .07], [-.1, -.03, .135, .055], [-.24, -.03, .115, .05], [-.32, -.02, .07, .035]]), mats.light, 12),
+    tubo(mandibula([[.02, .02, .09, .03], [-.12, .025, .1, .02], [-.23, .025, .085, .018], [-.28, .02, .05, .01]]), mats.boca, 10),
+    tubo(mandibula([[0, .04, .04, .02], [-.12, .055, .06, .02], [-.21, .05, .045, .014]]), mats.rosa, 8));
+  const diente = (x, [z, y], largo, r, curva = 0) => { // baja si `largo` es positivo
+    const d = tubo([[0, y + .02 * Math.sign(largo), r, r * 1.2], [z ? -curva * .4 : 0, y - largo * .35, r * .92, r * 1.1], [0, y - largo * .7, r * .6, r * .75], [curva, y - largo, r * .08, r * .1]], mats.marfil, 8);
+    d.position.set(x, 0, z); cabeza.add(d);
+  };
+  const [[bz, by]] = mandibula([[-.285, .01, 0, 0]]);
   for(const s of [-1, 1]){
-    for(const [t, a] of [[.36, 1.35], [.5, 1.75]]) cabeza.add(mancha(K, mats.dark, t, s * a, .035, .34)); // rayas de las mejillas
-    huevo(cabeza, mats.light, [s * .175, -.075, -.045], [.075, .1, .1]); // patillas
-    huevo(cabeza, mats.main, [s * .19, .235, .03], [.085, .085, .045]); huevo(cabeza, mats.dark, [s * .19, .235, -.005], [.05, .052, .025]);
-    huevo(cabeza, mats.light, [s * .115, .115, -.195], [.055, .035, .03]);
-    huevo(cabeza, mats.ojo, [s * .115, .055, -.212], [.047, .045, .032]); huevo(cabeza, mats.negro, [s * .118, .055, -.234], [.024, .032, .016]);
+    diente(s * .098, [-.375, -.06], sable ? .4 : .125, sable ? .038 : .03, sable ? .07 : .025);
+    diente(s * .07, [bz, by], sable ? -.09 : -.12, .022);
+    for(const k of [.02, .052]) diente(s * k, [-.415, -.055], .035, .014);
+    // ceño: cejas oscuras que caen hacia la nariz y tapan medio ojo
+    const ojo = huevo(cabeza, mats.ojo, [s * .118, .098, -.205], [.058, .034, .034]); ojo.rotation.z = s * .42;
+    huevo(cabeza, mats.negro, [s * .112, .092, -.236], [.013, .024, .014]);
+    const ceja = huevo(cabeza, mats.dark, [s * .118, .134, -.19], [.085, .024, .055]); ceja.rotation.set(0, -s * .45, s * .42);
+    for(const [t, a] of [[.36, 1.3], [.5, 1.75]]) cabeza.add(mancha(K, mats.dark, t, s * a, .035, .34)); // rayas de las mejillas
+    // orejas pequeñas y echadas hacia atrás
+    const oreja = huevo(cabeza, mats.main, [s * .205, .205, .1], [.085, .07, .04]), dentro = huevo(cabeza, mats.dark, [s * .212, .206, .07], [.055, .043, .022]);
+    for(const o of [oreja, dentro]) o.rotation.set(-.5, 0, -s * .55);
+    // melena de las mejillas, en puntas hacia atrás
+    for(const [y, l, caida] of [[.03, .24, .02], [-.06, .27, -.05], [-.14, .22, -.1]]){
+      const m = tubo([[-.12, y, .008, .02], [-.02, y, .04, .06], [.1, y + caida * .5, .04, .05], [-.02 + l, y + caida, .004, .006]], mats.light, 7);
+      m.position.x = s * (.215 + y * .25); m.rotation.y = s * .3; cabeza.add(m);
+    }
   }
-  huevo(cabeza, mats.rosa, [0, -.025, -.375], [.055, .035, .035]);
-  // colmillos del dientes de sable (`sable` en SKINS): el resto de tigres los lleva escondidos
-  const sable = new THREE.Group(); cabeza.add(sable);
-  for(const s of [-1, 1]){ const d = tubo([[0, .03, .034, .04], [-.012, -.08, .032, .038], [0, -.2, .023, .027], [.035, -.31, .004, .005]], mats.marfil, 8); d.position.set(s * .083, -.11, -.325); sable.add(d); }
-  const pie = [[0, -.55, .085, .09], [-.02, -.61, .105, .125], [-.03, -.675, .1, .14]];
-  const del = [[0, .08, .11, .16], [0, -.14, .105, .125], [.005, -.36, .08, .088], [0, -.62, .078, .082]];
-  const tras = [[0, .1, .13, .21], [-.02, -.1, .12, .18], [.05, -.32, .078, .095], [.045, -.42, .07, .078], [0, -.62, .076, .08]];
-  for(const [secs, x, z] of [[del, .17, -.4], [tras, .17, .42]]){
-    A.par(x, .67, z, secs, mats.main, pie, mats.light);
-    for(const p of cuerpo.children.slice(-2)) for(const t of [.28, .46, .64]) p.add(mancha(secs, mats.dark, t, Math.sign(p.position.x) * 1.6, .035, 1));
+  const g = sable ? 1.18 : 1.05; // patas delanteras más gruesas
+  const del = [[0, .1, .125 * g, .18 * g], [0, -.14, .115 * g, .14 * g], [.005, -.36, .09 * g, .1 * g], [0, -.62, .084 * g, .09 * g]];
+  const tras = [[0, .1, .13, .22], [-.02, -.1, .125, .19], [.05, -.32, .08, .098], [.045, -.42, .072, .08], [0, -.62, .078, .082]];
+  for(const [secs, x, z, k] of [[del, sable ? .22 : .185, -.4, g], [tras, .17, sable ? .36 : .42, 1]]){
+    A.par(x, .67, z, secs, mats.main, [[0, -.55, .09 * k, .095 * k], [-.02, -.61, .112 * k, .13 * k], [-.035, -.675, .108 * k, .15 * k]], mats.light);
+    for(const p of cuerpo.children.slice(-2)){
+      for(const t of [.28, .46, .64]) p.add(mancha(secs, mats.dark, t, Math.sign(p.position.x) * 1.6, .035, 1));
+      for(const u of [-.062, 0, .062]){ // garras
+        const u2 = tubo([[-.12 * k, -.63, .018, .02], [-.17 * k, -.635, .016, .018], [-.215 * k, -.668, .003, .003]], mats.negro, 6); u2.position.x = u * k; p.add(u2);
+      }
+    }
   }
-  cola.position.set(0, .96, .62);
-  const T = [[0, 0, .06, .06], [.16, -.06, .055, .055], [.32, -.02, .052, .052], [.44, .14, .052, .052], [.48, .34, .052, .052], [.56, .48, .045, .045]];
-  cola.add(tubo(T, mats.main, 10), tubo([[.54, .45, .049, .049], [.58, .51, .05, .05], [.65, .58, .012, .012]], mats.dark, 10));
-  for(const t of [.3, .47, .64, .8]) cola.add(mancha(T, mats.dark, t, 0, .035, 3.1));
-  return { ...A.fin(), sable };
+  cola.position.set(0, sable ? .9 : .95, sable ? .56 : .64);
+  const T = sable ? [[0, 0, .065, .065], [.09, -.03, .06, .06], [.18, -.1, .05, .05], [.24, -.18, .02, .02]]
+    : [[0, 0, .06, .06], [.16, -.06, .055, .055], [.32, -.02, .052, .052], [.44, .14, .052, .052], [.48, .34, .052, .052], [.56, .48, .045, .045]];
+  cola.add(tubo(T, mats.main, 10)); for(const t of sable ? [.4, .7] : [.3, .47, .64, .8]) cola.add(mancha(T, mats.dark, t, 0, sable ? .06 : .035, 3.1));
+  if(!sable) cola.add(tubo([[.54, .45, .049, .049], [.58, .51, .05, .05], [.65, .58, .012, .012]], mats.dark, 10));
+  return A.fin();
 }
 const modelos = { zorro:crearZorro(), oso:crearOso(), perro:crearPerro(), gato:crearGato(), vaca:crearVaca(),
-  cerdo:crearCerdo(), oveja:crearOveja(), caballo:crearCaballo(), ardilla:crearArdilla(), tigre:crearTigre() };
+  cerdo:crearCerdo(), oveja:crearOveja(), caballo:crearCaballo(), ardilla:crearArdilla(), tigre:crearTigre(false), sable:crearTigre(true) };
 let zorro = modelos.zorro; // personaje activo (cualquier animal)
 const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.65, 18),
   new THREE.MeshBasicMaterial({ color:0x000000, transparent:true, opacity:0.22, depthWrite:false }));
@@ -1780,7 +1814,7 @@ function ponerFranjas(m, si){
 let skinPuesta = SKINS[0]; // la que lleva el modelo: la equipada o la que se está probando
 function aplicarSkin(id){
   const s = skinPuesta = SKINS.find(k => k.id === id) || SKINS[0];
-  const nuevo = modelos[s.especie || 'zorro'];
+  const nuevo = modelos[s.modelo || s.especie || 'zorro'];
   if(nuevo !== zorro){
     nuevo.raiz.position.copy(zorro.raiz.position);
     nuevo.raiz.rotation.copy(zorro.raiz.rotation);
@@ -1790,7 +1824,6 @@ function aplicarSkin(id){
   zorro.mats.light.color.setHex(s.light);
   zorro.mats.dark.color.setHex(s.dark);
   for(const k of ['main', 'light', 'dark']) ponerMetal(zorro.mats[k], !!s.metal);
-  if(zorro.sable) zorro.sable.visible = !!s.sable;
   if(zorro === modelos.zorro) for(const k of ['main', 'dark']) ponerFranjas(zorro.mats[k], !!s.arcoiris);
 }
 aplicarSkin(save.skin);
