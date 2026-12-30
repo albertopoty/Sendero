@@ -2899,7 +2899,7 @@ function actualizarJuego(dt){
     const m = monedas[i];
     if(radioIman || m.userData.atraida){
       const dz = m.position.z - P.z;
-      if(m.userData.atraida || (dz < 1 && dz > -9 && Math.abs(m.position.x - P.x) < radioIman && Math.abs(m.position.y - 0.9 - P.suelo) < 2.2)){
+      if(m.userData.atraida || (dz < 1 && dz > -9 && Math.abs(m.position.x - P.x) < radioIman)){ // a cualquier altura: también de arriba a abajo de una meseta
         m.userData.atraida = true;
         const k = Math.min(1, dt * 14);
         m.position.z -= avance; // va con el jugador: si no, corriendo rápido se queda siempre detrás y no se coge
@@ -2916,8 +2916,9 @@ function actualizarJuego(dt){
   for(let i = objetosMapa.length - 1; i >= 0; i--){
     const ob = objetosMapa[i], p = ob.g.position;
     // el imán de rango II y III también atrae los objetos
-    if(ob.atraido || (P.efectos.iman?.rango >= 1 && p.z - P.z < 1 && p.z - P.z > -9 && Math.abs(p.y - 0.9 - P.suelo) < 2.2)){
+    if(ob.atraido || (P.efectos.iman?.rango >= 1 && p.z - P.z < 1 && p.z - P.z > -9)){
       ob.atraido = true; const k = Math.min(1, dt * 14); p.z -= avance; p.x += (P.x - p.x) * k; p.z += (P.z - p.z) * k;
+      ob.base += (P.y - 0.45 - ob.base) * k; p.y = 1.15 + ob.base; // sube o baja hasta el jugador
     }
     if(Math.abs(p.z - P.z) < 1.0 && Math.abs(p.x - P.x) < 0.95 && Math.abs(p.y - cy) < 1.25){
       quitarObjeto(i);
