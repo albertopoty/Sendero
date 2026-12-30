@@ -217,13 +217,14 @@ export function crearNube(juego){
     const t = await token();
     return (await pedir(`${FIRESTORE}${RUTA}:runQuery`, { token:t, cuerpo:{ structuredQuery:consulta } })).filter(x => x.document).map(x => x.document);
   }
-  // Varios cambios a la vez, o todos o ninguno: { ruta, campos, mascara, existe, version } o { borrar:ruta }.
-  // Con `mascara` solo se tocan esos campos; los que no vengan en `campos` se borran.
+  // Varios cambios a la vez, o todos o ninguno: { ruta, campos, mascara, existe, version, ahora } o { borrar:ruta }.
+  // Con `mascara` solo se tocan esos campos; los que no vengan en `campos` se borran. `ahora`: campo en el que se pone la hora del servidor.
   async function confirmar(cambios){
     const t = await token();
     return pedir(`${FIRESTORE}${RUTA}:commit`, { token:t, cuerpo:{ writes:cambios.map(c => c.borrar ? { delete:`${RUTA}/${c.borrar}` } : {
       update:{ name:`${RUTA}/${c.ruta}`, fields:c.campos },
       ...(c.mascara && { updateMask:{ fieldPaths:c.mascara } }),
+      ...(c.ahora && { updateTransforms:[{ fieldPath:c.ahora, setToServerValue:'REQUEST_TIME' }] }),
       ...(c.version && { currentDocument:{ updateTime:c.version } }),
       ...(c.existe !== undefined && { currentDocument:{ exists:c.existe } }) }) } });
   }

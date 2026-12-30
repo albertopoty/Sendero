@@ -3,6 +3,7 @@
 // El tope de miembros y que nadie esté en dos equipos lo garantizan las reglas (firestore.rules), no este archivo.
 export const MAX_MIEMBROS = 5;
 export const SUGERIDOS = 5; // equipos que enseña el buscador
+const VETO = 48 * 36e5; // lo que tarda un expulsado en poder volver sin código
 const PAGINA = 20, PAGINAS = 4; // equipos que se leen de una vez (tope de firestore.rules) y veces que se sigue mirando si están llenos
 export const LARGO = { nombreMin:3, nombre:20, descripcion:100, codigo:6 };
 const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin I, L, O, 0 ni 1, que se confunden al dictarlo
@@ -14,7 +15,7 @@ const codigoNuevo = () => Array.from(crypto.getRandomValues(new Uint32Array(LARG
 const aValor = v => typeof v === 'string' ? { stringValue:v } : typeof v === 'number' ? { integerValue:String(v) } : { mapValue:{ fields:aCampos(v) } };
 const aCampos = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, aValor(v)]));
 const deCampos = (campos = {}) => Object.fromEntries(Object.entries(campos).map(([k, v]) =>
-  [k, v.mapValue ? deCampos(v.mapValue.fields) : 'integerValue' in v ? Number(v.integerValue) : v.stringValue]));
+  [k, v.mapValue ? deCampos(v.mapValue.fields) : 'integerValue' in v ? Number(v.integerValue) : v.timestampValue ? Date.parse(v.timestampValue) : v.stringValue]));
 
 class Aviso extends Error {} // mensaje pensado para el jugador
 const sinPermiso = e => e.estado === 403;
@@ -30,6 +31,11 @@ export function crearEquipos(nube, { ficha, alCambiar }){
 
   const miFicha = desde => ({ ...ficha(), desde });
   const campoMio = uid => 'miembros.`' + uid + '`';
+  const campoExpulsado = uid => 'expulsados.`' + uid + '`';
+  const finVeto = fecha => fecha + VETO > Date.now() ? fecha + VETO : 0;
+  // Hasta cuándo no puede volver el jugador a un equipo del que lo expulsaron, o 0. Con el código se entra siempre: es que lo han invitado.
+  // Lo cumple el juego, no las reglas, que no pueden saber de dónde ha salido el código.
+  const vetoHasta = e => finVeto(e.expulsados?.[nube.uid] || 0);
 
   const leerEquipo = async codigo => { const d = await nube.leer(`equipos/${codigo}`); return d && deDocumento(d); };
   function deDocumento(d){
@@ -116,7 +122,7 @@ export function crearEquipos(nube, { ficha, alCambiar }){
       for(let pagina = 0; pagina < PAGINAS && libres.length < SUGERIDOS; pagina++){
         const leidos = (await leerDesde(desde)).map(deDocumento);
         const nuevos = vuelta ? leidos.filter(e => e.codigo <= inicio) : leidos;
-        libres.push(...nuevos.filter(e => e.miembros.length < MAX_MIEMBROS));
+        libres.push(...nuevos.filter(e => e.miembros.length < MAX_MIEMBROS && !vetoHasta(e)));
         if(leidos.length === PAGINA && nuevos.length === PAGINA) desde = leidos.at(-1).codigo;
         else if(vuelta) break;
         else { vuelta = true; desde = '0'; } // va antes que cualquier código
@@ -162,9 +168,10 @@ export function crearEquipos(nube, { ficha, alCambiar }){
 
   // Solo el jefe
   const expulsar = quien => hacer(async uid => {
-    const { codigo } = equipo;
+    const { codigo, expulsados = {} } = equipo, pasados = Object.keys(expulsados).filter(x => x !== quien && !finVeto(expulsados[x])); // ya no hacen falta
     try{
-      await nube.confirmar([{ ruta:`equipos/${codigo}`, campos:{}, mascara:[campoMio(quien)], existe:true }, { borrar:`equipoDe/${quien}` }]);
+      await nube.confirmar([{ ruta:`equipos/${codigo}`, campos:{}, mascara:[campoMio(quien), ...pasados.map(campoExpulsado)],
+        ahora:campoExpulsado(quien), existe:true }, { borrar:`equipoDe/${quien}` }]);
     }catch(e){
       if(!e.estado) throw e;
       equipo = await leerMio(uid); // quizá ya se había ido
@@ -191,7 +198,7 @@ export function crearEquipos(nube, { ficha, alCambiar }){
     }
   });
 
-  return { cargar, crear, buscar, sugerir, delRanking, unirse, editar, expulsar, salir,
+  return { cargar, crear, buscar, sugerir, delRanking, vetoHasta, unirse, editar, expulsar, salir,
     olvidarError(){ error = ''; },
     get equipo(){ return dueno && dueno === nube.uid ? equipo : undefined; },
     get error(){ return error; },

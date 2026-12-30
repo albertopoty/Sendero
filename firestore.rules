@@ -23,8 +23,9 @@ service cloud.firestore {
     }
 
     // ---------- Equipos ----------
-    // equipos/{codigo}: { nombre, descripcion, escudo, jefe, miembros:{ uid:{ nombre, skin, desde } }, clave }.
+    // equipos/{codigo}: { nombre, descripcion, escudo, jefe, miembros:{ uid:{ nombre, skin, desde } }, clave, expulsados:{ uid:cuándo } }.
     // `clave` es al azar, la pone la app una sola vez y con ella se calcula el id del equipo en el ranking.
+    // `expulsados` sirve para que el juego no les ofrezca volver sin código hasta pasadas 48 horas (equipos.js).
     // equipoDe/{uid}: { equipo:codigo }. Se escribe a la vez que el equipo, y así nadie puede estar en dos.
     match /equipos/{codigo} {
       function yo() { return request.auth.uid; }
@@ -39,7 +40,8 @@ service cloud.firestore {
       }
       function equipoValido() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['nombre', 'descripcion', 'escudo', 'jefe', 'miembros', 'clave'])
+        return d.keys().hasOnly(['nombre', 'descripcion', 'escudo', 'jefe', 'miembros', 'clave', 'expulsados'])
+          && d.get('expulsados', {}) is map && d.get('expulsados', {}).size() <= 50
           && (!('clave' in d) || (d.clave is string && d.clave.matches('^[0-9a-f]{32}$')))
           && d.nombre is string && d.nombre.size() >= 3 && d.nombre.size() <= 20
           && d.descripcion is string && d.descripcion.size() <= 100
@@ -63,11 +65,12 @@ service cloud.firestore {
       // el jefe expulsa a un solo jugador, y a la vez le quita su equipoDe para que pueda entrar en otro
       function sigueOLibre(uids, i) {
         return uids.size() <= i || uids[i] in request.resource.data.miembros
-          || !existsAfter(/databases/$(database)/documents/equipoDe/$(uids[i]));
+          || (request.resource.data.expulsados[uids[i]] == request.time
+            && !existsAfter(/databases/$(database)/documents/equipoDe/$(uids[i])));
       }
       function expulsa() {
         let uids = resource.data.miembros.keys();
-        return resource.data.jefe == yo() && cambia(['miembros'])
+        return resource.data.jefe == yo() && cambia(['miembros', 'expulsados'])
           && cambioMiembros().affectedKeys().size() == 1 && cambioMiembros().removedKeys().size() == 1
           && yo() in request.resource.data.miembros
           && sigueOLibre(uids, 0) && sigueOLibre(uids, 1) && sigueOLibre(uids, 2) && sigueOLibre(uids, 3) && sigueOLibre(uids, 4);

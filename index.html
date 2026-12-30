@@ -3716,7 +3716,7 @@ const PANELES = {
     ${expulsarHTML(v)}
     ${v.yo || !nube.uid ? '' : '<button class="btn suave" data-accion="visto-opciones">Ocultar o denunciar</button>'}`; },
 
-  equipo: () => { const v = equipoVisto, e = v.equipo, cabe = e && equipos.equipo === null && e.miembros.length < MAX_MIEMBROS; return `${titulo('Equipo')}
+  equipo: () => { const v = equipoVisto, e = v.equipo, cabe = e && equipos.equipo === null && e.miembros.length < MAX_MIEMBROS, veto = cabe && equipos.vetoHasta(e); return `${titulo('Equipo')}
     <div class="p-cab">${escudoHTML(e?.escudo || v.escudo)}<div class="j-nombre">${esc(e?.nombre || v.nombre)}${v.yo ? '<small>Tu equipo</small>' : ''}</div></div>
     ${e?.descripcion ? `<p class="e-desc">${esc(e.descripcion)}</p>` : ''}
     <div class="stats">
@@ -3724,7 +3724,8 @@ const PANELES = {
       <div class="stat"><b>${enMetros(v.metros)}</b><span>Puntuación</span></div></div>
     <div role="status">${e ? eqJugadoresHTML(e, v.semana, 'equipo')
       : `<p class="j-nota">${e === undefined ? 'Cargando…' : e === null ? 'Este equipo ya no existe.' : 'Ahora mismo no se pueden ver sus jugadores.'}</p>`}</div>
-    ${cabe ? '<button class="btn naranja" data-accion="equipo-unirse">Unirme</button>' : ''}
+    ${veto ? `<p class="j-nota">Te expulsaron de este equipo. Puedes volver con su código o a partir del ${new Date(veto).toLocaleString('es', { day:'numeric', month:'long', hour:'numeric', minute:'2-digit' })}.</p>`
+      : cabe ? '<button class="btn naranja" data-accion="equipo-unirse">Unirme</button>' : ''}
     <button class="btn" data-accion="ver-ranking" data-id="equipos">Volver</button>
     ${v.yo ? '' : denunciaEquipoHTML(e || { codigo:v.id, nombre:v.nombre }, 'equipo')}`; },
 
