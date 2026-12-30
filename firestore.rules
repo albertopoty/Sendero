@@ -60,6 +60,18 @@ service cloud.firestore {
           && cambioMiembros().removedKeys() == [yo()].toSet() && borrado()
           && (resource.data.jefe == yo() || request.resource.data.jefe == resource.data.jefe);
       }
+      // el jefe expulsa a un solo jugador, y a la vez le quita su equipoDe para que pueda entrar en otro
+      function sigueOLibre(uids, i) {
+        return uids.size() <= i || uids[i] in request.resource.data.miembros
+          || !existsAfter(/databases/$(database)/documents/equipoDe/$(uids[i]));
+      }
+      function expulsa() {
+        let uids = resource.data.miembros.keys();
+        return resource.data.jefe == yo() && cambia(['miembros'])
+          && cambioMiembros().affectedKeys().size() == 1 && cambioMiembros().removedKeys().size() == 1
+          && yo() in request.resource.data.miembros
+          && sigueOLibre(uids, 0) && sigueOLibre(uids, 1) && sigueOLibre(uids, 2) && sigueOLibre(uids, 3) && sigueOLibre(uids, 4);
+      }
       function edita() { return resource.data.jefe == yo() && cambia(['nombre', 'descripcion', 'escudo']); }
 
       function ponClave() { return cambia(['clave']) && !('clave' in resource.data) && yo() in resource.data.miembros; }
@@ -70,7 +82,7 @@ service cloud.firestore {
       allow create: if request.auth != null && codigo.matches('^[A-Z0-9]{6}$') && equipoValido()
         && request.resource.data.jefe == yo() && request.resource.data.miembros.keys().toSet() == [yo()].toSet()
         && miFicha() && apuntado();
-      allow update: if request.auth != null && equipoValido() && (entra() || cambiaSuFicha() || sale() || edita() || ponClave());
+      allow update: if request.auth != null && equipoValido() && (entra() || cambiaSuFicha() || sale() || expulsa() || edita() || ponClave());
       // el último que sale borra el equipo
       allow delete: if request.auth != null && resource.data.miembros.keys().toSet() == [yo()].toSet() && borrado();
     }
@@ -82,6 +94,9 @@ service cloud.firestore {
         && uid in getAfter(equipo(request.resource.data.equipo)).data.miembros;
       allow delete: if request.auth != null && request.auth.uid == uid
         && (!existsAfter(equipo(resource.data.equipo)) || !(uid in getAfter(equipo(resource.data.equipo)).data.miembros));
+      // lo expulsa el jefe de su equipo
+      allow delete: if request.auth != null && get(equipo(resource.data.equipo)).data.jefe == request.auth.uid
+        && existsAfter(equipo(resource.data.equipo)) && !(uid in getAfter(equipo(resource.data.equipo)).data.miembros);
     }
 
     // Ranking semanal: lo puede ver cualquiera, de 10 en 10. Cada jugador solo escribe su marca,

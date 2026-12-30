@@ -160,6 +160,20 @@ export function crearEquipos(nube, { ficha, alCambiar }){
     Object.assign(equipo, datos);
   });
 
+  // Solo el jefe
+  const expulsar = quien => hacer(async uid => {
+    const { codigo } = equipo;
+    try{
+      await nube.confirmar([{ ruta:`equipos/${codigo}`, campos:{}, mascara:[campoMio(quien)], existe:true }, { borrar:`equipoDe/${quien}` }]);
+    }catch(e){
+      if(!e.estado) throw e;
+      equipo = await leerMio(uid); // quizá ya se había ido
+      if(equipo?.miembros.some(m => m.uid === quien)) throw e;
+      return;
+    }
+    equipo.miembros = equipo.miembros.filter(m => m.uid !== quien);
+  });
+
   const salir = () => hacer(async uid => {
     // se reintenta si alguien entra o sale a la vez, porque cambia quién hereda el puesto o si hay que borrar el equipo
     for(let intento = 0; ; intento++){
@@ -177,7 +191,7 @@ export function crearEquipos(nube, { ficha, alCambiar }){
     }
   });
 
-  return { cargar, crear, buscar, sugerir, delRanking, unirse, editar, salir,
+  return { cargar, crear, buscar, sugerir, delRanking, unirse, editar, expulsar, salir,
     olvidarError(){ error = ''; },
     get equipo(){ return dueno && dueno === nube.uid ? equipo : undefined; },
     get error(){ return error; },

@@ -3570,6 +3570,17 @@ const verHTML = (j, desde) => `<button class="ver" data-accion="jugador" data-i=
 const denunciaEquipoHTML = (e, desde = 'equipos') => `<button class="btn suave" data-accion="opciones" data-i="${opciones.push({ id:e.codigo, tipo:'equipo', texto:[e.nombre, e.descripcion].filter(Boolean).join(' · '), desde }) - 1}">Denunciar equipo</button>`;
 async function accionVisto(a, d){
   const v = visto;
+  if(a === 'visto-expulsar'){
+    if(equipos.ocupado) return;
+    if(!v.confirmar){ v.confirmar = true; repintarPanel(); return; }
+    v.confirmar = false;
+    const listo = equipos.expulsar(v.id);
+    repintarPanel();
+    const bien = await listo;
+    if(panelActual !== 'jugador' || visto !== v) return;
+    if(bien){ verEquipos(null); abrirPanel('equipos'); } else repintarPanel();
+    return;
+  }
   if(a === 'visto-opciones'){ abrirPanel('opciones'); return; }
   if(a === 'visto-volver' && panelActual === 'opciones' && v.tipo === 'jugador'){ abrirJugador(); return; }
   if(a === 'visto-volver'){ v.desde === 'ranking' ? abrirRanking() : abrirPanel(v.desde); return; }
@@ -3589,7 +3600,7 @@ async function accionVisto(a, d){
 // Enseña lo que se ve en el ranking y en los equipos, más su récord y su distancia: el resto de la partida es privado (firestore.rules).
 async function abrirJugador(){
   const v = visto, pintar = () => { if(panelActual === 'jugador' && visto === v) repintarPanel(); };
-  v.puesto = v.total = undefined;
+  v.puesto = v.total = undefined; v.confirmar = false;
   abrirPanel('jugador');
   if(equipos.equipo === undefined) equipos.cargar().then(pintar); // para saber si es de mi equipo
   (v.yo ? Promise.resolve({ record:save.record, metros:save.metros }) : nube.perfil(v.id))
@@ -3600,6 +3611,12 @@ async function abrirJugador(){
     v.metros = filas[v.puesto - 1]?.metros;
   }catch(e){ console.warn('Ranking:', e.message); v.puesto = -1; }
   pintar();
+}
+// Para el jefe, en el perfil de los jugadores de su equipo
+function expulsarHTML(v){
+  const e = equipos.equipo;
+  if(v.yo || !nube.uid || e?.jefe !== nube.uid || !e.miembros.some(m => m.uid === v.id)) return '';
+  return `${equipos.error ? `<p class="eq-error" role="alert">${esc(equipos.error)}</p>` : ''}<button class="btn ${v.confirmar ? 'peligro' : 'suave'}" data-accion="visto-expulsar" ${equipos.ocupado ? 'disabled' : ''}>${v.confirmar ? 'Toca otra vez para expulsar' : 'Expulsar del equipo'}</button>`;
 }
 function equipoDeHTML(uid){
   for(const e of [equipos.equipo, visto.desde === 'equipo' ? equipoVisto.equipo : eq.hallado]){
@@ -3696,6 +3713,7 @@ const PANELES = {
       <div class="stat"><b>${v.puesto}.º</b><span>Ranking semanal</span></div></div>`
     : v.puesto === undefined ? '' : `<p class="j-nota">${v.puesto ? `Ahora mismo no se puede ver ${v.yo ? 'tu' : 'su'} marca semanal.` : `Esta semana no ${v.yo ? 'estás' : 'está'} entre los 10 primeros.`}</p>`}</div>
     <button class="btn" data-accion="visto-volver">Volver</button>
+    ${expulsarHTML(v)}
     ${v.yo || !nube.uid ? '' : '<button class="btn suave" data-accion="visto-opciones">Ocultar o denunciar</button>'}`; },
 
   equipo: () => { const v = equipoVisto, e = v.equipo, cabe = e && equipos.equipo === null && e.miembros.length < MAX_MIEMBROS; return `${titulo('Equipo')}
