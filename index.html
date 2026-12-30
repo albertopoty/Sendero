@@ -601,8 +601,8 @@ import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS } from './equipos.js';
 
 // NOMBRE_VERSION es la que se enseña; VERSION, el número interno que se compara para obligar a actualizar y que nunca puede bajar
 // (la 1.16.0 ya estaba publicada cuando se empezó a llamarlas 0.26.x). Sube las dos a la vez que version.json.
-const NOMBRE_VERSION = '0.26.17';
-const VERSION = '1.17.0';
+const NOMBRE_VERSION = '0.26.18';
+const VERSION = '1.18.0';
 
 /* =========================================================
    Guardado
@@ -1790,14 +1790,52 @@ function actualizarFondoMenu(){
 /* =========================================================
    Estado de partida
    ========================================================= */
-const P = { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, hundido:false, efectos:{}, buscar:0, lupaZ:0, lupa:0, lupaTotal:0, rangos:{} };
+const P = { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, sobre:null, cuesta:0, hundido:false, efectos:{}, buscar:0, lupaZ:0, lupa:0, lupaTotal:0, rangos:{} };
 let estado = 'menu';          // menu | jugando | pausa | choque | fin
 let vel = V0, velMult = 1, tJuego = 0, distancia = 0, monedasRun = 0;
 let filaZ = 0, decorZ = 0, fase = 0, tiempo = 0, mezclaCam = 0, tChoque = 0;
+let altCam = 0;               // cuánto ha subido la cámara al correr por una meseta
 const decor = [], obst = [], monedas = [];
 
-const matMoneda = new THREE.MeshStandardMaterial({ color:0xffc83d, emissive:0x6a4300, metalness:0.55, roughness:0.35, flatShading:true });
-const geoMoneda = new THREE.CylinderGeometry(0.32, 0.32, 0.08, 12); geoMoneda.rotateX(Math.PI / 2);
+// Moneda de oro: canto redondeado, borde en relieve y una estrella en cada cara; refleja el mismo entorno que los animales de metal
+const matMoneda = new THREE.MeshStandardMaterial({ color:0xffffff, vertexColors:true, emissive:0xd08a00, emissiveIntensity:0.6, metalness:0.75, roughness:0.26, envMap:reflejo, envMapIntensity:1.25 });
+const geoMoneda = (() => {
+  const perfil = [[0, -.03], [.255, -.03], [.275, -.055], [.32, -.055], [.345, -.03], [.345, .03], [.32, .055], [.275, .055], [.255, .03], [0, .03]];
+  const disco = new THREE.LatheGeometry(perfil.map(([x, y]) => new THREE.Vector2(x, y)), 24).toNonIndexed(); disco.rotateX(Math.PI / 2);
+  const f = new THREE.Shape();
+  for(let i = 0; i < 10; i++){ const a = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? .085 : .19; f[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); }
+  const estrella = new THREE.ExtrudeGeometry(f, { depth:.08, bevelEnabled:true, bevelThickness:.012, bevelSize:.012, bevelSegments:1 }); estrella.translate(0, 0, -.04);
+  const pintar = (g, color) => { // el fondo de la cara, más oscuro que el borde y la estrella
+    const p = g.attributes.position, c = new Float32Array(p.count * 3);
+    for(let i = 0; i < p.count; i++) color(Math.hypot(p.getX(i), p.getY(i))).toArray(c, i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
+  };
+  const claro = new THREE.Color(0xffd02e), hondo = new THREE.Color(0xf0a010);
+  return mergeGeometries([pintar(disco, d => d < .26 ? hondo : claro), pintar(estrella, () => new THREE.Color(0xfff2a0))], false);
+})();
+// Destello de cuatro puntas que salta de vez en cuando en cada moneda
+const matDestello = new THREE.SpriteMaterial({ transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, map:(() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(.35, '#fff3b8'); g.addColorStop(1, 'rgba(255,214,90,0)');
+  x.fillStyle = g; x.beginPath(); x.moveTo(32, 0);
+  for(const [a, b] of [[64, 32], [32, 64], [0, 32], [32, 0]]) x.quadraticCurveTo(32, 32, a, b);
+  x.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})() });
+const PASO_MONEDAS = 4.2;     // metros entre monedas seguidas: más juntas parecen un tronco
+function crearMoneda(){
+  const g = new THREE.Group(), destello = new THREE.Sprite(matDestello);
+  destello.position.set(-.15, .19, .4); destello.visible = false;
+  g.add(new THREE.Mesh(geoMoneda, matMoneda), destello); return g;
+}
+function animarMoneda(m){
+  const [disco, destello] = m.children, { fase, chispa } = m.userData;
+  disco.rotation.y = tiempo * 3.2 + fase;
+  const k = ((tiempo + chispa) % 1.8) / 0.45;  // un destello de 0,45 s cada 1,8 s
+  destello.visible = k < 1;
+  if(k < 1){ destello.scale.setScalar(.05 + .75 * Math.sin(k * Math.PI)); }
+}
 const reservaMonedas = [];
 
 /* ---------- Biomas y decorado ---------- */
@@ -1824,6 +1862,7 @@ function biomaEn(z){
 function poner(tipo, x, z, ry = rnd(0, 6.28), s = rnd(0.8, 1.25)){
   const m = sacar(pick(GEO[tipo]));
   m.position.set(x, 0, z); m.rotation.y = ry; m.scale.setScalar(s);
+  if(mesetas.length) asentar(m);
   decor.push(m);
 }
 function rodaja(z){   // una franja de 6 m de decorado
@@ -1866,19 +1905,19 @@ function rodaja(z){   // una franja de 6 m de decorado
 function generarDecor(hasta){ while(decorZ > hasta){ decorZ -= 6; rodaja(decorZ); } }
 
 /* ---------- Obstáculos y monedas ---------- */
-function ponerObst(tipo, carril, z){
+function ponerObst(tipo, carril, z, base = 0){
   // en la playa, muchos troncos que saltar son arenas movedizas (también hay que saltarlas)
-  if(tipo === 'tronco' && biomaEn(z) === 'playa' && Math.random() < 0.65) return ponerArena(carril, z);
+  if(tipo === 'tronco' && !base && biomaEn(z) === 'playa' && Math.random() < 0.65) return ponerArena(carril, z);
   const m = sacar(geoDe(tipo, z));
   const x = tipo === 'troncoLargo' ? 0 : carril * CARRIL;
-  m.position.set(x, 0, z);
+  m.position.set(x, base, z);
   if(tipo === 'roca') m.rotation.y = rnd(-0.4, 0.4);
   const datos = {
     roca:        { alto:1.8,  prof:0.75, ancho:0.95 },
     tronco:      { alto:0.76, prof:0.38, ancho:0.88 },
     troncoLargo: { alto:0.84, prof:0.42, ancho:3.2 },
   }[tipo];
-  registrarObst({ m, tipo, x, z, ...datos, plataforma:tipo !== 'roca' });
+  registrarObst({ m, tipo, x, z, ...datos, alto:datos.alto + base, plataforma:tipo !== 'roca' });
 }
 // Tronco tumbado a lo largo del carril: empieza en z y ocupa L metros hacia delante
 const LARGOS_TRONCO = [8, 11, 14];
@@ -2139,13 +2178,13 @@ function crearUso(id){
   g.add(m, halo); g.userData.pieza = m;
   return g;
 }
-function ponerObjeto(carril, z, uso){
-  const x = carril * CARRIL, y = 1.15;
+function ponerObjeto(carril, z, uso, base = 0){
+  const x = carril * CARRIL, y = 1.15 + base;
   for(const o of obst) if(monedaDentro(o, x, y, z)) return false;
-  if(sobreArena(x, 0, z)) return false;
+  if(sobreArena(x, base, z)) return false;
   const obj = mapaDe(biomaEn(z)).obj, g = uso ? crearUso(uso) : crearObjeto(obj);
   g.position.set(x, y, z); scene.add(g);
-  objetosMapa.push(uso ? { g, uso } : { g, obj });
+  objetosMapa.push(uso ? { g, uso, base } : { g, obj, base });
   // sin monedas pegadas al objeto
   for(let i = monedas.length - 1; i >= 0; i--){ const p = monedas[i].position; if(Math.abs(p.x - x) < 0.5 && Math.abs(p.z - z) < 1.6) quitarMoneda(i); }
   return true;
@@ -2176,9 +2215,10 @@ function ponerMoneda(carril, z, y){
   for(const o of obst) if(monedaDentro(o, x, y, z)) return;
   if(sobreArena(x, y, z)) return;
   for(const ob of objetosMapa){ const p = ob.g.position; if(Math.abs(p.x - x) < 0.5 && Math.abs(p.z - z) < 1.6) return; }
-  const m = reservaMonedas.pop() || new THREE.Mesh(geoMoneda, matMoneda);
+  const m = reservaMonedas.pop() || crearMoneda();
+  m.userData.fase = -z * 0.25; m.userData.chispa = rnd(0, 1.8); // giran en ola, no todas de canto a la vez
   m.position.set(x, y, z); scene.add(m);
-  monedas.push(m);
+  m.userData.grupo = null; monedas.push(m); return m;
 }
 // Ritmo: los segundos entre filas bajan con la velocidad (1,05 s al principio, 0,6 s a tope) y, con la
 // velocidad ya al máximo, siguen bajando otros 5 minutos hasta 0,48 s. Así el camino no se vacía al correr más.
@@ -2195,7 +2235,10 @@ function huecoFilas(){
 }
 function siguienteFila(){
   const h = huecoFilas(); saltoObligado = false;
-  const largo = generarFila(filaZ, h);
+  const meseta = -filaZ > MESETA.desde && filaZ < proxMesetaZ;
+  const largo = meseta ? patronMeseta(filaZ) : generarFila(filaZ, h);
+  cuadrarGrupos();
+  if(meseta) proxMesetaZ = filaZ - largo - rnd(...MESETA.cada);
   filaZ -= largo + (saltoObligado ? Math.max(h, vel * RITMO.trasSalto) : h);
 }
 // Carriles al azar; cuanto más rápido, más veces va primero (y se bloquea) el carril en el que ya estabas a salvo
@@ -2213,7 +2256,35 @@ function elegirPatron(){
   if(Math.random() < dificultad() * 0.45) return r < 0.4 ? 'puerta' : r < 0.75 ? 'mixto' : 'roca2'; // filas que obligan a moverse
   return r < 0.1 ? 'roca1' : r < 0.2 ? 'roca2' : r < 0.32 ? 'troncoLargo' : r < 0.47 ? 'rocaDoble' : r < 0.64 ? 'pasillo' : r < 0.82 ? 'slalom' : 'mixto';
 }
-function monedasEnCarril(c, z, n, paso = 2.4){ for(let i = 0; i < n; i++) ponerMoneda(c, z - i * paso, 0.9); }
+// Las monedas van siempre en grupos de 2, 3 o 5. `sitios` es una lista de [carril, z, y] en orden
+function grupoMonedas(sitios){
+  const grupo = {};
+  sitios.forEach(([c, z, y], i) => { const m = ponerMoneda(c, z, y); if(m){ m.userData.grupo = grupo; m.userData.puesto = i; } });
+}
+const tamanoGrupo = () => { const r = Math.random(); return r < 0.25 ? 2 : r < 0.65 ? 3 : 5; };
+const hilera = (c, z, n, y = 0.9) => Array.from({ length:n }, (_, i) => [c, z - i * PASO_MONEDAS, y]);
+// Un grupo en fila que quepa en `largo` metros a partir de z
+function monedasEnCarril(c, z, largo, y = 0.9){
+  const caben = Math.floor(largo / PASO_MONEDAS) + 1, n = tamanoGrupo();
+  grupoMonedas(hilera(c, z, n <= caben ? n : caben >= 3 ? 3 : 2, y));
+}
+// Si un obstáculo o un objeto le ha quitado monedas a un grupo, se queda el trozo seguido más largo, otra vez de 2, 3 o 5.
+// Solo se miran los grupos que aún están lejos, para no tocar un grupo que se está cogiendo.
+function cuadrarGrupos(){
+  const grupos = new Map();
+  for(const m of monedas) if(m.userData.grupo){ const g = m.userData.grupo; if(!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(m); }
+  for(const ms of grupos.values()){
+    if(ms.some(m => m.position.z > P.z - 40)) continue; // si una ya está cerca, el grupo entero se queda como está
+    ms.sort((a, b) => a.userData.puesto - b.userData.puesto);
+    let mejor = [], tramo = [];
+    for(const m of ms){
+      if(tramo.length && m.userData.puesto !== tramo[tramo.length - 1].userData.puesto + 1) tramo = [];
+      tramo.push(m); if(tramo.length > mejor.length) mejor = tramo;
+    }
+    const n = mejor.length >= 5 ? 5 : mejor.length >= 3 ? 3 : mejor.length === 2 ? 2 : 0;
+    for(const m of ms) if(mejor.indexOf(m) < 0 || mejor.indexOf(m) >= n) quitarMoneda(monedas.indexOf(m));
+  }
+}
 // Patrones largos: devuelven los metros extra que ocupan
 function patronPasillo(z){
   // dos carriles bloqueados por troncos a lo largo; el libre puede tener un tronco que saltar
@@ -2223,9 +2294,9 @@ function patronPasillo(z){
   const bloqueados = [-1, 0, 1].filter(c => c !== libre);
   for(const c of bloqueados) L = ponerTroncoCarril(c, z, iL);
   // premio para quien salte encima: monedas sobre uno de los troncos
-  if(Math.random() < 0.45){ const c = pick(bloqueados); for(let i = 1; i < Math.floor(L / 3); i++) ponerMoneda(c, z - i * 3, 1.8); }
+  if(Math.random() < 0.65) monedasEnCarril(pick(bloqueados), z - 3, L - 5, 1.8);
   if(tJuego > 30 && Math.random() < 0.6){ ponerObst('tronco', libre, z - L / 2); saltoObligado = true; }
-  if(Math.random() < 0.6) monedasEnCarril(libre, z - 1, Math.floor(L / 3.5), 3.5);
+  if(Math.random() < 0.85) monedasEnCarril(libre, z - 1, L - 3);
   return L;
 }
 function patronSlalom(z){
@@ -2236,7 +2307,7 @@ function patronSlalom(z){
     const zk = z - k * paso;
     ponerTroncoCarril(lado, zk, 0);
     if(k % 2 === 1) ponerObst('tronco', 0, zk - 4);
-    else if(Math.random() < 0.6) monedasEnCarril(-lado, zk - 1, 2);
+    else if(Math.random() < 0.85) monedasEnCarril(-lado, zk - 1, PASO_MONEDAS * 2);
     lado = -lado;
   }
   carrilSeguro = lado; // el lado contrario al último tronco
@@ -2253,8 +2324,224 @@ function patronHielo(z){
     ponerObst('roca', carriles[0], z - L * 0.6); libres = carriles.slice(1);
   }
   carrilSeguro = pick(libres);
-  monedasEnCarril(carrilSeguro, z - 3, Math.floor((L - 6) / 3), 3);
+  monedasEnCarril(carrilSeguro, z - 3, L - 8);
   return L + vel * 0.2; // se sale del hielo lanzado: un poco más de sitio
+}
+/* ---------- Mesetas: terreno elevado, pasados los 5.000 m ----------
+   El propio camino sube a una ladera del paisaje. Más altas que un salto normal (1,77 m) y al alcance del doble salto (3,2 m).
+   Ocupan uno, dos o los tres carriles, se sube por un tronco inclinado o solo con la Pluma, y al final bajan en cuesta.
+   Las de tres carriles llevan siempre tronco: si no, serían una trampa. En las demás se puede seguir por abajo. */
+const MESETA = { desde:5000, cada:[600, 1100], alto:2.4, subida:14.5, largo:[100, 500], carriles:null, tronco:null };
+const mesetas = [];           // { lado, borde, zIni, zFin, bajada, bioma, sig, tramos }
+const TRAMO_MESETA = 36, FALDA_ANTES = 22;
+const suaveS = t => { t = THREE.MathUtils.clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const azar3 = (a, b, c) => { const h = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return h - Math.floor(h); };
+// Materiales: los mismos del suelo, con su propia copia de la textura para que no se mueva con él
+function copiaMat(mat){ const m = mat.clone(); m.map = mat.map.clone(); m.map.offset.set(0, 0); m.map.repeat.set(1, 1); m.map.needsUpdate = true; m.opacity = 1; return m; }
+const matLadera = copiaMat(matHierba); matLadera.color = matHierba.color;
+const matSenda = Object.fromEntries(Object.entries({ campo:camino, bosque:caminoBosque, nieve:caminoNieve, playa:caminoPlaya }).map(([k, m]) => [k, Object.assign(copiaMat(m.material), { vertexColors:true, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-2 })]));
+const matSombraCorte = (() => {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 1;
+  const x = c.getContext('2d'), d = x.createLinearGradient(0, 0, 64, 0); d.addColorStop(0, 'rgba(10,20,25,0)'); d.addColorStop(1, 'rgba(10,20,25,.62)'); x.fillStyle = d; x.fillRect(0, 0, 64, 1);
+  return new THREE.MeshBasicMaterial({ map:new THREE.CanvasTexture(c), transparent:true, depthWrite:false });
+})();
+const CORTE = {
+  campo:  { tierra:[0x8a5c38, 0x9c6b43, 0x7a4f30, 0xa97a50], hierba:0x7fb04a, roca:'pedrusco', matas:['mata', 'mata', 'flores'], pie:['piedrita', 'mata'] },
+  bosque: { tierra:[0x5c4733, 0x6a5440, 0x656a5c, 0x4e3d2c], hierba:0x538c38, roca:'rocaMusgo', matas:['mata', 'mata', 'helecho'], pie:['piedrita', 'seta', 'mata'] },
+  nieve:  { tierra:[0x7d8b99, 0x8f9dab, 0x6d7a88, 0xa3b1be], hierba:0xe9eff5, roca:'rocaNevada', matas:['montonNieve'], pie:['montonNieve'] },
+  playa:  { tierra:[0xcfa871, 0xdcb981, 0xc09a64, 0xe3c592], hierba:0xead39a, roca:'rocaPlaya', matas:['duna'], pie:['estrella', 'duna'] },
+};
+// Altura de la ladera de una meseta: plana en el camino, cae suave por fuera y asoma poco a poco antes de empezar
+function alturaLadera(M, x, z){
+  const d = M.lado ? x * M.lado : Math.abs(x), mar = M.bioma === 'playa' && x < 0;
+  if(z < M.zFin || z > M.zIni + FALDA_ANTES || d < M.borde) return 0;
+  const hombro = mar ? 4.1 : 5.7, falda = mar ? 3 : 7.5 + Math.sin(z * 0.05) * 1.5 + Math.sin(z * 0.13 + x) * 0.6;
+  let h = MESETA.alto * (1 - suaveS((d - hombro) / falda));
+  if(z > M.zIni) h *= suaveS((M.zIni + FALDA_ANTES - z) / FALDA_ANTES) * suaveS((d - 3.6) / 2.1);
+  else h *= Math.min(1, (z - M.zFin) / M.bajada);
+  return d > 6 ? h * (1 + 0.1 * Math.sin(x * 0.9 + z * 0.35)) : h;
+}
+function alturaSuelo(x, z){ let h = 0; for(const M of mesetas) h = Math.max(h, alturaLadera(M, x, z)); return h; }
+function asentar(m){ // coloca un adorno sobre la ladera
+  const { x, z } = m.position, h = alturaSuelo(x, z);
+  m.position.y = h > 0.05 ? h - 0.04 : 0;
+  if(m.geometry === GEO.valla[0]) m.rotation.x = h ? Math.atan2(alturaSuelo(x, z - 3) - alturaSuelo(x, z + 3), 6) : 0;
+}
+// Borde de arriba del corte, algo irregular (siempre hacia dentro: abajo no se estrecha el paso)
+const orilla = (M, z) => M.borde + 0.17 + 0.1 * Math.sin(z * 0.9) + 0.07 * Math.sin(z * 2.3 + 1);
+function mallaRejilla(xs, zs, z0, alto, uv, mat, opaco){
+  const pos = [], uvs = [], idx = [], col = [], n = xs(zs[0]).length;
+  for(const z of zs) for(const x of xs(z)){ pos.push(x, alto(x, z), z - z0); uvs.push(...uv(x, z)); if(opaco) col.push(1, 1, 1, opaco(x, z)); }
+  for(let i = 0; i < zs.length - 1; i++) for(let j = 0; j < n - 1; j++){ const a = i * n + j, b = a + 1, c = a + n, d = c + 1; idx.push(a, b, c, b, d, c); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  if(opaco) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat); m.position.z = z0; return m;
+}
+const _hoja = new THREE.Matrix4(), _giro = new THREE.Quaternion(), _ejeY = new THREE.Vector3(0, 1, 0);
+function construirTramo(M, za, zb){
+  const g = new THREE.Group(), H = MESETA.alto, C = CORTE[M.bioma], s = M.lado || 1, primero = za === M.zIni;
+  const cortes = (a, b, paso) => { const n = Math.max(1, Math.round((a - b) / paso)); return Array.from({ length:n + 1 }, (_, i) => a + (b - a) * i / n); };
+  // de izquierda a derecha siempre, para que las caras miren hacia arriba
+  const orden = l => s < 0 ? l.map(d => -d).reverse() : l;
+  const fuera = [5, 5.7, 6.6, 7.6, 8.8, 10.2, 11.8, 13.6, 15.6], base = Math.floor(30 * (130 - za) / 260);
+  const vHierba = (x, z) => [(x + 80) / 10, 30 * (130 - z) / 260 - base], vSenda = (x, z) => [(x + 4.2) / 8.4, 30 * (130 - z) / 260 - base];
+  const altura = (x, z) => alturaLadera(M, x, z) - 0.03, zs = cortes(za, zb, 2);
+  const ancho = (d, z) => M.lado ? orden([orilla(M, z), ...[0, 1, 2, 3, 4].map(i => { const o = orilla(M, z); return o + (d.ini - o) * (i + 1) / 5; }), ...d.resto]) : [...d.resto.map(x => -x).reverse(), -d.ini, -2, 0, 2, d.ini, ...d.resto];
+  g.add(mallaRejilla(z => ancho({ ini:4.2, resto:fuera }, z), zs, za, altura, vHierba, matLadera));
+  // junto al corte queda una franja de hierba: así se ve de un vistazo qué está arriba y qué abajo
+  const xsSenda = z => { if(!M.lado) return ancho({ ini:3.4, resto:[4.2] }, z); const o = orilla(M, z); return orden([o, o + 0.2, o + 0.6, (o + 4) / 2, 3.4, 4.2]); };
+  const tapa = (x, z) => M.lado ? THREE.MathUtils.clamp((x * s - orilla(M, z) - 0.2) / 0.4, 0, 1) : 1;
+  const senda = mallaRejilla(xsSenda, zs, za, (x, z) => altura(x, z) + 0.02, vSenda, matSenda[M.bioma], tapa);
+  senda.renderOrder = -1; g.add(senda);
+  if(M.lado){ // sombra al pie del corte
+    const xs = orden([M.borde - 0.95, M.borde + 0.1]), so = mallaRejilla(() => xs, zs, za, () => 0.028, (x, z) => [x * s > M.borde ? Math.min(1, alturaLadera(M, s * (M.borde + 0.5), z) / 2) : 0, 0.5], matSombraCorte);
+    g.add(so);
+  }
+  const piezas = [], pos = [], col = [], c = new THREE.Color();
+  if(primero) for(const t of M.lado ? [M.lado] : [-1, 1]){
+    // la ladera asoma a los lados del camino antes de la meseta
+    const xs = [3.6, 4.2, 4.8, ...fuera.slice(1)].map(d => d * t); if(t < 0) xs.reverse();
+    g.add(mallaRejilla(() => xs, cortes(za + FALDA_ANTES, za, 2), za, altura, vHierba, matLadera));
+  }
+  // Corte de tierra y roca: cuatro bandas con bultos, y la hierba colgando por arriba
+  const NIV = 5;
+  const cara = (P4, f, a, b) => { // P4: las cuatro esquinas; f: altura relativa de la banda
+    const cuelga = f > 0.99 || f > 0.75 && azar3(a, b, 1) < 0.35;
+    for(const tri of [[0, 1, 2], [1, 3, 2]]){
+      c.set(cuelga ? C.hierba : C.tierra[(azar3(Math.round(f * NIV), a + azar3(a, b, 2), 3) * 4) | 0]);
+      const k = 0.92 + azar3(a, b, tri[1]) * 0.16; c.multiplyScalar(k);
+      for(const i of tri){ pos.push(...P4[i]); col.push(c.r, c.g, c.b); }
+    }
+  };
+  const bulto = (z, f) => (azar3(Math.round(z * 10), Math.round(f * NIV), 7) - 0.35) * 0.34 * Math.sin(Math.PI * Math.min(1, f + 0.12));
+  const pared = (z, f) => [s * (f > 0.99 ? orilla(M, z) : orilla(M, z) * f + (M.borde - 0.06) * (1 - f) + Math.max(-0.05, bulto(z, f))), f * Math.max(0, alturaLadera(M, s * (M.borde + 0.5), z)) - (f ? 0.03 : 0.05), z - za];
+  if(M.lado){
+    const zc = cortes(za, zb, 1.4);
+    for(let i = 0; i < zc.length - 1; i++) for(let k = 0; k < NIV; k++){
+      const f = k / NIV, f2 = (k + 1) / NIV, q = [pared(zc[i], f), pared(zc[i + 1], f), pared(zc[i], f2), pared(zc[i + 1], f2)];
+      cara(s > 0 ? [q[1], q[0], q[3], q[2]] : q, f2, Math.round(zc[i]), k);
+    }
+  }
+  if(primero){ // frente
+    const ds = M.lado ? cortes(M.borde, 6, 0.6) : cortes(-6, 6, 0.6);
+    const fr = (d, f, j) => M.lado && !j ? pared(za, f) : [s * d, f * H - (f ? 0.03 : 0.05), (1 - f) * 0.55 + (f > 0.99 ? 0 : azar3(j, Math.round(f * NIV), 9) * 0.35)];
+    for(let j = 0; j < ds.length - 1; j++) for(let k = 0; k < NIV; k++){
+      const f = k / NIV, f2 = (k + 1) / NIV, q = [fr(ds[j], f, j), fr(ds[j + 1], f, j + 1), fr(ds[j], f2, j), fr(ds[j + 1], f2, j + 1)];
+      cara(s > 0 ? q : [q[1], q[0], q[3], q[2]], f2, j, k);
+    }
+  }
+  if(pos.length){
+    const w = new THREE.BufferGeometry();
+    w.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); w.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    w.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); w.computeVertexNormals(); piezas.push(w);
+  }
+  // Rocas y plantas del propio mapa, pegadas al corte (todo en una sola malla)
+  const planta = (tipo, x, y, z, e) => {
+    const q = pick(GEO[tipo]).clone(); for(const k of Object.keys(q.attributes)) if(!['position', 'normal', 'color', 'uv'].includes(k)) q.deleteAttribute(k);
+    q.applyMatrix4(_hoja.compose(new THREE.Vector3(x, y, z - za), _giro.setFromAxisAngle(_ejeY, rnd(0, 6.28)), new THREE.Vector3(e, e, e))); piezas.push(q);
+  };
+  const chico = { pedrusco:0.4, rocaMusgo:0.4, rocaNevada:0.4, rocaPlaya:0.55, montonNieve:0.32, duna:0.2, helecho:0.5, flores:0.6, seta:0.7 };
+  if(M.lado) for(let z = za - 1; z > zb; z -= rnd(1.6, 3.2)){
+    const h = alturaLadera(M, s * (M.borde + 0.5), z); if(h < 0.5) break;
+    const arriba = pick(C.matas), pie = Math.random() < 0.3 ? C.roca : pick(C.pie);
+    planta(arriba, s * (orilla(M, z) + 0.1), h - 0.06, z, (chico[arriba] || 1) * rnd(0.8, 1.2));
+    if(Math.random() < 0.7) planta(pie, s * (M.borde + 0.02), -0.05, z - 0.8, (chico[pie] || 1) * rnd(0.7, 1));
+  }
+  if(primero) for(let x = M.lado ? M.borde + 0.4 : -5.4; x < 5.6; x += rnd(0.8, 1.2)){
+    if(M.subo !== null && Math.abs(x * s - M.subo * CARRIL) < 1.35) continue;
+    planta(C.roca, x * s, rnd(-0.1, 0.15), za + rnd(0.35, 0.7), (chico[C.roca]) * rnd(1, 1.7));
+    if(Math.random() < 0.6) planta(C.roca, x * s, rnd(0.8, 1.4), za + 0.12, chico[C.roca] * rnd(0.6, 1));
+    if(Math.random() < 0.8) planta(C.matas[0], x * s, H - 0.05, za - 0.15, (chico[C.matas[0]] || 1.1));
+  }
+  if(piezas.length){ const m = new THREE.Mesh(mergeGeometries(piezas, false), vcMat); m.position.z = za; g.add(m); piezas.forEach(q => q.dispose()); }
+  scene.add(g); M.tramos.push({ g, zb });
+}
+function actualizarMesetas(){
+  for(let i = mesetas.length - 1; i >= 0; i--){
+    const M = mesetas[i];
+    while(M.sig > M.zFin && M.sig > P.z - HORIZONTE - 30){ const zb = M.sig - TRAMO_MESETA < M.zFin + 20 ? M.zFin : M.sig - TRAMO_MESETA; construirTramo(M, M.sig, zb); M.sig = zb; }
+    while(M.tramos.length && M.tramos[0].zb > P.z + 16) quitarTramo(M.tramos.shift());
+    if(M.zFin > P.z + 16) mesetas.splice(i, 1);
+  }
+}
+function quitarTramo(t){ scene.remove(t.g); t.g.traverse(m => m.geometry?.dispose()); }
+function quitarMesetas(){ for(const M of mesetas) M.tramos.forEach(quitarTramo); mesetas.length = 0; }
+let geoRampas = {};
+const geoRampa = bioma => geoRampas[bioma] ??= (() => {
+  const H = MESETA.alto, run = MESETA.subida, a = Math.atan2(H, run), L = Math.hypot(H, run), ps = [];
+  // árbol caído con la parte de arriba gastada: plana y clara, con muescas para las patas
+  ps.push(pieza(new THREE.CylinderGeometry(0.72, 0.84, L + 0.7, 16, 6), [MADERA, MADERA_CLARA, MADERA_CLARA], { rx:Math.PI / 2, y:-0.8, z:-0.2 }, 0.1));
+  ps.push(pieza(new THREE.BoxGeometry(0.86, 0.3, L + 0.8, 1, 1, 10), 0xc4935c, { y:-0.13, z:-0.2 }, 0.09));
+  for(let z = L / 2 - 0.9; z > -L / 2; z -= 1.8) ps.push(pieza(new THREE.BoxGeometry(0.87, 0.03, 0.12), 0x8d5a34, { y:0.015, z }, 0.08));
+  // ramas rotas y lo que ha crecido encima
+  for(const [x, z, rz] of [[-0.8, -1, 0.9], [0.8, 2.4, -0.8], [0.75, -4.6, -1]]) ps.push(pieza(new THREE.CylinderGeometry(0.07, 0.13, 0.8, 7), MADERA, { x, y:-0.35, z, rz }, 0.08));
+  const verde = { nieve:NIEVE, playa:0xd8c08a, bosque:MUSGO[1], campo:0x5f9a3c }[bioma];
+  for(const [x, z, e] of [[-0.66, 3, 1], [0.68, -2.5, 1.2], [-0.66, -5.2, 0.9], [0.64, 5.4, 0.8]]) ps.push(pieza(abollar(new THREE.IcosahedronGeometry(0.28 * e, 1), 0.15), verde, { x, y:-0.32, z, sy:0.6, sz:2 }, 0.1));
+  const g = unir(ps); g.rotateX(a); g.translate(0, H / 2, 0); g.computeBoundingSphere();
+  return g;
+})();
+let proxMesetaZ = 0;
+// Altura de la parte de arriba en ese punto (cambia en el tronco inclinado y en la cuesta del final)
+function altoEn(o, z){
+  if(o.subida) return o.alto * THREE.MathUtils.clamp((o.z + o.prof - z) / o.subida, 0, 1);
+  if(o.bajada) return o.alto * THREE.MathUtils.clamp((z - o.z + o.prof) / o.bajada, 0, 1);
+  return o.alto;
+}
+function patronMeseta(z){
+  const r = Math.random(), n = MESETA.carriles || (r < 0.35 ? 1 : r < 0.8 ? 2 : 3), conTronco = n === 3 || (MESETA.tronco ?? Math.random() < 0.6);
+  const lado = n === 3 ? 0 : pick([-1, 1]), bioma = biomaEn(z), H = MESETA.alto, S = MESETA.subida;
+  const arriba = n === 1 ? [lado] : n === 2 ? [0, lado] : [-1, 0, 1], abajo = [-1, 0, 1].filter(c => !arriba.includes(c)), subo = n === 3 ? 0 : pick(arriba);
+  const zIni = conTronco ? z - S : z, bajada = Math.max(22, vel * 0.75), zFin = zIni - Math.max(rnd(...MESETA.largo), bajada + 40), zPlano = zFin + bajada;
+  const M = { lado, borde:n === 1 ? 1.05 : -0.95, zIni, zFin, bajada, bioma, subo:conTronco ? subo : null, sig:zIni, tramos:[] };
+  mesetas.push(M);
+  for(const d of decor) asentar(d); // lo que ya estaba puesto se sube a la ladera
+  const [cx, ancho] = n === 1 ? [lado * 2, 0.95] : n === 2 ? [lado, 1.95] : [0, 3.6];
+  registrarObst({ m:null, tipo:'meseta', x:cx, z:(zIni + zFin) / 2, alto:H, prof:(zIni - zFin) / 2, ancho, bajada, plataforma:true });
+  if(conTronco){
+    const m = sacar(geoRampa(bioma)), x = subo * CARRIL; m.position.set(x, 0, z - S / 2);
+    // el último metro y medio va dentro de la meseta, ya a su altura
+    registrarObst({ m, tipo:'rampa', x, z:z - (S + 1.5) / 2, alto:H, prof:(S + 1.5) / 2, ancho:0.62, subida:S, plataforma:true });
+    grupoMonedas([0, 1, 2].map(k => [subo, z - 3 - k * 4.5, H * (3 + k * 4.5) / S + 0.9]));
+  } else // el arco de monedas dibuja el doble salto, despegando 0,7 s antes del borde
+    grupoMonedas([[0.45, 2.45], [0.17, 3.65], [-0.11, 3.95]].map(([t, y]) => [subo, zIni + t * vel, y]));
+  const monedasFila = (c, zz, base) => monedasEnCarril(c, zz, PASO_MONEDAS * 4, base + 0.9);
+  // objetos del mapa y de forja a su ritmo de siempre, arriba o abajo
+  const objetos = (c, zz, base) => {
+    if(zz < proxUsoZ){ if(ponerObjeto(c, zz, pick(CONSUMIBLES).id, base)) proxUsoZ = zz - rnd(...USO_CADA); }
+    else if(zz < proxObjetoZ && ponerObjeto(c, zz, null, base)) proxObjetoZ = zz - rnd(150, 260);
+  };
+  // Arriba: una fila por segundo, más o menos, y siempre con salida en el carril de al lado como mucho
+  let libre = subo;
+  for(let zz = zIni - vel * 0.95; zz > zPlano + vel * 0.35; zz -= Math.max(17, vel * rnd(0.88, 1.08))){
+    const q = Math.random();
+    if(n === 1){ if(q < 0.6) ponerObst('tronco', lado, zz, H); else monedasFila(lado, zz, H); }
+    else {
+      // con tres carriles, dos rocas solo si queda libre el centro: desde cualquier lado se llega con un paso
+      const dobles = n === 3 && Math.random() < 0.5; libre = dobles ? 0 : pick(arriba);
+      const otros = n === 2 ? arriba.filter(c => c !== libre) : dobles ? [-1, 1] : [pick(arriba.filter(c => c !== libre))];
+      if(q < 0.25) for(const c of arriba) ponerObst('tronco', c, zz, H);
+      else for(const c of otros) ponerObst('roca', c, zz, H);
+      if(q > 0.25 && Math.random() < 0.6) monedasFila(libre, zz + 5, H);
+    }
+    if(Math.random() < 0.6) objetos(libre, zz - vel * 0.45, H);
+  }
+  // Premio antes de bajar: sin tronco, un objeto de forja (y ya no sale otro hasta que toque); con tronco, uno del mapa
+  const zPremio = zPlano + 2;
+  if(!conTronco){ if(ponerObjeto(libre, zPremio, pick(CONSUMIBLES).id, H)) proxUsoZ = Math.min(proxUsoZ, zPremio - rnd(...USO_CADA)); }
+  else if(ponerObjeto(libre, zPremio, null, H)) proxObjetoZ = Math.min(proxObjetoZ, zPremio - rnd(150, 260));
+  // Abajo: con un solo carril, cosas que saltar y nunca una roca; con dos, siempre uno sin roca
+  if(abajo.length) for(let zz = zIni - vel * 0.8; zz > zFin + 4; zz -= Math.max(17, vel * rnd(0.9, 1.15))){
+    const q = Math.random(), c = pick(abajo), otro = abajo.find(k => k !== c) ?? c;
+    if(abajo.length === 1){ if(q < 0.65) ponerObst('tronco', c, zz); else monedasFila(c, zz, 0); }
+    else if(q < 0.45){ ponerObst('roca', c, zz); if(Math.random() < 0.35) ponerObst('tronco', otro, zz); else monedasFila(otro, zz + 5, 0); }
+    else if(q < 0.75){ ponerObst('tronco', c, zz); if(Math.random() < 0.5) ponerObst('tronco', otro, zz); }
+    else monedasFila(c, zz, 0);
+    if(Math.random() < 0.5) objetos(otro, zz - vel * 0.45, 0);
+  }
+  carrilSeguro = 0; saltoObligado = false;
+  return z - zFin + vel * 0.3;
 }
 function generarFila(z, hueco){
   const carriles = barajarCarriles();
@@ -2294,12 +2581,13 @@ function generarFila(z, hueco){
   }
 
   // Monedas: en un carril que no tenga roca; arco si hay que saltar
-  if(Math.random() < 0.55){
+  if(Math.random() < 0.8){
     const libres = carriles.filter(c => ocupado[c] !== 'roca');
     const c = pick(libres);
-    if(ocupado[c]) for(let k = -3; k <= 3; k += 1.5) ponerMoneda(c, z + k, 0.9 + 1.0 * (1 - (k / 3) ** 2));
-    const n = THREE.MathUtils.clamp(Math.floor((hueco - 10) / 3.5), 2, 5);
-    for(let i = 0; i < n; i++) ponerMoneda(c, z - 5 - i * 2.4, 0.9);
+    if(ocupado[c]){ // arco de 3 sobre el obstáculo, y a veces 2 más al caer
+      const arco = [[c, z + 3, 0.9], [c, z, 1.9], [c, z - 3, 0.9]];
+      grupoMonedas(Math.random() < 0.25 ? [...arco, ...hilera(c, z - 3 - PASO_MONEDAS, 2)] : arco);
+    } else monedasEnCarril(c, z - 5, hueco - 8);
   }
   // objeto de forja: mucho más raro; si toca, ocupa el sitio del objeto del mapa, que sale en la fila siguiente
   if(z < proxUsoZ){
@@ -2316,7 +2604,7 @@ function generarFila(z, hueco){
 
 function limpiarDetras(limite){
   for(let i = decor.length - 1; i >= 0; i--) if(decor[i].position.z > limite){ devolver(decor[i]); decor[i] = decor[decor.length - 1]; decor.pop(); }
-  for(let i = obst.length - 1; i >= 0; i--) if(obst[i].z > limite){ devolver(obst[i].m); obst[i] = obst[obst.length - 1]; obst.pop(); }
+  for(let i = obst.length - 1; i >= 0; i--) if(obst[i].z - (obst[i].m ? 0 : obst[i].prof) > limite){ if(obst[i].m) devolver(obst[i].m); obst[i] = obst[obst.length - 1]; obst.pop(); }
   for(let i = terrenos.length - 1; i >= 0; i--) if(terrenos[i].z - terrenos[i].prof > limite){ devolverTerreno(terrenos[i]); terrenos[i] = terrenos[terrenos.length - 1]; terrenos.pop(); }
   for(let i = monedas.length - 1; i >= 0; i--) if(monedas[i].position.z > limite){ quitarMoneda(i); }
   for(let i = objetosMapa.length - 1; i >= 0; i--) if(objetosMapa[i].g.position.z > limite) quitarObjeto(i);
@@ -2327,10 +2615,10 @@ function quitarMoneda(i){
 }
 
 function reiniciarMundo(){
-  limpiarDetras(-Infinity);
-  objetosRun = {}; proxObjetoZ = -120; proxUsoZ = -rnd(...USO_PRIMERO);
+  limpiarDetras(-Infinity); quitarMesetas();
+  objetosRun = {}; proxMesetaZ = 0; altCam = 0; proxObjetoZ = -120; proxUsoZ = -rnd(...USO_PRIMERO);
   zonas.length = 1; zonas[0].bioma = mapaActual;
-  Object.assign(P, { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, hundido:false, efectos:{}, buscar:0, lupaZ:0, lupa:0, lupaTotal:0, rangos:{} });
+  Object.assign(P, { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, sobre:null, cuesta:0, hundido:false, efectos:{}, buscar:0, lupaZ:0, lupa:0, lupaTotal:0, rangos:{} });
   velMult = 1; carrilSeguro = 0;
   vel = V0; tJuego = 0; distancia = 0; monedasRun = 0;
   decorZ = 14; filaZ = -50;
@@ -2394,7 +2682,7 @@ const sfx = {
   paso: () => {
     if(!save.ajustes.sonido || !audio() || actx.state !== 'running') return;
     const zona = biomaEn(P.z), t = actx.currentTime;
-    const [frec, q, vol] = P.suelo > 0 ? [380, 2.5, 0.13] : zona === 'playa' ? [950, 0.7, 0.05] : zona === 'nieve' ? [2600, 0.9, 0.06] : zona === 'bosque' ? [1900, 0.8, 0.08] : [700, 1.4, 0.06];
+    const [frec, q, vol] = P.suelo > 0 && P.sobre !== 'meseta' ? [380, 2.5, 0.13] : zona === 'playa' ? [950, 0.7, 0.05] : zona === 'nieve' ? [2600, 0.9, 0.06] : zona === 'bosque' ? [1900, 0.8, 0.08] : [700, 1.4, 0.06];
     golpe(t, frec * (0.9 + Math.random() * 0.2), q, 0.06, vol, actx.destination);
   },
   dobleSalto: () => { pitido(480, 960, 0.14, 'triangle', 0.1); setTimeout(() => pitido(720, 1300, 0.1, 'sine', 0.06), 50); },
@@ -2431,11 +2719,73 @@ function tono(t, nota, dur, tipo, vol, destino, ataque = 0.01, filtro = 0){
   if(filtro){ const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filtro; o.connect(f); salida = f; }
   salida.connect(g).connect(destino); o.start(t); o.stop(t + dur + 0.05);
 }
-function bombo(t, destino){
+// Tambor afinado: el tono cae de una frecuencia a otra (bombo, timbales, congas)
+function tambor(t, desde, hasta, dur, vol, destino){
   const o = actx.createOscillator(), g = actx.createGain();
-  o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.13);
-  g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-  o.connect(g).connect(destino); o.start(t); o.stop(t + 0.2);
+  o.frequency.setValueAtTime(desde, t); o.frequency.exponentialRampToValueAtTime(hasta, t + dur * 0.7);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(destino); o.start(t); o.stop(t + dur + 0.02);
+}
+// Partitura de los mapas. Nota: 'F#5.3' = fa sostenido de la octava 5 durante 3 semicorcheas; '-' es silencio. Cada compás suma 16.
+const SEMITONO = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+const altura = s => SEMITONO[s[0]] + (s[1] === '#' ? 1 : s[1] === 'b' ? -1 : 0);
+// 'Dm' -> [fundamental, tercera, quinta] en notas MIDI, desde el do 48
+const acorde = s => { const f = 48 + altura(s); return [f, f + (s.endsWith('m') ? 3 : 4), f + 7]; };
+function leerMelodia(compases){
+  const notas = [];
+  compases.forEach((compas, c) => {
+    let p = c * 16;
+    for(const n of compas.split(' ')){
+      const [nota, dur] = n.split('.');
+      if(nota !== '-') notas[p] = [12 * (+nota.at(-1) + 1) + altura(nota), +dur];
+      p += +dur;
+    }
+  });
+  return notas;
+}
+// Percusión: qué toca cada letra de los ritmos
+const GOLPES = {
+  bombo:  (t, d, v) => tambor(t, 150, 44, 0.18, 0.5 * v, d),
+  caja:   (t, d, v) => { golpe(t, 2000, 0.6, 0.13, 0.22 * v, d); tambor(t, 230, 150, 0.09, 0.12 * v, d); },
+  palmas: (t, d, v) => { golpe(t, 1400, 1.2, 0.04, 0.16 * v, d); golpe(t + 0.018, 1500, 1.1, 0.12, 0.2 * v, d); },
+  plato:  (t, d, v) => golpe(t, 8500, 0.8, 0.045, 0.1 * v, d),
+  abierto:(t, d, v) => golpe(t, 7500, 0.6, 0.16, 0.11 * v, d),
+  grave:  (t, d, v) => tambor(t, 135, 75, 0.24, 0.34 * v, d),
+  agudo:  (t, d, v) => tambor(t, 290, 185, 0.13, 0.2 * v, d),
+  madera: (t, d, v) => tono(t, 91, 0.05, 'triangle', 0.09 * v, d, 0.002),
+};
+// Timbres: (instante, nota, segundos, destino, volumen)
+const TIMBRES = {
+  banjo:   (t, n, s, d, v) => { tono(t, n, 0.2, 'sawtooth', 0.075 * v, d, 0.003, 3200); tono(t, n + 12, 0.08, 'triangle', 0.04 * v, d, 0.002); },
+  violin:  (t, n, s, d, v) => { tono(t, n, s + 0.06, 'sawtooth', 0.06 * v, d, 0.02, 2600); tono(t, n + 0.08, s + 0.06, 'sawtooth', 0.045 * v, d, 0.02, 2600); },
+  marimba: (t, n, s, d, v) => { tono(t, n, 0.24, 'sine', 0.13 * v, d, 0.003); tono(t, n + 24, 0.06, 'sine', 0.05 * v, d, 0.002); },
+  flauta:  (t, n, s, d, v) => { tono(t, n, s + 0.08, 'triangle', 0.12 * v, d, 0.025); tono(t, n, s + 0.04, 'square', 0.025 * v, d, 0.025, 2400); golpe(t, 3200, 1, 0.05, 0.03 * v, d); },
+  campana: (t, n, s, d, v) => { tono(t, n, s + 0.35, 'sine', 0.1 * v, d, 0.003); tono(t, n + 12, s + 0.15, 'sine', 0.04 * v, d, 0.003); tono(t, n + 19, 0.12, 'sine', 0.03 * v, d, 0.002); },
+  sinte:   (t, n, s, d, v) => { tono(t, n - 0.09, s + 0.03, 'sawtooth', 0.045 * v, d, 0.006, 3400); tono(t, n + 0.09, s + 0.03, 'sawtooth', 0.045 * v, d, 0.006, 3400); },
+  metal:   (t, n, s, d, v) => { tono(t, n, s + 0.16, 'sine', 0.12 * v, d, 0.004); tono(t, n + 12.05, s + 0.06, 'triangle', 0.045 * v, d, 0.004); tono(t, n + 19, 0.07, 'sine', 0.03 * v, d, 0.002); },
+  viento:  (t, n, s, d, v) => { tono(t, n, s * 0.9 + 0.03, 'sawtooth', 0.055 * v, d, 0.012, 2300); tono(t, n, s * 0.9 + 0.03, 'square', 0.025 * v, d, 0.012, 1800); },
+};
+// Toca un paso de la pista de un mapa. En las cadenas, 'X' es golpe fuerte, 'x' flojo y '.' silencio; en `bajo` y `arpegio`,
+// el número es la nota del acorde (0 fundamental, 1 tercera, 2 quinta, 3 octava). La segunda vuelta cambia el instrumento
+// de la melodía y añade una segunda voz, para que una carrera larga no suene siempre igual.
+function pasoMapa(t, i, ac, d){
+  const p = i % 16, compas = Math.floor(i / 16), total = this.acordes.length, segunda = Math.floor(compas / total) % 2 === 1;
+  const sem = 15 / this.bpm, nota = c => c === '3' ? ac[0] + 12 : ac[+c];
+  const redoble = compas % 8 === 7 && p >= 8;
+  for(const [quien, ritmo] of Object.entries(redoble ? this.redoble : this.ritmo)){
+    const c = ritmo[p]; if(c !== '.') GOLPES[quien](t, d, c === 'X' ? 1 : 0.55);
+  }
+  if(p === 0 && compas % 8 === 0) golpe(t, 6000, 0.4, 0.7, 0.16, d);
+  const b = this.bajo[p];
+  if(b !== '.') tono(t, nota(b) - 12, sem * 1.7, 'sawtooth', 0.17, d, 0.005, 650);
+  const a = this.arpegio[p];
+  if(a !== '.') TIMBRES[this.acompana](t, nota(a) + 12, sem, d, 0.5);
+  if(this.golpeAcorde?.[p] === 'X') for(const n of ac) TIMBRES[this.acompana](t, n + 12, sem, d, 0.45);
+  const m = this.melodia[i % (total * 16)];
+  if(m){
+    TIMBRES[this.voces[segunda ? 1 : 0]](t, m[0], m[1] * sem, d, 1);
+    if(segunda) TIMBRES[this.voces[0]](t, m[0] - 12, m[1] * sem, d, 0.55);
+  }
 }
 // Acordes (notas MIDI) de cada pista: 1 compás por acorde
 const PISTAS = {
@@ -2448,20 +2798,50 @@ const PISTAS = {
       if(p === 0){ tono(t, ac[0] - 12, 2.8, 'sine', 0.13, d, 0.4); tono(t, ac[2] - 12, 2.8, 'sine', 0.06, d, 0.4); }
       if(p === 4) tono(t, ac[1], 1.4, 'sine', 0.04, d, 0.2);
     } },
-  // partida: más acción (138 bpm, semicorcheas): bombo, platillo, bajo y melodía
-  juego: { bpm:138, pasosCompas:16, vol:0.42,
-    acordes:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],
-    melodia:[12,null,7,null,10,12,null,7, 5,null,7,null,3,null,0,null],
-    paso(t, i, ac, d){
-      const p = i % 16, compas = Math.floor(i / 16) % 4;
-      if(p % 4 === 0) bombo(t, d);
-      if(p % 4 === 2) golpe(t, 7000, 0.8, 0.05, 0.07, d);
-      if(p === 4 || p === 12) golpe(t, 1800, 0.7, 0.12, 0.12, d);
-      if(p % 2 === 0) tono(t, ac[0] - 24 + (p % 8 === 6 ? 12 : 0), 0.2, 'square', 0.09, d, 0.005, 700);
-      const m = this.melodia[(p + compas * 4) % 16];
-      if(compas % 2 === 1 && m !== null) tono(t, ac[0] + m, 0.18, 'square', 0.045, d, 0.005, 2600);
-      if(p % 4 === 0) tono(t, ac[(p / 4) % 3] + 12, 0.12, 'triangle', 0.05, d, 0.005);
-    } },
+  // Campo: fiesta campestre en sol mayor, banjo, violín y palmas
+  campo: { bpm:152, pasosCompas:16, vol:0.5, paso:pasoMapa, voces:['violin', 'banjo'], acompana:'banjo',
+    acordes:'G C G D G C D G Em C G D Em C D D'.split(' ').map(acorde),
+    ritmo:{ bombo:'X...X...X...X.x.', palmas:'....X.......X...', plato:'x.X.x.X.x.X.x.X.' },
+    redoble:{ bombo:'X...X...X...X...', caja:'........x.xxX.XX', plato:'x.X.x.X.x.X.x.X.' },
+    bajo:'0...2...0...2.1.', arpegio:'..01230.2.012302',
+    melodia:leerMelodia([
+      'D5.2 B4.2 D5.2 G5.4 E5.2 D5.4', 'E5.2 G5.2 E5.2 C5.4 E5.2 G5.4', 'D5.2 B4.2 D5.2 G5.4 A5.2 B5.4', 'A5.2 F#5.2 D5.2 A5.6 -.4',
+      'B5.2 A5.2 G5.2 D5.4 G5.2 B5.4', 'C6.2 B5.2 G5.2 E5.4 G5.2 E5.4', 'D5.2 F#5.2 A5.2 C6.4 A5.2 F#5.4', 'G5.6 D5.2 G5.4 -.4',
+      'E5.2 E5.2 G5.2 B5.6 A5.2 G5.2', 'E5.2 E5.2 G5.2 C6.6 B5.2 G5.2', 'D5.2 D5.2 G5.2 B5.6 A5.2 G5.2', 'F#5.2 A5.2 D6.2 A5.6 -.4',
+      'G5.2 B5.2 E6.2 B5.4 G5.2 B5.4', 'G5.2 C6.2 E6.2 C6.4 G5.2 E5.4', 'D6.2 C6.2 A5.2 F#5.2 D5.2 F#5.2 A5.2 C6.2', 'D6.2 -.2 D6.2 -.2 D6.4 -.4']) },
+  // Bosque: tribal en re menor, tambores, marimba y flauta
+  bosque: { bpm:144, pasosCompas:16, vol:0.5, paso:pasoMapa, voces:['flauta', 'marimba'], acompana:'marimba',
+    acordes:'Dm Dm C Dm Dm F C Am Bb C Dm Dm Bb C A A'.split(' ').map(acorde),
+    ritmo:{ bombo:'X.....X.X.....X.', grave:'...X......xX....', agudo:'....X.xx....X.xX', madera:'x..x..x...x.x...', plato:'..x...x...x...x.' },
+    redoble:{ bombo:'X.....X.X...X...', grave:'...X....X.X.X.XX', agudo:'....X.xx.X.X.X.X' },
+    bajo:'0..0..3.0..0..2.', arpegio:'0.2.3.2.0.2.3.12',
+    melodia:leerMelodia([
+      'D5.3 F5.3 A5.2 G5.2 F5.2 D5.4', 'D5.3 F5.3 A5.2 C6.4 A5.4', 'G5.3 E5.3 C5.2 E5.2 G5.2 E5.4', 'F5.3 E5.3 D5.6 -.4',
+      'A5.3 D6.3 C6.2 A5.2 G5.2 A5.4', 'A5.3 C6.3 F5.2 A5.4 C6.4', 'G5.3 C6.3 B5.2 G5.2 E5.2 G5.4', 'A5.3 E5.3 C5.2 A4.4 -.4',
+      'D6.3 Bb5.3 F5.2 Bb5.4 D6.4', 'E6.3 C6.3 G5.2 C6.4 E6.4', 'F6.3 E6.3 D6.2 A5.4 D6.4', 'A5.2 G5.2 F5.2 E5.2 D5.4 -.4',
+      'D6.3 Bb5.3 F5.2 Bb5.2 C6.2 D6.4', 'E6.3 C6.3 G5.2 E6.2 D6.2 C6.4', 'C#6.3 A5.3 E5.2 A5.2 C#6.2 E6.4', 'E6.2 C#6.2 A5.2 G5.2 E5.2 C#5.2 A4.4']) },
+  // Nieve: electrónica rápida en mi menor, campanas de hielo y sintetizador
+  nieve: { bpm:164, pasosCompas:16, vol:0.5, paso:pasoMapa, voces:['campana', 'sinte'], acompana:'sinte',
+    acordes:'Em C G D Em C G D Am C Em D Am C B B'.split(' ').map(acorde),
+    ritmo:{ bombo:'X...X...X...X...', caja:'....X.......X...', abierto:'..X...X...X...X.', plato:'x..xx..xx..xx..x' },
+    redoble:{ bombo:'X...X...X...X...', caja:'........X.X.XXXX', plato:'x..xx..xx..xx..x' },
+    bajo:'..00..03..00..03', arpegio:'0.1.2.3.0.1.2.3.',
+    melodia:leerMelodia([
+      'B5.2 E6.2 B5.2 G5.2 B5.4 E6.4', 'C6.2 E6.2 C6.2 G5.2 C6.4 E6.4', 'D6.2 G6.2 D6.2 B5.2 D6.4 G6.4', 'F#6.4 E6.4 D6.4 A5.4',
+      'B5.2 E6.2 G6.2 E6.2 B5.4 G6.4', 'E6.2 G6.2 E6.2 C6.2 G5.4 E6.4', 'D6.2 B5.2 D6.2 G6.2 F#6.4 D6.4', 'E6.4 D6.4 F#6.8',
+      'A5.6 C6.2 E6.6 C6.2', 'G5.6 C6.2 E6.6 G6.2', 'F#6.4 G6.4 E6.4 B5.4', 'A5.4 D6.4 F#6.8',
+      'E6.2 C6.2 A5.2 C6.2 E6.4 A6.4', 'G6.2 E6.2 C6.2 E6.2 G6.8', 'F#6.2 D#6.2 B5.2 D#6.2 F#6.4 B6.4', 'A6.2 F#6.2 D#6.2 B5.2 F#6.4 -.4']) },
+  // Playa: soca caribeña en fa mayor, tambores metálicos, vientos y congas
+  playa: { bpm:158, pasosCompas:16, vol:0.5, paso:pasoMapa, voces:['metal', 'viento'], acompana:'viento',
+    acordes:'F Bb C F F Bb C C Dm Bb F C Dm Bb C C'.split(' ').map(acorde),
+    ritmo:{ bombo:'X...X...X...X...', caja:'...X..X....X..X.', agudo:'x.....xx..x...xX', abierto:'..x...x...x...x.', plato:'x.xxx.xxx.xxx.xx' },
+    redoble:{ bombo:'X...X...X...X...', caja:'...X..X.X..X..XX', agudo:'x.....xxX.XX.XX.' },
+    bajo:'0..0..2.3..2..1.', arpegio:'................', golpeAcorde:'..X...X...X...X.',
+    melodia:leerMelodia([
+      'C5.3 F5.3 A5.2 C6.3 A5.3 F5.2', 'D6.3 Bb5.3 F5.2 D5.4 F5.4', 'E5.3 G5.3 C6.2 Bb5.3 G5.3 E5.2', 'F5.3 A5.3 F5.2 C5.4 -.4',
+      'C6.3 A5.3 C6.2 F6.3 C6.3 A5.2', 'D6.3 F6.3 D6.2 Bb5.4 D6.4', 'C6.2 Bb5.2 A5.2 G5.2 E5.3 G5.3 C6.2', 'E6.3 D6.3 C6.6 -.4',
+      'D6.2 D6.1 D6.3 A5.2 F5.3 A5.3 D6.2', 'D6.2 D6.1 D6.3 Bb5.2 F5.3 Bb5.3 D6.2', 'C6.2 C6.1 C6.3 A5.2 F5.3 A5.3 C6.2', 'G5.3 C6.3 E6.2 C6.4 -.4',
+      'F6.2 F6.1 F6.3 D6.2 A5.3 D6.3 F6.2', 'F6.2 D6.2 Bb5.2 D6.2 F6.3 D6.3 Bb5.2', 'E6.2 C6.2 G5.2 C6.2 E6.3 G6.3 E6.2', 'C6.2 -.2 C6.2 -.2 C6.4 -.4']) },
 };
 const musica = { actual:null, paso:0, siguiente:0, salida:null, temporizador:null };
 function programarMusica(){
@@ -2493,7 +2873,7 @@ function cambiarMusica(nombre){
 }
 function actualizarMusica(){
   const quiere = !save.ajustes.musica || !actx || actx.state !== 'running' ? null
-    : (estado === 'jugando' || estado === 'choque') ? 'juego' : estado === 'pausa' ? null : 'menu';
+    : (estado === 'jugando' || estado === 'choque') ? biomaEn(P.z) : estado === 'pausa' ? null : 'menu';
   if(quiere !== musica.actual) cambiarMusica(quiere);
 }
 function vibrar(ms){ if(save.ajustes.vibracion && navigator.vibrate) try{ navigator.vibrate(ms); }catch(e){} }
@@ -2547,9 +2927,16 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden) retur
    Bucle de juego
    ========================================================= */
 function encima(o){ return Math.abs(P.z - o.z) < o.prof + 0.35 && Math.abs(P.x - o.x) < o.ancho + 0.26; }
-function sueloBajo(yAntes){
-  let suelo = 0;
-  for(const o of obst) if(o.plataforma && yAntes >= o.alto - 0.1 && encima(o)) suelo = Math.max(suelo, o.alto);
+function sueloBajo(yAntes, avance){
+  let suelo = 0; P.sobre = null; P.cuesta = 0;
+  for(const o of obst){
+    if(!o.plataforma || !encima(o)) continue;
+    // en cuesta se sube corriendo: basta con no estar más de medio metro por debajo
+    const antes = altoEn(o, P.z + avance);
+    if(yAntes < antes - (antes < o.alto - 0.01 ? 0.5 : 0.1)) continue;
+    const alto = altoEn(o, P.z);
+    if(alto >= suelo){ suelo = alto; P.sobre = o.tipo; P.cuesta = alto > 0.02 && alto < o.alto - 0.02 ? Math.atan(o.subida ? o.alto / o.subida : -o.alto / o.bajada) : 0; }
+  }
   return suelo;
 }
 // Escudo: burbuja alrededor del personaje mientras dura; el primer choque lo gasta
@@ -2588,7 +2975,8 @@ function actualizarJuego(dt){
   if(P.bufSalto > 0) P.bufSalto -= dt;
   // Los troncos son plataformas: si llegas por encima (saltando) puedes correr sobre ellos;
   // al terminar el tronco, o al cambiar de carril fuera de él, caes al suelo normal.
-  P.suelo = sueloBajo(yAntes);
+  P.suelo = sueloBajo(yAntes, avance);
+  if(P.sobre === 'meseta' && P.enSuelo && P.vy <= 0 && P.y - P.suelo < 0.1 + avance * 0.2) P.y = P.suelo; // cuesta abajo no se despega
   if(P.y <= P.suelo){
     if(!P.enSuelo){ P.tAterrizaje = 0; sfx.aterrizaje(); }
     P.y = P.suelo; P.vy = 0; P.enSuelo = true; P.dobleUsado = false;
@@ -2610,6 +2998,7 @@ function actualizarJuego(dt){
   pintarEfectos();
 
   while(filaZ > P.z - HORIZONTE)siguienteFila();
+  actualizarMesetas();
   sembrarLupa();
   generarDecor(P.z - HORIZONTE);
 
@@ -2617,8 +3006,10 @@ function actualizarJuego(dt){
   if(P.tInvul > 0) P.tInvul -= dt;
   for(let i = obst.length - 1; i >= 0; i--){
     const o = obst[i];
-    if(encima(o) && P.y < o.alto - 0.08){
+    if(encima(o) && P.y < altoEn(o, P.z) - 0.08){
       if(P.tInvul > 0) continue;
+      // una meseta no se rompe: el escudo te sube a ella de un bote
+      if(P.efectos.escudo && (o.tipo === 'meseta' || o.tipo === 'rampa')){ golpeEscudo(); P.y = altoEn(o, P.z); P.vy = SALTO * 0.5; P.enSuelo = false; P.tSalto = 0; continue; }
       if(P.efectos.escudo){ romperObstaculo(i); continue; }
       chocar(); return;
     }
@@ -2629,7 +3020,7 @@ function actualizarJuego(dt){
     const m = monedas[i];
     if(radioIman || m.userData.atraida){
       const dz = m.position.z - P.z;
-      if(m.userData.atraida || (dz < 1 && dz > -9 && Math.abs(m.position.x - P.x) < radioIman)){
+      if(m.userData.atraida || (dz < 1 && dz > -9 && Math.abs(m.position.x - P.x) < radioIman)){ // a cualquier altura: también de arriba a abajo de una meseta
         m.userData.atraida = true;
         const k = Math.min(1, dt * 14);
         m.position.z -= avance; // va con el jugador: si no, corriendo rápido se queda siempre detrás y no se coge
@@ -2648,6 +3039,7 @@ function actualizarJuego(dt){
     // el imán de rango II y III también atrae los objetos
     if(ob.atraido || (P.efectos.iman?.rango >= 1 && p.z - P.z < 1 && p.z - P.z > -9)){
       ob.atraido = true; const k = Math.min(1, dt * 14); p.z -= avance; p.x += (P.x - p.x) * k; p.z += (P.z - p.z) * k;
+      ob.base += (P.y - 0.45 - ob.base) * k; p.y = 1.15 + ob.base; // sube o baja hasta el jugador
     }
     if(Math.abs(p.z - P.z) < 1.0 && Math.abs(p.x - P.x) < 0.95 && Math.abs(p.y - cy) < 1.25){
       quitarObjeto(i);
@@ -2707,6 +3099,8 @@ function actualizarZorro(dt){
     // inclinación al cambiar de carril según la velocidad lateral
     z.raiz.rotation.z = suave(z.raiz.rotation.z, P.vx * (0.02 + P.enHielo * 0.03), 14);
     z.raiz.rotation.y = suave(z.raiz.rotation.y, -P.vx * 0.03, 14);
+    // inclinado en las cuestas
+    z.raiz.rotation.x = suave(z.raiz.rotation.x, P.enSuelo ? P.cuesta : 0, 14);
   } else if(estado === 'menu'){
     for(const p of z.patas) p.rotation.x = 0;
     z.cuerpo.position.y = Math.sin(tiempo * 2) * 0.015;
@@ -2726,8 +3120,9 @@ function actualizarCamara(dt){
   vA.set((2.3 + Math.sin(tiempo * 0.3) * 0.25) * lejos, 2.0 * lejos, P.z - 5.6 * lejos);
   vB.set(0, 0.55, P.z - 0.2);
   // cámara de carrera: detrás, alta y mirando hacia abajo
-  vC.set(P.x * 0.55, 5.8 + P.y * 0.35, P.z + 7.4);
-  vD.set(P.x * 0.35, 0.4 + P.y * 0.3, P.z - 6.5);
+  altCam += ((P.sobre === 'meseta' || P.sobre === 'rampa' ? P.suelo : P.enSuelo ? 0 : altCam) - altCam) * Math.min(1, dt * 5);
+  vC.set(P.x * 0.55, 5.8 + P.y * 0.35 + altCam * 0.55, P.z + 7.4);
+  vD.set(P.x * 0.35, 0.4 + P.y * 0.3 + altCam * 0.55, P.z - 6.5);
   const objetivo = estado === 'menu' ? 0 : 1;
   mezclaCam += (objetivo - mezclaCam) * Math.min(1, dt * 3.2);
   if(Math.abs(objetivo - mezclaCam) < 0.001) mezclaCam = objetivo;
@@ -2830,14 +3225,14 @@ function bucle(ahora){
       const k = Math.min(1, tChoque * 4);
       zorro.cuerpo.rotation.z = k * 1.45;
       zorro.cuerpo.position.y = Math.max(-0.2, 0.25 - tChoque * 0.9) * k;
-      if(P.y > 0){ P.vy -= GRAV * dt; P.y = Math.max(0, P.y + P.vy * dt); }
+      if(P.y > P.suelo){ P.vy -= GRAV * dt; P.y = Math.max(P.suelo, P.y + P.vy * dt); }
       if(estado === 'choque' && tChoque > 0.9) finPartida();
     }
   }
-  for(const m of monedas) m.rotation.y = tiempo * 3.5;
+  for(const m of monedas) animarMoneda(m);
   texOndas.rotation = tiempo * 0.6;   // las ondas de la arena movediza giran despacio
   for(const ob of objetosMapa){
-    ob.g.position.y = 1.15 + Math.sin(tiempo * 3 + ob.g.position.z) * 0.12;
+    ob.g.position.y = 1.15 + ob.base + Math.sin(tiempo * 3 + ob.g.position.z) * 0.12;
     ob.g.userData.pieza.rotation.y = Math.sin(tiempo * 2) * 0.6;
     ob.g.children[1].scale.setScalar(1 + Math.sin(tiempo * 5) * 0.08);
   }
