@@ -2218,7 +2218,7 @@ function ponerMoneda(carril, z, y){
   const m = reservaMonedas.pop() || crearMoneda();
   m.userData.fase = -z * 0.25; m.userData.chispa = rnd(0, 1.8); // giran en ola, no todas de canto a la vez
   m.position.set(x, y, z); scene.add(m);
-  monedas.push(m);
+  m.userData.grupo = null; monedas.push(m); return m;
 }
 // Ritmo: los segundos entre filas bajan con la velocidad (1,05 s al principio, 0,6 s a tope) y, con la
 // velocidad ya al máximo, siguen bajando otros 5 minutos hasta 0,48 s. Así el camino no se vacía al correr más.
@@ -2237,6 +2237,7 @@ function siguienteFila(){
   const h = huecoFilas(); saltoObligado = false;
   const meseta = -filaZ > MESETA.desde && filaZ < proxMesetaZ;
   const largo = meseta ? patronMeseta(filaZ) : generarFila(filaZ, h);
+  cuadrarGrupos();
   if(meseta) proxMesetaZ = filaZ - largo - rnd(...MESETA.cada);
   filaZ -= largo + (saltoObligado ? Math.max(h, vel * RITMO.trasSalto) : h);
 }
@@ -2255,8 +2256,34 @@ function elegirPatron(){
   if(Math.random() < dificultad() * 0.45) return r < 0.4 ? 'puerta' : r < 0.75 ? 'mixto' : 'roca2'; // filas que obligan a moverse
   return r < 0.1 ? 'roca1' : r < 0.2 ? 'roca2' : r < 0.32 ? 'troncoLargo' : r < 0.47 ? 'rocaDoble' : r < 0.64 ? 'pasillo' : r < 0.82 ? 'slalom' : 'mixto';
 }
-// Hilera de monedas que cabe en `largo` metros a partir de z
-function monedasEnCarril(c, z, largo, y = 0.9){ for(let d = 0; d <= largo; d += PASO_MONEDAS) ponerMoneda(c, z - d, y); }
+// Las monedas van siempre en grupos de 2, 3 o 5. `sitios` es una lista de [carril, z, y] en orden
+function grupoMonedas(sitios){
+  const grupo = {};
+  sitios.forEach(([c, z, y], i) => { const m = ponerMoneda(c, z, y); if(m){ m.userData.grupo = grupo; m.userData.puesto = i; } });
+}
+const tamanoGrupo = () => { const r = Math.random(); return r < 0.25 ? 2 : r < 0.65 ? 3 : 5; };
+const hilera = (c, z, n, y = 0.9) => Array.from({ length:n }, (_, i) => [c, z - i * PASO_MONEDAS, y]);
+// Un grupo en fila que quepa en `largo` metros a partir de z
+function monedasEnCarril(c, z, largo, y = 0.9){
+  const caben = Math.floor(largo / PASO_MONEDAS) + 1, n = tamanoGrupo();
+  grupoMonedas(hilera(c, z, n <= caben ? n : caben >= 3 ? 3 : 2, y));
+}
+// Si un obstáculo o un objeto le ha quitado monedas a un grupo, se queda el trozo seguido más largo, otra vez de 2, 3 o 5.
+// Solo se miran las que aún están lejos, para no tocar un grupo que se está cogiendo.
+function cuadrarGrupos(){
+  const grupos = new Map();
+  for(const m of monedas) if(m.userData.grupo && m.position.z < P.z - 40){ const g = m.userData.grupo; if(!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(m); }
+  for(const ms of grupos.values()){
+    ms.sort((a, b) => a.userData.puesto - b.userData.puesto);
+    let mejor = [], tramo = [];
+    for(const m of ms){
+      if(tramo.length && m.userData.puesto !== tramo[tramo.length - 1].userData.puesto + 1) tramo = [];
+      tramo.push(m); if(tramo.length > mejor.length) mejor = tramo;
+    }
+    const n = mejor.length >= 5 ? 5 : mejor.length >= 3 ? 3 : mejor.length === 2 ? 2 : 0;
+    for(const m of ms) if(mejor.indexOf(m) < 0 || mejor.indexOf(m) >= n) quitarMoneda(monedas.indexOf(m));
+  }
+}
 // Patrones largos: devuelven los metros extra que ocupan
 function patronPasillo(z){
   // dos carriles bloqueados por troncos a lo largo; el libre puede tener un tronco que saltar
@@ -2279,7 +2306,7 @@ function patronSlalom(z){
     const zk = z - k * paso;
     ponerTroncoCarril(lado, zk, 0);
     if(k % 2 === 1) ponerObst('tronco', 0, zk - 4);
-    else if(Math.random() < 0.85) monedasEnCarril(-lado, zk - 1, PASO_MONEDAS);
+    else if(Math.random() < 0.85) monedasEnCarril(-lado, zk - 1, PASO_MONEDAS * 2);
     lado = -lado;
   }
   carrilSeguro = lado; // el lado contrario al último tronco
@@ -2475,10 +2502,10 @@ function patronMeseta(z){
     const m = sacar(geoRampa(bioma)), x = subo * CARRIL; m.position.set(x, 0, z - S / 2);
     // el último metro y medio va dentro de la meseta, ya a su altura
     registrarObst({ m, tipo:'rampa', x, z:z - (S + 1.5) / 2, alto:H, prof:(S + 1.5) / 2, ancho:0.62, subida:S, plataforma:true });
-    for(let k = 0; k < 3; k++) ponerMoneda(subo, z - 3 - k * 4.5, H * (3 + k * 4.5) / S + 0.9);
+    grupoMonedas([0, 1, 2].map(k => [subo, z - 3 - k * 4.5, H * (3 + k * 4.5) / S + 0.9]));
   } else // el arco de monedas dibuja el doble salto, despegando 0,7 s antes del borde
-    for(const [t, y] of [[0.48, 2.3], [0.26, 3.3], [0.04, 4.1], [-0.18, 3.8]]) ponerMoneda(subo, zIni + t * vel, y);
-  const monedas4 = (c, zz, base) => monedasEnCarril(c, zz, PASO_MONEDAS * 3, base + 0.9);
+    grupoMonedas([[0.45, 2.45], [0.17, 3.65], [-0.11, 3.95]].map(([t, y]) => [subo, zIni + t * vel, y]));
+  const monedasFila = (c, zz, base) => monedasEnCarril(c, zz, PASO_MONEDAS * 4, base + 0.9);
   // objetos del mapa y de forja a su ritmo de siempre, arriba o abajo
   const objetos = (c, zz, base) => {
     if(zz < proxUsoZ){ if(ponerObjeto(c, zz, pick(CONSUMIBLES).id, base)) proxUsoZ = zz - rnd(...USO_CADA); }
@@ -2488,14 +2515,14 @@ function patronMeseta(z){
   let libre = subo;
   for(let zz = zIni - vel * 0.95; zz > zPlano + vel * 0.35; zz -= Math.max(17, vel * rnd(0.88, 1.08))){
     const q = Math.random();
-    if(n === 1){ if(q < 0.6) ponerObst('tronco', lado, zz, H); else monedas4(lado, zz, H); }
+    if(n === 1){ if(q < 0.6) ponerObst('tronco', lado, zz, H); else monedasFila(lado, zz, H); }
     else {
       // con tres carriles, dos rocas solo si queda libre el centro: desde cualquier lado se llega con un paso
       const dobles = n === 3 && Math.random() < 0.5; libre = dobles ? 0 : pick(arriba);
       const otros = n === 2 ? arriba.filter(c => c !== libre) : dobles ? [-1, 1] : [pick(arriba.filter(c => c !== libre))];
       if(q < 0.25) for(const c of arriba) ponerObst('tronco', c, zz, H);
       else for(const c of otros) ponerObst('roca', c, zz, H);
-      if(q > 0.25 && Math.random() < 0.6) monedas4(libre, zz + 5, H);
+      if(q > 0.25 && Math.random() < 0.6) monedasFila(libre, zz + 5, H);
     }
     if(Math.random() < 0.6) objetos(libre, zz - vel * 0.45, H);
   }
@@ -2506,10 +2533,10 @@ function patronMeseta(z){
   // Abajo: con un solo carril, cosas que saltar y nunca una roca; con dos, siempre uno sin roca
   if(abajo.length) for(let zz = zIni - vel * 0.8; zz > zFin + 4; zz -= Math.max(17, vel * rnd(0.9, 1.15))){
     const q = Math.random(), c = pick(abajo), otro = abajo.find(k => k !== c) ?? c;
-    if(abajo.length === 1){ if(q < 0.65) ponerObst('tronco', c, zz); else monedas4(c, zz, 0); }
-    else if(q < 0.45){ ponerObst('roca', c, zz); if(Math.random() < 0.35) ponerObst('tronco', otro, zz); else monedas4(otro, zz + 5, 0); }
+    if(abajo.length === 1){ if(q < 0.65) ponerObst('tronco', c, zz); else monedasFila(c, zz, 0); }
+    else if(q < 0.45){ ponerObst('roca', c, zz); if(Math.random() < 0.35) ponerObst('tronco', otro, zz); else monedasFila(otro, zz + 5, 0); }
     else if(q < 0.75){ ponerObst('tronco', c, zz); if(Math.random() < 0.5) ponerObst('tronco', otro, zz); }
-    else monedas4(c, zz, 0);
+    else monedasFila(c, zz, 0);
     if(Math.random() < 0.5) objetos(otro, zz - vel * 0.45, 0);
   }
   carrilSeguro = 0; saltoObligado = false;
@@ -2553,12 +2580,13 @@ function generarFila(z, hueco){
   }
 
   // Monedas: en un carril que no tenga roca; arco si hay que saltar
-  if(Math.random() < 0.8){ // hileras más cortas pero más a menudo: por carrera salen casi las mismas monedas
+  if(Math.random() < 0.8){
     const libres = carriles.filter(c => ocupado[c] !== 'roca');
     const c = pick(libres);
-    if(ocupado[c]) for(let k = -3; k <= 3; k += 3) ponerMoneda(c, z + k, 0.9 + 1.0 * (1 - (k / 3) ** 2));
-    const inicio = ocupado[c] ? 3 + PASO_MONEDAS : 5; // tras el arco, a la misma distancia
-    monedasEnCarril(c, z - inicio, THREE.MathUtils.clamp(hueco - inicio - 5, PASO_MONEDAS, PASO_MONEDAS * 3));
+    if(ocupado[c]){ // arco de 3 sobre el obstáculo, y a veces 2 más al caer
+      const arco = [[c, z + 3, 0.9], [c, z, 1.9], [c, z - 3, 0.9]];
+      grupoMonedas(Math.random() < 0.25 ? [...arco, ...hilera(c, z - 3 - PASO_MONEDAS, 2)] : arco);
+    } else monedasEnCarril(c, z - 5, hueco - 8);
   }
   // objeto de forja: mucho más raro; si toca, ocupa el sitio del objeto del mapa, que sale en la fila siguiente
   if(z < proxUsoZ){
