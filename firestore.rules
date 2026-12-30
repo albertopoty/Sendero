@@ -64,8 +64,9 @@ service cloud.firestore {
 
       function ponClave() { return cambia(['clave']) && !('clave' in resource.data) && yo() in resource.data.miembros; }
 
-      // Se lee de uno en uno y con el código: la lista de equipos no se puede pedir
+      // Cualquiera que haya entrado puede buscar equipos: salen en el buscador y su perfil se abre desde la clasificación
       allow get: if request.auth != null;
+      allow list: if request.auth != null && request.query.limit <= 20;
       allow create: if request.auth != null && codigo.matches('^[A-Z0-9]{6}$') && equipoValido()
         && request.resource.data.jefe == yo() && request.resource.data.miembros.keys().toSet() == [yo()].toSet()
         && miFicha() && apuntado();

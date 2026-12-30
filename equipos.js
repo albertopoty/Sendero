@@ -2,6 +2,8 @@
 // Cada equipo es un solo documento con sus miembros dentro, así que verlo entero cuesta una lectura.
 // El tope de miembros y que nadie esté en dos equipos lo garantizan las reglas (firestore.rules), no este archivo.
 export const MAX_MIEMBROS = 5;
+export const SUGERIDOS = 5; // equipos que enseña el buscador
+const PAGINA = 20, PAGINAS = 4; // equipos que se leen de una vez (tope de firestore.rules) y veces que se sigue mirando si están llenos
 export const LARGO = { nombreMin:3, nombre:20, descripcion:100, codigo:6 };
 const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin I, L, O, 0 ni 1, que se confunden al dictarlo
 
@@ -18,7 +20,7 @@ class Aviso extends Error {} // mensaje pensado para el jugador
 const sinPermiso = e => e.estado === 403;
 const porAntiguedad = miembros => Object.entries(miembros).sort((a, b) => a[1].desde - b[1].desde);
 
-// nube: { uid, leer(ruta), confirmar(cambios), contarConEquipo() } de nube.js
+// nube: { uid, leer(ruta), consultar(consulta), confirmar(cambios), contarConEquipo(), idEnRanking(codigo, clave), RUTA } de nube.js
 // ficha(): { nombre, skin } con los que el equipo ve al jugador; `skin` es su foto de perfil
 // alCambiar(): hay que repintar
 export function crearEquipos(nube, { ficha, alCambiar }){
@@ -29,11 +31,10 @@ export function crearEquipos(nube, { ficha, alCambiar }){
   const miFicha = desde => ({ ...ficha(), desde });
   const campoMio = uid => 'miembros.`' + uid + '`';
 
-  async function leerEquipo(codigo){
-    const d = await nube.leer(`equipos/${codigo}`);
-    if(!d) return null;
+  const leerEquipo = async codigo => { const d = await nube.leer(`equipos/${codigo}`); return d && deDocumento(d); };
+  function deDocumento(d){
     const { miembros, ...datos } = deCampos(d.fields);
-    return { codigo, ...datos, miembros:porAntiguedad(miembros).map(([uid, m]) => ({ uid, ...m, jefe:uid === datos.jefe, yo:uid === nube.uid })) };
+    return { codigo:d.name.split('/').pop(), ...datos, miembros:porAntiguedad(miembros).map(([uid, m]) => ({ uid, ...m, jefe:uid === datos.jefe, yo:uid === nube.uid })) };
   }
   async function leerMio(uid){
     const d = await nube.leer(`equipoDe/${uid}`);
@@ -103,6 +104,40 @@ export function crearEquipos(nube, { ficha, alCambiar }){
     return hallado;
   }
 
+  // Unos cuantos equipos con sitio, al azar, o null si no se ha podido mirar.
+  // Los códigos son al azar, así que basta con leer desde uno cualquiera y, al llegar al final, seguir por el principio.
+  async function sugerir(){
+    let hallados = null;
+    await hacer(async () => {
+      const inicio = codigoNuevo(), libres = [], nombre = { fieldPath:'__name__' };
+      const leerDesde = codigo => nube.consultar({ from:[{ collectionId:'equipos' }], orderBy:[{ field:nombre }], limit:PAGINA,
+        where:{ fieldFilter:{ field:nombre, op:'GREATER_THAN', value:{ referenceValue:`${nube.RUTA}/equipos/${codigo}` } } } });
+      let desde = inicio, vuelta = false;
+      for(let pagina = 0; pagina < PAGINAS && libres.length < SUGERIDOS; pagina++){
+        const leidos = (await leerDesde(desde)).map(deDocumento);
+        const nuevos = vuelta ? leidos.filter(e => e.codigo <= inicio) : leidos;
+        libres.push(...nuevos.filter(e => e.miembros.length < MAX_MIEMBROS));
+        if(leidos.length === PAGINA && nuevos.length === PAGINA) desde = leidos.at(-1).codigo;
+        else if(vuelta) break;
+        else { vuelta = true; desde = '0'; } // va antes que cualquier código
+      }
+      hallados = libres.slice(0, SUGERIDOS);
+    });
+    return hallados;
+  }
+
+  // El equipo que hay detrás de un puesto de la clasificación, o null si ya no existe. Del ranking solo se sabe quién puntúa, así que se
+  // busca por ellos; alguno puede haberse ido a otro equipo, y por eso se comprueba el id.
+  async function delRanking(id, uids){
+    for(const uid of uids){
+      const [d] = await nube.consultar({ from:[{ collectionId:'equipos' }], limit:1,
+        where:{ fieldFilter:{ field:{ fieldPath:campoMio(uid) + '.desde' }, op:'GREATER_THAN', value:{ integerValue:'0' } } } });
+      const e = d && deDocumento(d);
+      if(e?.clave && await nube.idEnRanking(e.codigo, e.clave) === id) return e;
+    }
+    return null;
+  }
+
   const unirse = codigo => hacer(async uid => {
     try{
       await nube.confirmar([
@@ -142,7 +177,7 @@ export function crearEquipos(nube, { ficha, alCambiar }){
     }
   });
 
-  return { cargar, crear, buscar, unirse, editar, salir,
+  return { cargar, crear, buscar, sugerir, delRanking, unirse, editar, salir,
     olvidarError(){ error = ''; },
     get equipo(){ return dueno && dueno === nube.uid ? equipo : undefined; },
     get error(){ return error; },

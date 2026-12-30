@@ -212,6 +212,11 @@ export function crearNube(juego){
     try{ return await pedir(`${FIRESTORE}${RUTA}/${ruta}`, { token:t }); }
     catch(e){ if(e.estado === 404) return null; throw e; }
   }
+  // Documentos de una consulta (structuredQuery)
+  async function consultar(consulta){
+    const t = await token();
+    return (await pedir(`${FIRESTORE}${RUTA}:runQuery`, { token:t, cuerpo:{ structuredQuery:consulta } })).filter(x => x.document).map(x => x.document);
+  }
   // Varios cambios a la vez, o todos o ninguno: { ruta, campos, mascara, existe, version } o { borrar:ruta }.
   // Con `mascara` solo se tocan esos campos; los que no vengan en `campos` se borran.
   async function confirmar(cambios){
@@ -290,7 +295,11 @@ export function crearNube(juego){
 
   // ---------- Ranking de equipos ----------
   // ranking/{semana}/equipos/{id}: { nombre, escudo, marcas:{ uid:metros }, segunda }. Se ordena por `segunda`, la segunda mejor marca.
-  // El id sale del código y de la `clave` del equipo: así el ranking, que es público, no descubre el código para unirse.
+  // El id sale del código y de la `clave` del equipo: así el ranking, que se lee sin cuenta, no descubre el código para unirse.
+  async function idEnRanking(codigo, clave){
+    const suma = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(codigo + clave));
+    return Array.from(new Uint8Array(suma), n => n.toString(16).padStart(2, '0')).join('');
+  }
   // El equipo del jugador: { id, nombre, escudo, uids (sus miembros), desde (cuándo entró) }, o null
   async function miEquipo(){
     const { uid } = sesion, suyo = await leer(`equipoDe/${uid}`);
@@ -305,8 +314,7 @@ export function crearNube(juego){
     }
     const f = d?.fields, ficha = f?.miembros.mapValue.fields[uid];
     if(!f?.clave || !ficha) return null;
-    const suma = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(codigo + f.clave.stringValue));
-    return { id:Array.from(new Uint8Array(suma), n => n.toString(16).padStart(2, '0')).join(''),
+    return { id:await idEnRanking(codigo, f.clave.stringValue),
       nombre:f.nombre.stringValue, escudo:f.escudo.stringValue, uids:Object.keys(f.miembros.mapValue.fields), desde:Number(ficha.mapValue.fields.desde.integerValue) };
   }
   const marcasDe = d => Object.fromEntries(Object.entries(d?.fields.marcas.mapValue.fields || {}).map(([uid, v]) => [uid, Number(v.integerValue)]));
@@ -362,12 +370,12 @@ export function crearNube(juego){
   }
   // Las 10 mejores marcas de la semana
   const ranking = async () => (await primerosDeHoy('marcas')).map(fila => ({ ...fila, yo:fila.uid === sesion?.uid }));
-  // Los 10 mejores equipos, y el del jugador si no está entre ellos: { nombre, puntuan (cuántos llevan marca), metros }
+  // Los 10 mejores equipos, con los uids de quienes puntúan, y el del jugador si no está entre ellos: { nombre, puntuan (cuántos llevan marca), metros }
   async function rankingEquipos(){
     if(sesion && hayCambios()) await sincronizar();
     const uid = sesion?.uid, mio = uid ? await miEquipo() : null, suyas = mio && (await completarEquipo(mio)).marcas;
     const filas = await primerosDeHoy('equipos');
-    const lista = filas.map(({ marcas, ...fila }) => ({ ...fila, yo:Boolean(uid) && (uid in marcas || fila.id === mio?.id) }));
+    const lista = filas.map(({ marcas, ...fila }) => ({ ...fila, uids:Object.keys(marcas), yo:Boolean(uid) && (uid in marcas || fila.id === mio?.id) }));
     if(!mio || lista.some(f => f.yo)) return { filas:lista, mio:null };
     return { filas:lista, mio:{ nombre:mio.nombre, puntuan:Object.keys(suyas).length, metros:segundaDe(suyas) } };
   }
@@ -381,6 +389,8 @@ export function crearNube(juego){
     return Object.fromEntries(r.filter(x => x.document).map(({ document:d }) =>
       [d.name.split('/').pop(), { metros:Number(d.fields.metros.integerValue), equipo:d.fields.equipo?.stringValue, version:d.updateTime }]));
   }
+  // Solo los metros de esta semana de unos jugadores: { uid:metros }
+  const metrosDeSemana = async uids => Object.fromEntries(Object.entries(await marcasDeJugadores(semanaDe(Date.now()), uids)).map(([uid, m]) => [uid, m.metros]));
   // Cuentan todas las marcas de la semana de los miembros, se subieran cuando se subieran: las que falten las suma cualquiera del equipo.
   // Devuelve { jugadores (sus marcas), marcas (las que suman) }.
   async function completarEquipo({ id, nombre, escudo, uids }){
@@ -529,7 +539,7 @@ export function crearNube(juego){
     await sincronizar();
   }
 
-  return { arrancar, preparar, entrar, salir, eliminar, programar, resolver, leer, confirmar, ranking, rankingEquipos, semanaEquipo, contarConEquipo, perfil, denunciar,
+  return { arrancar, preparar, entrar, salir, eliminar, programar, resolver, leer, consultar, confirmar, ranking, rankingEquipos, semanaEquipo, metrosDeSemana, idEnRanking, contarConEquipo, perfil, denunciar, RUTA,
     get uid(){ return sesion?.uid || null; },
     get cuenta(){ return sesion && { nombre:sesion.nombre, correo:sesion.correo }; },
     get lista(){ return lista; },
