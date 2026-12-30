@@ -23,8 +23,10 @@ service cloud.firestore {
     }
 
     // ---------- Equipos ----------
-    // equipos/{codigo}: { nombre, descripcion, escudo, jefe, miembros:{ uid:{ nombre, skin, desde } }, clave }.
+    // equipos/{codigo}: { nombre, descripcion, escudo, jefe, miembros:{ uid:{ nombre, skin, desde } }, clave, expulsados:{ uid:cuándo }, invitacion }.
+    // `invitacion` es el código para unirse desde la primera expulsión, que lo cambia siempre; hasta entonces lo es el id del documento.
     // `clave` es al azar, la pone la app una sola vez y con ella se calcula el id del equipo en el ranking.
+    // `expulsados` sirve para que el juego no les ofrezca volver sin código hasta pasadas 48 horas (equipos.js).
     // equipoDe/{uid}: { equipo:codigo }. Se escribe a la vez que el equipo, y así nadie puede estar en dos.
     match /equipos/{codigo} {
       function yo() { return request.auth.uid; }
@@ -39,7 +41,9 @@ service cloud.firestore {
       }
       function equipoValido() {
         let d = request.resource.data;
-        return d.keys().hasOnly(['nombre', 'descripcion', 'escudo', 'jefe', 'miembros', 'clave'])
+        return d.keys().hasOnly(['nombre', 'descripcion', 'escudo', 'jefe', 'miembros', 'clave', 'expulsados', 'invitacion'])
+          && (!('invitacion' in d) || (d.invitacion is string && d.invitacion.matches('^[A-Z0-9]{6}$')))
+          && d.get('expulsados', {}) is map && d.get('expulsados', {}).size() <= 50
           && (!('clave' in d) || (d.clave is string && d.clave.matches('^[0-9a-f]{32}$')))
           && d.nombre is string && d.nombre.size() >= 3 && d.nombre.size() <= 20
           && d.descripcion is string && d.descripcion.size() <= 100
@@ -60,16 +64,31 @@ service cloud.firestore {
           && cambioMiembros().removedKeys() == [yo()].toSet() && borrado()
           && (resource.data.jefe == yo() || request.resource.data.jefe == resource.data.jefe);
       }
+      // el jefe expulsa a un solo jugador, y a la vez le quita su equipoDe para que pueda entrar en otro
+      function sigueOLibre(uids, i) {
+        return uids.size() <= i || uids[i] in request.resource.data.miembros
+          || (request.resource.data.expulsados[uids[i]] == request.time
+            && !existsAfter(/databases/$(database)/documents/equipoDe/$(uids[i])));
+      }
+      function expulsa() {
+        let uids = resource.data.miembros.keys();
+        return resource.data.jefe == yo() && cambia(['miembros', 'expulsados', 'invitacion'])
+          && request.resource.data.get('invitacion', codigo) != resource.data.get('invitacion', codigo)
+          && cambioMiembros().affectedKeys().size() == 1 && cambioMiembros().removedKeys().size() == 1
+          && yo() in request.resource.data.miembros
+          && sigueOLibre(uids, 0) && sigueOLibre(uids, 1) && sigueOLibre(uids, 2) && sigueOLibre(uids, 3) && sigueOLibre(uids, 4);
+      }
       function edita() { return resource.data.jefe == yo() && cambia(['nombre', 'descripcion', 'escudo']); }
 
       function ponClave() { return cambia(['clave']) && !('clave' in resource.data) && yo() in resource.data.miembros; }
 
-      // Se lee de uno en uno y con el código: la lista de equipos no se puede pedir
+      // Cualquiera que haya entrado puede buscar equipos: salen en el buscador y su perfil se abre desde la clasificación
       allow get: if request.auth != null;
+      allow list: if request.auth != null && request.query.limit <= 20;
       allow create: if request.auth != null && codigo.matches('^[A-Z0-9]{6}$') && equipoValido()
         && request.resource.data.jefe == yo() && request.resource.data.miembros.keys().toSet() == [yo()].toSet()
         && miFicha() && apuntado();
-      allow update: if request.auth != null && equipoValido() && (entra() || cambiaSuFicha() || sale() || edita() || ponClave());
+      allow update: if request.auth != null && equipoValido() && (entra() || cambiaSuFicha() || sale() || expulsa() || edita() || ponClave());
       // el último que sale borra el equipo
       allow delete: if request.auth != null && resource.data.miembros.keys().toSet() == [yo()].toSet() && borrado();
     }
@@ -81,6 +100,9 @@ service cloud.firestore {
         && uid in getAfter(equipo(request.resource.data.equipo)).data.miembros;
       allow delete: if request.auth != null && request.auth.uid == uid
         && (!existsAfter(equipo(resource.data.equipo)) || !(uid in getAfter(equipo(resource.data.equipo)).data.miembros));
+      // lo expulsa el jefe de su equipo
+      allow delete: if request.auth != null && get(equipo(resource.data.equipo)).data.jefe == request.auth.uid
+        && existsAfter(equipo(resource.data.equipo)) && !(uid in getAfter(equipo(resource.data.equipo)).data.miembros);
     }
 
     // Ranking semanal: lo puede ver cualquiera, de 10 en 10. Cada jugador solo escribe su marca,
@@ -108,7 +130,7 @@ service cloud.firestore {
       allow update: if request.auth != null && esSemanaActual(semana) && !('equipo' in resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['equipo'])
         && request.resource.data.equipo == miIdEnRanking() && uid in miEquipo().miembros;
-      allow delete: if request.auth != null && request.auth.uid == uid; // al eliminar la cuenta
+      allow delete: if request.auth != null && request.auth.uid == uid; // al borrar el progreso o eliminar la cuenta
     }
 
     // Ranking de equipos: { nombre, escudo, marcas:{ uid:metros }, segunda }. Cada jugador pone su marca o las de sus compañeros,
@@ -163,11 +185,13 @@ service cloud.firestore {
 
       allow list: if request.query.limit <= 10;
       allow get: if request.auth != null;
-      allow create, update: if request.auth != null && esSemanaActual(semana)
+      // quien quita su marca va por la regla de abajo: evaluar las dos pasaría del límite de 1.000 expresiones de Firestore
+      function meQuito() { return resource != null && yo() in resource.data.marcas && !(yo() in request.resource.data.marcas); }
+      allow create, update: if request.auth != null && !meQuito() && esSemanaActual(semana)
         && request.resource.data.keys().hasOnly(['nombre', 'escudo', 'marcas', 'segunda'])
         && segundaValida() && esMiEquipo() && marcasBuenas();
-      // al eliminar la cuenta se quita su marca, también de semanas pasadas
-      allow update: if request.auth != null && yo() in resource.data.marcas && !(yo() in request.resource.data.marcas)
+      // al borrar el progreso o eliminar la cuenta se quita su marca, también de semanas pasadas
+      allow update: if request.auth != null && meQuito()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['marcas', 'segunda'])
         && cambiadas().hasOnly([yo()]) && segundaValida();
     }
