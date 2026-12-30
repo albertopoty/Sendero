@@ -130,7 +130,7 @@ service cloud.firestore {
       allow update: if request.auth != null && esSemanaActual(semana) && !('equipo' in resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['equipo'])
         && request.resource.data.equipo == miIdEnRanking() && uid in miEquipo().miembros;
-      allow delete: if request.auth != null && request.auth.uid == uid; // al eliminar la cuenta
+      allow delete: if request.auth != null && request.auth.uid == uid; // al borrar el progreso o eliminar la cuenta
     }
 
     // Ranking de equipos: { nombre, escudo, marcas:{ uid:metros }, segunda }. Cada jugador pone su marca o las de sus compañeros,
@@ -185,11 +185,13 @@ service cloud.firestore {
 
       allow list: if request.query.limit <= 10;
       allow get: if request.auth != null;
-      allow create, update: if request.auth != null && esSemanaActual(semana)
+      // quien quita su marca va por la regla de abajo: evaluar las dos pasaría del límite de 1.000 expresiones de Firestore
+      function meQuito() { return resource != null && yo() in resource.data.marcas && !(yo() in request.resource.data.marcas); }
+      allow create, update: if request.auth != null && !meQuito() && esSemanaActual(semana)
         && request.resource.data.keys().hasOnly(['nombre', 'escudo', 'marcas', 'segunda'])
         && segundaValida() && esMiEquipo() && marcasBuenas();
-      // al eliminar la cuenta se quita su marca, también de semanas pasadas
-      allow update: if request.auth != null && yo() in resource.data.marcas && !(yo() in request.resource.data.marcas)
+      // al borrar el progreso o eliminar la cuenta se quita su marca, también de semanas pasadas
+      allow update: if request.auth != null && meQuito()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['marcas', 'segunda'])
         && cambiadas().hasOnly([yo()]) && segundaValida();
     }

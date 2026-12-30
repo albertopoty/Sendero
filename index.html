@@ -3877,6 +3877,7 @@ const PANELES = {
       <button class="${save.ajustes.calidad === 'baja' ? 'on' : ''}" data-accion="calidad" data-valor="baja">Baja</button>
     </div></div>
     <div id="cuenta">${cuentaHTML()}</div>
+    ${confirmarBorrado ? '<p class="texto" role="alert">También se quitará tu marca de las clasificaciones de esta semana y saldrás de tu equipo.</p>' : ''}
     <button class="btn peligro" data-accion="borrar">${confirmarBorrado ? 'Toca otra vez para borrarlo todo' : 'Borrar progreso'}</button>
     ${nube?.uid ? '<button class="btn peligro" data-accion="eliminar">Eliminar cuenta</button>' : ''}
     <button class="btn suave" data-accion="cerrar">Volver</button>
@@ -4307,7 +4308,9 @@ panel.addEventListener('click', e => {
   else if(a === 'calidad'){ save.ajustes.calidad = b.dataset.valor; guardar(); aplicarCalidad(); repintarPanel(); }
   else if(a === 'borrar'){
     if(!confirmarBorrado){ confirmarBorrado = true; panel.innerHTML = PANELES.ajustes(); return; }
-    save = { ...structuredClone(POR_DEFECTO), rev:save.rev, ...(save.premiada && { premiada:save.premiada }) }; guardar(); // los premios ya cobrados no se cobran otra vez
+    save = { ...structuredClone(POR_DEFECTO), rev:save.rev, ...(save.premiada && { premiada:save.premiada }), // los premios ya cobrados no se cobran otra vez
+      borrado:save.borrado ?? semanaDe(Date.now()) }; // la nube lo quita también de las clasificaciones y del equipo, aunque ahora no haya conexión
+    guardar();
     aplicarSkin(save.skin); aplicarCalidad(); confirmarBorrado = false; repintarPanel(); refrescarMenu();
   }
   else if(a === 'probar'){
@@ -4334,7 +4337,7 @@ velo.addEventListener('click', e => {
 
 async function eliminarCuenta(boton){
   boton.disabled = true;
-  await nube.eliminar(async () => { await equipos.salir(); return equipos.equipo === null; });
+  await nube.eliminar();
   boton.disabled = false; // si ha salido bien, el panel ya se ha cerrado
 }
 $('btnJugar').onclick = empezar;
@@ -4369,7 +4372,7 @@ function ponerPartida(d){
 if(hayNube) nube = crearNube({
   contenido:() => contenido(save),
   normalizar:d => contenido(nube.probadora ? llenar(cargar(d)) : cargar(d)),
-  vacia:() => !hayProgreso(),
+  vacia:() => !hayProgreso() && save.borrado === undefined, // si lo acaba de borrar, la partida de la nube no vuelve sin preguntar
   enCarrera:() => ['jugando', 'pausa', 'choque'].includes(estado),
   puedeCambiar:() => estado === 'menu' && [null, 'perfil'].includes(panelActual),
   adoptar:ponerPartida,
@@ -4385,6 +4388,9 @@ if(hayNube) nube = crearNube({
   // la cuenta de prueba no compite: con objetos sin límite le quitaría el puesto y el premio a los demás
   marca:() => marcaSemana() && !nube.probadora ? { semana:save.semana.n, metros:marcaSemana(), nombre:save.nombre, skin:save.foto } : null,
   perfil:() => save,
+  borrado:() => save.borrado,
+  borradoHecho(){ delete save.borrado; guardar(); },
+  dejarEquipo:async () => { await equipos.salir(); return equipos.equipo === null; },
   premiada:() => save.premiada,
   puedePremiar:() => estado === 'menu' && !panelActual && $('entrar').classList.contains('oculto') && $('actualizar').classList.contains('oculto'),
   premiar(premios, semana){

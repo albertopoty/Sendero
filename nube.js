@@ -54,7 +54,10 @@ async function pedir(url, { token, cuerpo } = {}){
 //   alCambiar()        hay que repintar la cuenta
 //   marca()            { semana, metros, nombre, skin } con lo mejor de esta semana, o null; es lo que sale en el ranking
 //                      (`skin` es la foto de perfil: el campo se llama así desde que era el animal puesto)
-//   perfil()           { record, metros }: lo que ven los demás en su perfil, además del nombre y la foto
+//   perfil()           { record, metros, partidas }: lo que ven los demás en su perfil, además del nombre y la foto (las partidas no se enseñan)
+//   borrado()          semana en la que se borró el progreso, si aún hay que quitarlo de las clasificaciones y del equipo
+//   borradoHecho()     ya se ha quitado
+//   dejarEquipo()      saca al jugador de su equipo; devuelve true si ya no está en ninguno
 //   premiada()         última semana cuyos premios ya se han mirado, o undefined
 //   puedePremiar()     true si se le puede enseñar un premio ahora
 //   premiar(premios, semana)  suma los premios, [{ semana, puesto (desde 0), monedas, equipo }], y anota la última semana mirada
@@ -63,7 +66,7 @@ export function crearNube(juego){
   const plugins = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins : null;
   const prefs = plugins?.Preferences;
   let ventana = null;    // web: promesa con la función que abre la ventana de Google
-  let sesion = null;     // { access, refresh, caduca, uid, nombre, correo, probadora, copia:{ version, contenido }, marca, perfil }; la versión es el updateTime de Firestore
+  let sesion = null;     // { access, refresh, caduca, uid, nombre, correo, probadora, copia:{ version, contenido }, marca, perfil, repasada }; la versión es el updateTime de Firestore
   let conflicto = null;  // fila de la nube que choca con la partida de aquí
   let estado = '';       // texto para el jugador
   let lista = false;     // ya se sabe si había una sesión guardada
@@ -179,8 +182,7 @@ export function crearNube(juego){
   }
   // Borra la cuenta y todo lo que hay de ella en la nube. Google pide haber entrado hace poco para eliminarla,
   // así que se vuelve a entrar, y eso sirve también de confirmación. Devuelve true si se ha borrado todo.
-  //   dejarEquipo()  saca al jugador de su equipo; devuelve true si ya no está en ninguno
-  async function eliminar(dejarEquipo){
+  async function eliminar(dejarEquipo = juego.dejarEquipo){
     if(borrando) return false;
     const nueva = await pedirCuenta();
     if(!nueva) return false;
@@ -341,7 +343,7 @@ export function crearNube(juego){
     sesion.marca = null;
     sincronizar();
   }
-  // Cambios que quitan al jugador de los equipos con los que ha puntuado en esas semanas (al eliminar la cuenta)
+  // Cambios que quitan al jugador de los equipos con los que ha puntuado en esas semanas (al eliminar la cuenta o borrar el progreso)
   async function dejarDePuntuar(semanas){
     const { uid } = sesion, cambios = [];
     const marcas = await pedir(`${FIRESTORE}${RUTA}:batchGet`, { token:await token(), cuerpo:{ documents:semanas.map(n => `${RUTA}/ranking/${n}/marcas/${uid}`) } });
@@ -354,6 +356,42 @@ export function crearNube(juego){
       cambios.push({ ruta, mascara:['segunda', 'marcas.`' + uid + '`'], version:d.updateTime, campos:{ segunda:{ integerValue:String(segundaDe(resto)) } } });
     }
     return cambios;
+  }
+
+  // ---------- Progreso borrado ----------
+  // Quita las marcas desde esa semana. Las anteriores no se tocan: ya están cerradas y de ellas salen los premios de los demás.
+  async function quitarMarcas(desde){
+    const hasta = semanaDe(Date.now()), semanas = Array.from({ length:Math.max(1, hasta - desde + 1) }, (_, i) => hasta - i);
+    for(let intento = 0; ; intento++){
+      try{ await confirmar([...await dejarDePuntuar(semanas), ...semanas.map(n => ({ borrar:`ranking/${n}/marcas/${sesion.uid}` }))]); break; }
+      catch(e){ if(!e.estado || intento >= 2) throw e; } // un compañero ha subido algo a la vez
+    }
+    top = {};
+    sesion.marca = null; // lo que haya corrido después de borrar se vuelve a subir
+    await guardarSesion();
+  }
+  // Primero las marcas y luego el equipo: si se corta a medias, sigue en el mismo equipo y se puede repetir entero
+  async function limpiarBorrado(){
+    if(!sesion || conflicto || pendiente) return;
+    const { uid } = sesion;
+    if(juego.borrado() === undefined && !sesion.repasada){
+      // Antes de la 0.26.23 borrar el progreso dejaba la marca puesta. Se nota en que supera el récord; se mira una vez en cada dispositivo.
+      const semana = semanaDe(Date.now()), d = await leer(`ranking/${semana}/marcas/${uid}`), { record, partidas } = juego.perfil();
+      if(d && Number(d.fields.metros.integerValue) > record){
+        // si ya ha vuelto a jugar no es seguro que borrara el progreso (pudo elegir otra partida): el equipo no se toca.
+        // Aquí la marca va al final, porque sin ella ya no se notaría que falta algo
+        if(!partidas && !await juego.dejarEquipo()) throw new Error('No se ha podido salir del equipo');
+        await quitarMarcas(semana);
+      }
+      if(sesion?.uid !== uid) return;
+      sesion.repasada = true;
+      await guardarSesion();
+    }
+    const desde = juego.borrado();
+    if(desde === undefined) return;
+    await quitarMarcas(desde);
+    if(!await juego.dejarEquipo()) throw new Error('No se ha podido salir del equipo');
+    if(sesion?.uid === uid) juego.borradoHecho();
   }
 
   // Los primeros de una semana, de jugadores ('marcas') o de equipos ('equipos'), y la hora del servidor al leerlos
@@ -508,7 +546,8 @@ export function crearNube(juego){
         do{ repetir = false; await pasada(); }while(repetir && sesion && !juego.enCarrera() && ++vueltas < 3);
         poner(conflicto ? 'Hay dos partidas distintas.' : repetir ? 'La nube no responde bien. Se intentará más tarde.' : pendiente ? '' : 'Partida guardada en la nube.');
         // si el ranking o el perfil fallan, la partida ya está a salvo: se reintenta en la próxima sincronización
-        await subirMarca().catch(e => console.warn('Ranking:', e.message));
+        // con la marca vieja aún puesta no se sube otra: se quedaría la mayor de las dos
+        await limpiarBorrado().then(subirMarca).catch(e => console.warn('Ranking:', e.message));
         await subirPerfil().catch(e => console.warn('Perfil:', e.message));
         await revisarEquipo().catch(e => console.warn('Marcas del equipo:', e.message));
         await repartirPremios().catch(e => console.warn('Premios:', e.message));
@@ -518,7 +557,7 @@ export function crearNube(juego){
     })().finally(() => { enMarcha = null; });
     return enMarcha;
   }
-  const hayCambios = () => pendiente || faltaMarca() || faltaPerfil() || faltanPremios() || sesion.copia?.contenido !== juego.contenido();
+  const hayCambios = () => pendiente || juego.borrado() !== undefined || faltaMarca() || faltaPerfil() || faltanPremios() || sesion.copia?.contenido !== juego.contenido();
   function programar(){
     clearTimeout(temporizador);
     if(!sesion || conflicto || juego.enCarrera()) return;
