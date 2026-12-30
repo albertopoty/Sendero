@@ -463,10 +463,15 @@
   .r-tipos button{flex:1}
   .r-lista .escudo{flex:none;width:32px}
   .r-lista .escudo + .r-nombre{white-space:normal;line-height:1.2}
+  .r-lista .r-metros .cabeza{width:22px;height:22px}
+  .r-premio{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px 14px;border-radius:14px;background:#fff;font-size:14px;line-height:1.35}
+  .r-premio .cabeza{flex:none;width:48px;height:48px}
+  .r-premio b{display:block;font-size:16px;font-weight:900}
   .premio{display:flex;align-items:center;gap:12px;margin-top:8px;padding:12px 14px;border-radius:14px;background:#fff;font-weight:800}
   .premio span:first-child{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:900}
   .premio div{flex:1;min-width:0;overflow-wrap:anywhere}
   .premio small{display:block;font-size:13px;opacity:.75}
+  .premio>.cabeza{flex:none;width:44px;height:44px}
   .premio b{display:flex;align-items:center;gap:6px;font-size:20px;font-weight:900}
   .premio .moneda{width:20px;height:20px}
   .r-vacio{margin:0;padding:28px 12px;text-align:center;font-weight:700;line-height:1.45}
@@ -601,8 +606,8 @@ import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS } from './equipos.js';
 
 // NOMBRE_VERSION es la que se enseña; VERSION, el número interno que se compara para obligar a actualizar y que nunca puede bajar
 // (la 1.16.0 ya estaba publicada cuando se empezó a llamarlas 0.26.x). Sube las dos a la vez que version.json.
-const NOMBRE_VERSION = '0.26.18';
-const VERSION = '1.18.0';
+const NOMBRE_VERSION = '0.26.22';
+const VERSION = '1.22.0';
 
 /* =========================================================
    Guardado
@@ -718,6 +723,7 @@ if(!nativo) navigator.storage?.persist?.().catch(() => {});
 
 // El primero de cada especie es el animal base; los demás son sus variantes, que piden tenerlo antes.
 // `coste` pide una sola cosa, monedas o un objeto. El zorro rojo es el único que se tiene desde el principio.
+// Las que llevan `premio` no se compran: se ganan en el ranking semanal (PREMIOS_SKIN) y solo salen en Apariencia a quien las tiene.
 const SKINS = [
   { id:'rojo', nombre:'Zorro rojo', variante:'Rojo', main:0xe8742a, light:0xfff1dc, dark:0x3b2418 },
   { id:'otono', nombre:'Zorro otoñal', variante:'Otoñal', coste:{ monedas:250 }, main:0xb04e25, light:0xf6d7a7, dark:0x4a2a12 },
@@ -725,7 +731,7 @@ const SKINS = [
   { id:'plateado', nombre:'Zorro plateado', variante:'Plateado', coste:{ monedas:500 }, main:0x5b6270, light:0xe9edf2, dark:0x1d2027 },
   { id:'artico', nombre:'Zorro ártico', variante:'Ártico', coste:{ hielo:25 }, main:0xeef2f7, light:0xffffff, dark:0x93a3b6 },
   { id:'glaciar', nombre:'Zorro glaciar', variante:'Glaciar', coste:{ hielo:35 }, main:0x8fd0f0, light:0xf0faff, dark:0x2c6a94 },
-  { id:'dorado', nombre:'Zorro dorado', variante:'Dorado', coste:{ monedas:2000 }, main:0xffb52e, light:0xffe9a8, dark:0x8a5a14, metal:true },
+  { id:'dorado', nombre:'Zorro dorado', variante:'Dorado', premio:'jugadores', main:0xffb52e, light:0xffe9a8, dark:0x8a5a14, metal:true },
   { id:'arcoiris', nombre:'Zorro arcoíris', variante:'Arcoíris', coste:{ concha:50 }, main:0xa55cf0, light:0xfffaf0, dark:0x2fb6d8, arcoiris:true },
   { id:'gato', nombre:'Gato naranja', variante:'Naranja', coste:{ margarita:20 }, main:0xeb9a3e, light:0xfff1dc, dark:0xb15a1c, especie:'gato' },
   { id:'gatogris', nombre:'Gato gris', variante:'Gris', coste:{ monedas:600 }, main:0x8c919b, light:0xeef0f3, dark:0x4c5059, especie:'gato' },
@@ -745,7 +751,12 @@ const SKINS = [
   { id:'vacaparda', nombre:'Vaca parda', variante:'Parda', coste:{ monedas:900 }, main:0x9a6438, light:0xead0b0, dark:0x5a3519, especie:'vaca' },
   { id:'caballo', nombre:'Caballo alazán', variante:'Alazán', coste:{ monedas:1000 }, main:0xa8582b, light:0xf6ead8, dark:0x3a2214, especie:'caballo' },
   { id:'tordo', nombre:'Caballo tordo', variante:'Tordo', coste:{ concha:50 }, main:0xcdd0d6, light:0xf7f8fa, dark:0x585c64, especie:'caballo' },
+  { id:'tigre', nombre:'Tigre de Bengala', variante:'Bengala', coste:{ monedas:1500 }, main:0xee8a2c, light:0xfff3e0, dark:0x2a1c16, especie:'tigre' },
+  { id:'dientesdesable', nombre:'Tigre dientes de sable', variante:'Dientes de sable', premio:'equipos', main:0xc79a62, light:0xf3e3c6, dark:0x6a4326, especie:'tigre', sable:true },
 ];
+// Apariencia que gana cada puesto del ranking semanal: los tres primeros jugadores y cada miembro del mejor equipo
+const PREMIOS_SKIN = { jugadores:['dorado', 'dorado', 'dorado'], equipos:['dientesdesable'] };
+const skinPremio = (de, puesto) => SKINS.find(s => s.id === PREMIOS_SKIN[de][puesto]);
 // Consumibles de la Forja: se forjan con objetos y se gastan en la carrera.
 // Para subir de nivel se pone el consumible en el centro de la mesa, con los objetos de su receta alrededor.
 const RANGOS = ['I', 'II', 'III'];
@@ -797,13 +808,15 @@ const deEspecie = id => SKINS.filter(s => (s.especie || 'zorro') === id);
 const baseDe = s => deEspecie(s.especie || 'zorro')[0];
 // Antes las variantes se compraban sueltas: quien tenga alguna tiene también su animal base
 const esSuya = s => save.skins.includes(s.id) || (s === baseDe(s) && deEspecie(s.especie || 'zorro').some(v => save.skins.includes(v.id)));
-const desbloqueable = s => !esSuya(s) && (s === baseDe(s) || esSuya(baseDe(s))) && tiene(s.coste);
+const desbloqueable = s => !esSuya(s) && (s === baseDe(s) || esSuya(baseDe(s))) && !s.premio && tiene(s.coste);
+const aLaVista = s => !s.premio || save.skins.includes(s.id); // los premios no se enseñan hasta ganarlos
 // Aviso del menú: un animal o una variante que ya se pueda desbloquear
 const hayDesbloqueable = () => SKINS.some(desbloqueable);
 // Animales en el orden en que salen en Apariencia
 const ESPECIES = [{ id:'zorro', nombre:'Zorro' }, { id:'gato', nombre:'Gato' }, { id:'perro', nombre:'Perro' },
   { id:'cerdo', nombre:'Cerdo' }, { id:'ardilla', nombre:'Ardilla' }, { id:'oso', nombre:'Oso' },
-  { id:'oveja', nombre:'Oveja' }, { id:'vaca', nombre:'Vaca' }, { id:'caballo', nombre:'Caballo' }];
+  { id:'oveja', nombre:'Oveja' }, { id:'vaca', nombre:'Vaca' }, { id:'caballo', nombre:'Caballo' },
+  { id:'tigre', nombre:'Tigre' }];
 // Cabezas en SVG de los animales nuevos (contenido del <svg> de 64x64)
 const CABEZAS = {
   perro: (M, L, D, N, b) => `
@@ -859,6 +872,15 @@ const CABEZAS = {
     <ellipse cx="31" cy="38" rx="3" ry="2.2" fill="${N}"/>
     <circle cx="23" cy="31" r="3" fill="${N}"/><circle cx="39" cy="31" r="3" fill="${N}"/>
     <circle cx="24" cy="30" r="1" fill="#fff"/><circle cx="40" cy="30" r="1" fill="#fff"/>`,
+  tigre: (M, L, D, N, b, s) => `
+    <circle cx="13" cy="16" r="8.5" fill="${M}" ${b}/><circle cx="51" cy="16" r="8.5" fill="${M}" ${b}/><circle cx="13" cy="16" r="4" fill="${D}"/><circle cx="51" cy="16" r="4" fill="${D}"/>
+    <path d="M32 11 Q52 11 55 28 L60 41 L51 45 Q45 57 32 57 Q19 57 13 45 L4 41 L9 28 Q12 11 32 11 Z" fill="${M}" ${b}/>
+    <path d="M4 41 L14 36 Q17 44 25 42 L39 42 Q47 44 50 36 L60 41 L51 45 Q45 57 32 57 Q19 57 13 45 Z" fill="${L}"/>
+    <ellipse cx="22" cy="26" rx="5" ry="3.4" fill="${L}"/><ellipse cx="42" cy="26" rx="5" ry="3.4" fill="${L}"/>
+    <path d="M30 11.5h4l-2 11z M22 13l4-1 1 8z M42 13l-4-1-1 8z M8.5 29l9 3-10 2z M55.5 29l-9 3 10 2z M8 43l8-2-4 5z M56 43l-8-2 4 5z" fill="${D}"/>
+    <circle cx="23" cy="32" r="3" fill="${N}"/><circle cx="41" cy="32" r="3" fill="${N}"/><circle cx="24" cy="31" r="1" fill="#fff"/><circle cx="42" cy="31" r="1" fill="#fff"/>
+    <path d="M27 38 L37 38 L32 43 Z" fill="#e58a86"/><path d="M32 43v3 M25 48q4 1 7-2q3 3 7 2" stroke="${N}" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    ${s.sable ? `<path d="M22 46 L28 47 Q28 57 24 63 Q21 55 22 46 Z M42 46 L36 47 Q36 57 40 63 Q43 55 42 46 Z" fill="#fffbea" stroke="#a8936a" stroke-width="1" stroke-linejoin="round"/>` : ''}`,
 };
 // Cabeza del personaje en SVG con los colores de su apariencia (botón Apariencia y tarjetas)
 const cabezaDe = id => cabezaSVG(SKINS.find(s => s.id === id) || SKINS[0]);
@@ -869,7 +891,7 @@ function cabezaSVG(s){
   const c = n => '#' + n.toString(16).padStart(6, '0');
   const M = c(s.main), L = c(s.light), D = c(s.dark), N = '#15110d', borde = 'stroke="rgba(0,0,0,.18)" stroke-width="1.2" stroke-linejoin="round"';
   const esp = s.especie || 'zorro';
-  if(CABEZAS[esp]) return `<svg viewBox="0 0 64 64" aria-hidden="true">${CABEZAS[esp](M, L, D, N, borde)}</svg>`;
+  if(CABEZAS[esp]) return `<svg viewBox="0 0 64 64" aria-hidden="true">${CABEZAS[esp](M, L, D, N, borde, s)}</svg>`;
   if(esp === 'oso') return `<svg viewBox="0 0 64 64" aria-hidden="true">
     <circle cx="15" cy="17" r="9" fill="${M}" ${borde}/><circle cx="49" cy="17" r="9" fill="${M}" ${borde}/>
     <circle cx="15" cy="17" r="4.5" fill="${D}"/><circle cx="49" cy="17" r="4.5" fill="${D}"/>
@@ -1670,8 +1692,43 @@ function crearArdilla(){
   cola.add(tubo([[-.02, 0, .05, .05], [.12, .04, .12, .1], [.24, .22, .19, .16], [.25, .48, .23, .19], [.17, .74, .22, .18], [.14, .94, .17, .14], [.22, 1.08, .1, .09], [.31, 1.1, .02, .02]], mats.main, 14));
   return A.fin();
 }
+function crearTigre(){
+  const A = baseAnimal({ rosa:0xe58a86, ojo:0xf2c53a, marfil:0xfff8e2 }), { mats, huevo, cuerpo, cabeza, cola } = A;
+  const C = [[.66, .9, .08, .1], [.56, .9, .22, .23], [.3, .88, .26, .26], [-.04, .86, .265, .27], [-.34, .91, .27, .3], [-.54, 1, .22, .25], [-.68, 1.1, .17, .19]];
+  cuerpo.add(tubo(C, mats.main, 16, 28), mancha(C, mats.light, .46, Math.PI, .4, .75), mancha(C, mats.light, .86, Math.PI, .12, .95));
+  // rayas: unas bajan del lomo y otras, más cortas, suben por los costados entre ellas
+  for(const t of [.14, .27, .4, .53, .66, .8]) for(const s of [-1, 1]) cuerpo.add(mancha(C, mats.dark, t, s * .62, .021, .66));
+  for(const t of [.205, .335, .465, .595]) for(const s of [-1, 1]) cuerpo.add(mancha(C, mats.dark, t, s * 1.62, .015, .42));
+  cabeza.position.set(0, 1.2, -.7);
+  const K = [[.2, 0, .1, .11], [.1, .03, .225, .21], [-.05, .03, .265, .225], [-.18, -.01, .2, .175], [-.25, -.03, .13, .12]];
+  cabeza.add(tubo(K, mats.main, 16), tubo([[-.14, -.07, .11, .08], [-.24, -.065, .145, .095], [-.34, -.075, .125, .08], [-.39, -.08, .07, .05]], mats.light, 12));
+  for(const a of [-.4, 0, .4]) cabeza.add(mancha(K, mats.dark, .55, a, .12, .08));
+  for(const s of [-1, 1]){
+    for(const [t, a] of [[.36, 1.35], [.5, 1.75]]) cabeza.add(mancha(K, mats.dark, t, s * a, .035, .34)); // rayas de las mejillas
+    huevo(cabeza, mats.light, [s * .175, -.075, -.045], [.075, .1, .1]); // patillas
+    huevo(cabeza, mats.main, [s * .19, .235, .03], [.085, .085, .045]); huevo(cabeza, mats.dark, [s * .19, .235, -.005], [.05, .052, .025]);
+    huevo(cabeza, mats.light, [s * .115, .115, -.195], [.055, .035, .03]);
+    huevo(cabeza, mats.ojo, [s * .115, .055, -.212], [.047, .045, .032]); huevo(cabeza, mats.negro, [s * .118, .055, -.234], [.024, .032, .016]);
+  }
+  huevo(cabeza, mats.rosa, [0, -.025, -.375], [.055, .035, .035]);
+  // colmillos del dientes de sable (`sable` en SKINS): el resto de tigres los lleva escondidos
+  const sable = new THREE.Group(); cabeza.add(sable);
+  for(const s of [-1, 1]){ const d = tubo([[0, .03, .034, .04], [-.012, -.08, .032, .038], [0, -.2, .023, .027], [.035, -.31, .004, .005]], mats.marfil, 8); d.position.set(s * .083, -.11, -.325); sable.add(d); }
+  const pie = [[0, -.55, .085, .09], [-.02, -.61, .105, .125], [-.03, -.675, .1, .14]];
+  const del = [[0, .08, .11, .16], [0, -.14, .105, .125], [.005, -.36, .08, .088], [0, -.62, .078, .082]];
+  const tras = [[0, .1, .13, .21], [-.02, -.1, .12, .18], [.05, -.32, .078, .095], [.045, -.42, .07, .078], [0, -.62, .076, .08]];
+  for(const [secs, x, z] of [[del, .17, -.4], [tras, .17, .42]]){
+    A.par(x, .67, z, secs, mats.main, pie, mats.light);
+    for(const p of cuerpo.children.slice(-2)) for(const t of [.28, .46, .64]) p.add(mancha(secs, mats.dark, t, Math.sign(p.position.x) * 1.6, .035, 1));
+  }
+  cola.position.set(0, .96, .62);
+  const T = [[0, 0, .06, .06], [.16, -.06, .055, .055], [.32, -.02, .052, .052], [.44, .14, .052, .052], [.48, .34, .052, .052], [.56, .48, .045, .045]];
+  cola.add(tubo(T, mats.main, 10), tubo([[.54, .45, .049, .049], [.58, .51, .05, .05], [.65, .58, .012, .012]], mats.dark, 10));
+  for(const t of [.3, .47, .64, .8]) cola.add(mancha(T, mats.dark, t, 0, .035, 3.1));
+  return { ...A.fin(), sable };
+}
 const modelos = { zorro:crearZorro(), oso:crearOso(), perro:crearPerro(), gato:crearGato(), vaca:crearVaca(),
-  cerdo:crearCerdo(), oveja:crearOveja(), caballo:crearCaballo(), ardilla:crearArdilla() };
+  cerdo:crearCerdo(), oveja:crearOveja(), caballo:crearCaballo(), ardilla:crearArdilla(), tigre:crearTigre() };
 let zorro = modelos.zorro; // personaje activo (cualquier animal)
 const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.65, 18),
   new THREE.MeshBasicMaterial({ color:0x000000, transparent:true, opacity:0.22, depthWrite:false }));
@@ -1733,6 +1790,7 @@ function aplicarSkin(id){
   zorro.mats.light.color.setHex(s.light);
   zorro.mats.dark.color.setHex(s.dark);
   for(const k of ['main', 'light', 'dark']) ponerMetal(zorro.mats[k], !!s.metal);
+  if(zorro.sable) zorro.sable.visible = !!s.sable;
   if(zorro === modelos.zorro) for(const k of ['main', 'dark']) ponerFranjas(zorro.mats[k], !!s.arcoiris);
 }
 aplicarSkin(save.skin);
@@ -3532,10 +3590,14 @@ function plazoRanking(){
   return dias > 1 ? `Quedan ${dias} días.` : dias ? 'Queda 1 día.' : horas > 1 ? `Quedan ${horas} horas.` : 'Queda menos de 1 hora.';
 }
 let rankingDe = 'jugadores'; // o 'equipos': la pestaña abierta
-const premioHTML = i => PREMIOS[i] ? `<small><i class="moneda"></i>${PREMIOS[i]}</small>` : '';
+const premioHTML = (de, i) => { const s = skinPremio(de, i);
+  return PREMIOS[i] ? `<small>${s ? `<i class="cabeza" role="img" aria-label="${s.nombre}">${cabezaSVG(s)}</i>` : ''}<i class="moneda"></i>${PREMIOS[i]}</small>` : ''; };
+// Lo que se gana además de las monedas, encima de cada lista
+const premioSkinHTML = de => { const s = skinPremio(de, 0);
+  return `<div class="r-premio"><i class="cabeza">${cabezaSVG(s)}</i><span><b>${s.nombre}</b>${de === 'equipos' ? 'Para cada jugador del mejor equipo.' : 'Para los 3 primeros.'}</span></div>`; };
 function rankingEquiposHTML({ filas, mio }){
   const lista = filas.length ? `<ol class="r-lista">${filas.map((f, i) => `<li class="${f.yo ? 'yo' : ''}"><span class="r-puesto">${i + 1}</span>
-      ${escudoHTML(f.escudo)}<span class="r-nombre">${esc(f.nombre)}</span><span class="r-metros">${f.metros} m${premioHTML(i)}</span>${f.yo || !nube.uid ? ''
+      ${escudoHTML(f.escudo)}<span class="r-nombre">${esc(f.nombre)}</span><span class="r-metros">${f.metros} m${premioHTML('equipos', i)}</span>${f.yo || !nube.uid ? ''
         : `<button class="mas" data-accion="opciones" data-i="${opciones.push({ id:f.id, tipo:'equipo', texto:f.nombre, desde:'ranking' }) - 1}" aria-label="Opciones de ${esc(f.nombre)}">⋯</button>`}</li>`).join('')}</ol>`
     : '<p class="r-vacio">Esta semana aún no puntúa ningún equipo. Hacen falta dos jugadores con marca.</p>';
   const tuyo = filas.some(f => f.yo) ? '' : !mio ? 'Entra en un equipo para participar.'
@@ -3546,7 +3608,7 @@ function rankingEquiposHTML({ filas, mio }){
 function rankingHTML(filas){
   const mia = marcaSemana();
   const lista = filas.length ? `<ol class="r-lista">${filas.map((f, i) => `<li class="${f.yo ? 'yo' : ''}"><span class="r-puesto">${i + 1}</span>
-      <i class="cabeza">${cabezaDe(f.skin)}</i><span class="r-nombre">${esc(nombreDe(f))}${f.yo ? ' (tú)' : ''}</span><span class="r-metros">${f.metros} m${premioHTML(i)}</span>${verHTML(f, 'ranking')}</li>`).join('')}</ol>`
+      <i class="cabeza">${cabezaDe(f.skin)}</i><span class="r-nombre">${esc(nombreDe(f))}${f.yo ? ' (tú)' : ''}</span><span class="r-metros">${f.metros} m${premioHTML('jugadores', i)}</span>${verHTML(f, 'ranking')}</li>`).join('')}</ol>`
     : '<p class="r-vacio">Esta semana aún no hay marcas. ¡Estrena tú el ranking!</p>';
   const tuya = mia ? `Tu mejor carrera de esta semana: ${mia} m.` : '';
   return lista + (filas.some(f => f.yo) ? '' : `<p class="r-tuya">${tuya || 'Esta semana aún no has corrido.'}</p>`);
@@ -3659,7 +3721,7 @@ const PANELES = {
     <button class="btn" data-accion="cerrar">Listo</button>`,
 
   foto: () => `${titulo('Foto de perfil', false)}
-    <div class="p-fotos">${SKINS.map(s => `<button class="cabeza" data-accion="foto" data-id="${s.id}" aria-label="${s.nombre}" aria-pressed="${s.id === save.foto}">${cabezaSVG(s)}</button>`).join('')}</div>
+    <div class="p-fotos">${SKINS.filter(s => aLaVista(s) || s.id === save.foto).map(s => `<button class="cabeza" data-accion="foto" data-id="${s.id}" aria-label="${s.nombre}" aria-pressed="${s.id === save.foto}">${cabezaSVG(s)}</button>`).join('')}</div>
     <button class="btn suave" data-accion="ver-perfil">Volver</button>`,
 
   jugador: () => { const v = visto; return `${titulo('Perfil')}
@@ -3700,6 +3762,7 @@ const PANELES = {
     <div class="segmento r-tipos">${[['jugadores', 'Jugadores'], ['equipos', 'Equipos']].map(([id, nombre]) =>
       `<button class="${rankingDe === id ? 'on' : ''}" data-accion="ver-ranking" data-id="${id}" aria-pressed="${rankingDe === id}">${nombre}</button>`).join('')}</div>
     <p class="r-plazo">${rankingDe === 'equipos' ? 'Cuenta la segunda mejor marca del equipo, y el premio es para cada jugador.' : 'Las 10 carreras más largas.'} ${plazoRanking()}</p>
+    ${premioSkinHTML(rankingDe)}
     <div id="ranking" role="status"><p class="r-vacio">Cargando…</p></div>`,
 
   premio: premios => `${titulo(premios.length > 1 ? '¡Premios semanales!' : '¡Premio semanal!', false)}
@@ -3707,7 +3770,9 @@ const PANELES = {
     ${premios.map(p => `<div class="premio"><span style="background:${['#ffc83d', '#cfd6de', '#e0a070'][p.puesto]}">${p.puesto + 1}.º</span>
       <div>${p.equipo ? esc(p.equipo) : 'Jugadores'}<small>${p.equipo ? 'Con tu equipo, s' : 'S'}emana del ${new Date(finDeSemana(p.semana - 1)).toLocaleDateString('es', { day:'numeric', month:'long', timeZone:'UTC' })}</small></div>
       <b><i class="moneda"></i>+${p.monedas}</b></div>`).join('')}
-    <button class="btn" data-accion="cerrar">Genial</button>`,
+    ${premios.nuevas.map(s => `<div class="premio"><i class="cabeza">${cabezaSVG(s)}</i><div>${s.nombre}<small>Apariencia nueva, solo para ganadores</small></div></div>`).join('')}
+    ${premios.nuevas.length ? '<button class="btn" data-accion="ir-menu" data-menu="apariencia">Ver en Apariencia</button>' : ''}
+    <button class="btn ${premios.nuevas.length ? 'suave' : ''}" data-accion="cerrar">Genial</button>`,
 
   ajustes: () => `${titulo('Ajustes')}
     <div class="fila">Sonido<button class="toggle ${save.ajustes.sonido ? 'on' : ''}" data-accion="toggle" data-clave="sonido" aria-label="Sonido"></button></div>
@@ -3727,7 +3792,7 @@ const PANELES = {
   apariencia: () => `<div class="vitrina"><div class="t-cab"><h2>Apariencia</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
       <div class="escenario"><canvas id="escenario" aria-hidden="true"></canvas><b id="skinVista" aria-live="polite">${skinPuesta.nombre}</b></div>
       <div class="v-accion" id="skinAccion">${accionSkinHTML()}</div></div>
-    <div class="armario">${ESPECIES.map(e => { const [base, ...variantes] = deEspecie(e.id);
+    <div class="armario">${ESPECIES.map(e => { const [base, ...variantes] = deEspecie(e.id).filter(aLaVista);
       return `<section class="familia" aria-label="${e.nombre}">${skinHTML(base, e.nombre)}<div class="variantes">${variantes.map(s => skinHTML(s, s.variante)).join('')}</div></section>`; }).join('')}</div>`,
 
   taller: () => tallerHTML(),
@@ -4206,7 +4271,12 @@ if(hayNube) nube = crearNube({
   puedePremiar:() => estado === 'menu' && !panelActual && $('entrar').classList.contains('oculto') && $('actualizar').classList.contains('oculto'),
   premiar(premios, semana){
     save.premiada = semana; // va en la misma partida que las monedas
-    for(const p of premios) save.monedas += p.monedas;
+    premios.nuevas = []; // apariencias que aún no tenía
+    for(const p of premios){
+      save.monedas += p.monedas;
+      const s = skinPremio(p.equipo ? 'equipos' : 'jugadores', p.puesto);
+      if(s && !save.skins.includes(s.id)){ save.skins.push(s.id); premios.nuevas.push(s); }
+    }
     guardar();
     if(!premios.length) return;
     refrescarMenu(); sfx.fabricar();
