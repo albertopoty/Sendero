@@ -2,6 +2,9 @@
 // Cada equipo es un solo documento con sus miembros dentro, así que verlo entero cuesta una lectura.
 // El tope de miembros y que nadie esté en dos equipos lo garantizan las reglas (firestore.rules), no este archivo.
 export const MAX_MIEMBROS = 5;
+export const SUGERIDOS = 5; // equipos que enseña el buscador
+const VETO = 48 * 36e5; // lo que tarda un expulsado en poder volver sin código
+const PAGINA = 20, PAGINAS = 4; // equipos que se leen de una vez (tope de firestore.rules) y veces que se sigue mirando si están llenos
 export const LARGO = { nombreMin:3, nombre:20, descripcion:100, codigo:6 };
 const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin I, L, O, 0 ni 1, que se confunden al dictarlo
 
@@ -12,13 +15,13 @@ const codigoNuevo = () => Array.from(crypto.getRandomValues(new Uint32Array(LARG
 const aValor = v => typeof v === 'string' ? { stringValue:v } : typeof v === 'number' ? { integerValue:String(v) } : { mapValue:{ fields:aCampos(v) } };
 const aCampos = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, aValor(v)]));
 const deCampos = (campos = {}) => Object.fromEntries(Object.entries(campos).map(([k, v]) =>
-  [k, v.mapValue ? deCampos(v.mapValue.fields) : 'integerValue' in v ? Number(v.integerValue) : v.stringValue]));
+  [k, v.mapValue ? deCampos(v.mapValue.fields) : 'integerValue' in v ? Number(v.integerValue) : v.timestampValue ? Date.parse(v.timestampValue) : v.stringValue]));
 
 class Aviso extends Error {} // mensaje pensado para el jugador
 const sinPermiso = e => e.estado === 403;
 const porAntiguedad = miembros => Object.entries(miembros).sort((a, b) => a[1].desde - b[1].desde);
 
-// nube: { uid, leer(ruta), confirmar(cambios), contarConEquipo() } de nube.js
+// nube: { uid, leer(ruta), consultar(consulta), confirmar(cambios), contarConEquipo(), idEnRanking(codigo, clave), RUTA } de nube.js
 // ficha(): { nombre, skin } con los que el equipo ve al jugador; `skin` es su foto de perfil
 // alCambiar(): hay que repintar
 export function crearEquipos(nube, { ficha, alCambiar }){
@@ -28,12 +31,17 @@ export function crearEquipos(nube, { ficha, alCambiar }){
 
   const miFicha = desde => ({ ...ficha(), desde });
   const campoMio = uid => 'miembros.`' + uid + '`';
+  const campoExpulsado = uid => 'expulsados.`' + uid + '`';
+  const finVeto = fecha => fecha + VETO > Date.now() ? fecha + VETO : 0;
+  // Hasta cuándo no puede volver el jugador a un equipo del que lo expulsaron, o 0. Con el código se entra siempre: es que lo han invitado.
+  // Lo cumple el juego, no las reglas, que no pueden saber de dónde ha salido el código.
+  const vetoHasta = e => finVeto(e.expulsados?.[nube.uid] || 0);
 
-  async function leerEquipo(codigo){
-    const d = await nube.leer(`equipos/${codigo}`);
-    if(!d) return null;
-    const { miembros, ...datos } = deCampos(d.fields);
-    return { codigo, ...datos, miembros:porAntiguedad(miembros).map(([uid, m]) => ({ uid, ...m, jefe:uid === datos.jefe, yo:uid === nube.uid })) };
+  const leerEquipo = async codigo => { const d = await nube.leer(`equipos/${codigo}`); return d && deDocumento(d); };
+  function deDocumento(d){
+    // `codigo` es el id del documento, que no cambia; `invitacion`, el código que se enseña y con el que se entra
+    const { miembros, ...datos } = deCampos(d.fields), codigo = d.name.split('/').pop();
+    return { codigo, invitacion:codigo, ...datos, miembros:porAntiguedad(miembros).map(([uid, m]) => ({ uid, ...m, jefe:uid === datos.jefe, yo:uid === nube.uid })) };
   }
   async function leerMio(uid){
     const d = await nube.leer(`equipoDe/${uid}`);
@@ -97,10 +105,47 @@ export function crearEquipos(nube, { ficha, alCambiar }){
     await hacer(async () => {
       const codigo = limpiarCodigo(texto);
       if(codigo.length < LARGO.codigo) throw new Aviso(`El código tiene ${LARGO.codigo} letras y números.`);
-      hallado = await leerEquipo(codigo);
+      const [d] = await nube.consultar({ from:[{ collectionId:'equipos' }], limit:1,
+        where:{ fieldFilter:{ field:{ fieldPath:'invitacion' }, op:'EQUAL', value:{ stringValue:codigo } } } });
+      hallado = d ? deDocumento(d) : await leerEquipo(codigo);
+      if(hallado?.invitacion !== codigo) hallado = null; // el primer código, que ya se cambió
       if(!hallado) throw new Aviso('No hay ningún equipo con ese código.');
     });
     return hallado;
+  }
+
+  // Unos cuantos equipos con sitio, al azar, o null si no se ha podido mirar.
+  // Los códigos son al azar, así que basta con leer desde uno cualquiera y, al llegar al final, seguir por el principio.
+  async function sugerir(){
+    let hallados = null;
+    await hacer(async () => {
+      const inicio = codigoNuevo(), libres = [], nombre = { fieldPath:'__name__' };
+      const leerDesde = codigo => nube.consultar({ from:[{ collectionId:'equipos' }], orderBy:[{ field:nombre }], limit:PAGINA,
+        where:{ fieldFilter:{ field:nombre, op:'GREATER_THAN', value:{ referenceValue:`${nube.RUTA}/equipos/${codigo}` } } } });
+      let desde = inicio, vuelta = false;
+      for(let pagina = 0; pagina < PAGINAS && libres.length < SUGERIDOS; pagina++){
+        const leidos = (await leerDesde(desde)).map(deDocumento);
+        const nuevos = vuelta ? leidos.filter(e => e.codigo <= inicio) : leidos;
+        libres.push(...nuevos.filter(e => e.miembros.length < MAX_MIEMBROS && !vetoHasta(e)));
+        if(leidos.length === PAGINA && nuevos.length === PAGINA) desde = leidos.at(-1).codigo;
+        else if(vuelta) break;
+        else { vuelta = true; desde = '0'; } // va antes que cualquier código
+      }
+      hallados = libres.slice(0, SUGERIDOS);
+    });
+    return hallados;
+  }
+
+  // El equipo que hay detrás de un puesto de la clasificación, o null si ya no existe. Del ranking solo se sabe quién puntúa, así que se
+  // busca por ellos; alguno puede haberse ido a otro equipo, y por eso se comprueba el id.
+  async function delRanking(id, uids){
+    for(const uid of uids){
+      const [d] = await nube.consultar({ from:[{ collectionId:'equipos' }], limit:1,
+        where:{ fieldFilter:{ field:{ fieldPath:campoMio(uid) + '.desde' }, op:'GREATER_THAN', value:{ integerValue:'0' } } } });
+      const e = d && deDocumento(d);
+      if(e?.clave && await nube.idEnRanking(e.codigo, e.clave) === id) return e;
+    }
+    return null;
   }
 
   const unirse = codigo => hacer(async uid => {
@@ -125,6 +170,23 @@ export function crearEquipos(nube, { ficha, alCambiar }){
     Object.assign(equipo, datos);
   });
 
+  // Solo el jefe. El código cambia, para que el expulsado no pueda volver con el que ya conoce
+  const expulsar = quien => hacer(async uid => {
+    const { codigo, expulsados = {} } = equipo, pasados = Object.keys(expulsados).filter(x => x !== quien && !finVeto(expulsados[x])); // ya no hacen falta
+    const invitacion = codigoNuevo();
+    try{
+      await nube.confirmar([{ ruta:`equipos/${codigo}`, campos:aCampos({ invitacion }), mascara:['invitacion', campoMio(quien), ...pasados.map(campoExpulsado)],
+        ahora:campoExpulsado(quien), existe:true }, { borrar:`equipoDe/${quien}` }]);
+    }catch(e){
+      if(!e.estado) throw e;
+      equipo = await leerMio(uid); // quizá ya se había ido
+      if(equipo?.miembros.some(m => m.uid === quien)) throw e;
+      return;
+    }
+    equipo.miembros = equipo.miembros.filter(m => m.uid !== quien);
+    equipo.invitacion = invitacion;
+  });
+
   const salir = () => hacer(async uid => {
     // se reintenta si alguien entra o sale a la vez, porque cambia quién hereda el puesto o si hay que borrar el equipo
     for(let intento = 0; ; intento++){
@@ -142,7 +204,7 @@ export function crearEquipos(nube, { ficha, alCambiar }){
     }
   });
 
-  return { cargar, crear, buscar, unirse, editar, salir,
+  return { cargar, crear, buscar, sugerir, delRanking, vetoHasta, unirse, editar, expulsar, salir,
     olvidarError(){ error = ''; },
     get equipo(){ return dueno && dueno === nube.uid ? equipo : undefined; },
     get error(){ return error; },

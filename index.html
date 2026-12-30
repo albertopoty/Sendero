@@ -282,6 +282,12 @@
   .eq-lista em{font-style:normal;font-size:13px;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--crema2)}
   .eq-lista em.jefe{background:var(--oro);color:#4a2c00}
   .eq-lista .libre{color:#6b6047;font-weight:700}
+  .eq-lista .escudo{flex:none;width:42px}
+  .eq-hallados li>div{flex:1;min-width:0}
+  .eq-hallados small{display:block;font-size:14px;font-weight:700;color:#6b6047;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .eq-hallados li>div span{display:block}
+  .p-cab>.escudo{flex:none;width:76px}
+  .e-desc{margin:12px 2px 0;font-size:16px;line-height:1.4;overflow-wrap:anywhere}
   .eq-id{display:flex;align-items:center;gap:16px;max-width:520px;margin:0 auto;text-align:left}
   .eq-id>div{flex:1;min-width:0}
   .eq-cab .eq-id .escudo{flex:none;width:92px;margin:0}
@@ -599,7 +605,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { crearNube, hayNube, semanaDe, finDeSemana, PREMIOS } from './nube.js';
-import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS } from './equipos.js';
+import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS, SUGERIDOS } from './equipos.js';
 
 // NOMBRE_VERSION es la que se enseña; VERSION, el número interno que se compara para obligar a actualizar y que nunca puede bajar
 // (la 1.16.0 ya estaba publicada cuando se empezó a llamarlas 0.26.x). Sube las dos a la vez que version.json.
@@ -3639,8 +3645,8 @@ const premioHTML = (de, i) => { const s = skinPremio(de, i);
   return PREMIOS[i] ? `<small>${s ? `<i class="cabeza" role="img" aria-label="${s.nombre}">${cabezaSVG(s)}</i>` : ''}<i class="moneda"></i>${PREMIOS[i]}</small>` : ''; };
 function rankingEquiposHTML({ filas, mio }){
   const lista = filas.length ? `<ol class="r-lista">${filas.map((f, i) => `<li class="${f.yo ? 'yo' : ''}"><span class="r-puesto">${i + 1}</span>
-      ${escudoHTML(f.escudo)}<span class="r-nombre">${esc(f.nombre)}</span><span class="r-metros">${f.metros} m${premioHTML('equipos', i)}</span>${f.yo || !nube.uid ? ''
-        : `<button class="mas" data-accion="opciones" data-i="${opciones.push({ id:f.id, tipo:'equipo', texto:f.nombre, desde:'ranking' }) - 1}" aria-label="Opciones de ${esc(f.nombre)}">⋯</button>`}</li>`).join('')}</ol>`
+      ${escudoHTML(f.escudo)}<span class="r-nombre">${esc(f.nombre)}</span><span class="r-metros">${f.metros} m${premioHTML('equipos', i)}</span>${!nube.uid ? ''
+        : `<button class="ver" data-accion="equipo" data-i="${opciones.push({ ...f, puesto:i + 1 }) - 1}" aria-label="Ver el equipo ${esc(f.nombre)}"></button>`}</li>`).join('')}</ol>`
     : '<p class="r-vacio">Esta semana aún no puntúa ningún equipo. Hacen falta dos jugadores con marca.</p>';
   const tuyo = filas.some(f => f.yo) ? '' : !mio ? 'Entra en un equipo para participar.'
     : mio.puntuan > 1 ? `${mio.nombre}: ${mio.metros} m.`
@@ -3665,9 +3671,20 @@ const nombreDe = j => !j.yo && ocultos.has(j.uid) ? 'Jugador oculto' : j.nombre;
 // Los jugadores llevan además skin, yo, total ({ record, metros }; undefined = cargando, null = aún no lo ha subido, false = no se sabe), metros y puesto (undefined = cargando, 0 = fuera de los 10 primeros, -1 = no se sabe)
 let visto = null, opciones = [];
 const verHTML = (j, desde) => `<button class="ver" data-accion="jugador" data-i="${opciones.push({ id:j.uid, tipo:'jugador', texto:j.nombre, skin:j.skin, yo:j.yo, desde }) - 1}" aria-label="Ver el perfil de ${esc(nombreDe(j))}"></button>`;
-const denunciaEquipoHTML = e => `<button class="btn suave" data-accion="opciones" data-i="${opciones.push({ id:e.codigo, tipo:'equipo', texto:[e.nombre, e.descripcion].filter(Boolean).join(' · '), desde:'equipos' }) - 1}">Denunciar equipo</button>`;
+const denunciaEquipoHTML = (e, desde = 'equipos') => `<button class="btn suave" data-accion="opciones" data-i="${opciones.push({ id:e.codigo, tipo:'equipo', texto:[e.nombre, e.descripcion].filter(Boolean).join(' · '), desde }) - 1}">Denunciar equipo</button>`;
 async function accionVisto(a, d){
   const v = visto;
+  if(a === 'visto-expulsar'){
+    if(equipos.ocupado) return;
+    if(!v.confirmar){ v.confirmar = true; repintarPanel(); return; }
+    v.confirmar = false;
+    const listo = equipos.expulsar(v.id);
+    repintarPanel();
+    const bien = await listo;
+    if(panelActual !== 'jugador' || visto !== v) return;
+    if(bien){ verEquipos(null); abrirPanel('equipos'); } else repintarPanel();
+    return;
+  }
   if(a === 'visto-opciones'){ abrirPanel('opciones'); return; }
   if(a === 'visto-volver' && panelActual === 'opciones' && v.tipo === 'jugador'){ abrirJugador(); return; }
   if(a === 'visto-volver'){ v.desde === 'ranking' ? abrirRanking() : abrirPanel(v.desde); return; }
@@ -3687,7 +3704,7 @@ async function accionVisto(a, d){
 // Enseña lo que se ve en el ranking y en los equipos, más su récord y su distancia: el resto de la partida es privado (firestore.rules).
 async function abrirJugador(){
   const v = visto, pintar = () => { if(panelActual === 'jugador' && visto === v) repintarPanel(); };
-  v.puesto = v.total = undefined;
+  v.puesto = v.total = undefined; v.confirmar = false;
   abrirPanel('jugador');
   if(equipos.equipo === undefined) equipos.cargar().then(pintar); // para saber si es de mi equipo
   (v.yo ? Promise.resolve({ record:save.record, metros:save.metros }) : nube.perfil(v.id))
@@ -3699,13 +3716,35 @@ async function abrirJugador(){
   }catch(e){ console.warn('Ranking:', e.message); v.puesto = -1; }
   pintar();
 }
+// Para el jefe, en el perfil de los jugadores de su equipo
+function expulsarHTML(v){
+  const e = equipos.equipo;
+  if(v.yo || !nube.uid || e?.jefe !== nube.uid || !e.miembros.some(m => m.uid === v.id)) return '';
+  return `${equipos.error ? `<p class="eq-error" role="alert">${esc(equipos.error)}</p>` : ''}${v.confirmar ? '<p class="j-nota">El código del equipo cambiará, y sin él no podrá volver hasta pasadas 48 horas.</p>' : ''}<button class="btn ${v.confirmar ? 'peligro' : 'suave'}" data-accion="visto-expulsar" ${equipos.ocupado ? 'disabled' : ''}>${v.confirmar ? 'Toca otra vez para expulsar' : 'Expulsar del equipo'}</button>`;
+}
 function equipoDeHTML(uid){
-  for(const e of [equipos.equipo, eq.hallado]){
+  for(const e of [equipos.equipo, visto.desde === 'equipo' ? equipoVisto.equipo : eq.hallado]){
     const m = e?.miembros.find(x => x.uid === uid);
     if(m) return `<div class="p-equipo">${escudoHTML(e.escudo)}<span><small>${m.jefe ? 'Jefe del equipo' : 'Equipo'}</small><b>${esc(e.nombre)}</b>
       Desde el ${new Date(m.desde).toLocaleDateString('es', { day:'numeric', month:'short', year:'numeric' })}</span></div>`;
   }
   return '';
+}
+// ---------- Perfil de un equipo, desde la clasificación ----------
+// equipoVisto: su fila del ranking ({ id, nombre, escudo, metros, uids, puesto, yo }) más `equipo` (undefined = cargando, null = ya no existe, false = no se sabe)
+// y `semana`, { metros, marcas } como en nube.semanaEquipo (undefined = cargando, null = no se sabe)
+let equipoVisto = null;
+async function abrirEquipo(fila){
+  const v = equipoVisto = { ...fila }, pintar = () => { if(panelActual === 'equipo' && equipoVisto === v) repintarPanel(); };
+  abrirPanel('equipo');
+  if(equipos.equipo === undefined) equipos.cargar().then(pintar); // para saber si puede unirse
+  try{ v.equipo = await equipos.delRanking(v.id, v.uids); }
+  catch(e){ console.warn('Equipo:', e.message); v.equipo = false; }
+  pintar();
+  if(!v.equipo) return;
+  try{ v.semana = { metros:v.metros, marcas:await nube.metrosDeSemana(v.equipo.miembros.map(m => m.uid)) }; }
+  catch(e){ console.warn('Marcas del equipo:', e.message); v.semana = null; }
+  pintar();
 }
 async function abrirRanking(de = rankingDe){
   rankingDe = de;
@@ -3778,13 +3817,27 @@ const PANELES = {
       <div class="stat"><b>${v.puesto}.º</b><span>Ranking semanal</span></div></div>`
     : v.puesto === undefined ? '' : `<p class="j-nota">${v.puesto ? `Ahora mismo no se puede ver ${v.yo ? 'tu' : 'su'} marca semanal.` : `Esta semana no ${v.yo ? 'estás' : 'está'} entre los 10 primeros.`}</p>`}</div>
     <button class="btn" data-accion="visto-volver">Volver</button>
+    ${expulsarHTML(v)}
     ${v.yo || !nube.uid ? '' : '<button class="btn suave" data-accion="visto-opciones">Ocultar o denunciar</button>'}`; },
+
+  equipo: () => { const v = equipoVisto, e = v.equipo, cabe = e && equipos.equipo === null && e.miembros.length < MAX_MIEMBROS, veto = cabe && equipos.vetoHasta(e); return `${titulo('Equipo')}
+    <div class="p-cab">${escudoHTML(e?.escudo || v.escudo)}<div class="j-nombre">${esc(e?.nombre || v.nombre)}${v.yo ? '<small>Tu equipo</small>' : ''}</div></div>
+    ${e?.descripcion ? `<p class="e-desc">${esc(e.descripcion)}</p>` : ''}
+    <div class="stats">
+      <div class="stat"><b>${v.puesto}.º</b><span>Ranking semanal</span></div>
+      <div class="stat"><b>${enMetros(v.metros)}</b><span>Puntuación</span></div></div>
+    <div role="status">${e ? eqJugadoresHTML(e, v.semana, 'equipo')
+      : `<p class="j-nota">${e === undefined ? 'Cargando…' : e === null ? 'Este equipo ya no existe.' : 'Ahora mismo no se pueden ver sus jugadores.'}</p>`}</div>
+    ${veto ? `<p class="j-nota">Te expulsaron de este equipo. Puedes volver con su código o a partir del ${new Date(veto).toLocaleString('es', { day:'numeric', month:'long', hour:'numeric', minute:'2-digit' })}.</p>`
+      : cabe ? '<button class="btn naranja" data-accion="equipo-unirse">Unirme</button>' : ''}
+    <button class="btn" data-accion="ver-ranking" data-id="equipos">Volver</button>
+    ${v.yo ? '' : denunciaEquipoHTML(e || { codigo:v.id, nombre:v.nombre }, 'equipo')}`; },
 
   opciones: () => { const v = visto, oculto = ocultos.has(v.id), quieto = v.enviada || v.aviso === 'Enviando…' ? 'disabled' : ''; return `${titulo(v.tipo === 'equipo' ? 'Denunciar equipo' : oculto ? 'Jugador oculto' : esc(v.texto))}
     <p class="texto">${v.tipo === 'equipo' ? 'Avísanos si el nombre o la descripción del equipo son ofensivos.' : 'Si lo ocultas, dejarás de ver su nombre en este dispositivo.'}</p>
     ${v.tipo === 'jugador' ? `<button class="btn" data-accion="visto-ocultar">${oculto ? 'Mostrar jugador' : 'Ocultar jugador'}</button>` : ''}
     <button class="btn peligro" data-accion="visto-denunciar" data-motivo="ofensivo" ${quieto}>Denunciar ${v.tipo === 'equipo' ? 'contenido' : 'nombre'} ofensivo</button>
-    ${v.tipo === 'jugador' && v.desde === 'ranking' ? `<button class="btn peligro" data-accion="visto-denunciar" data-motivo="trampas" ${quieto}>Denunciar trampas</button>` : ''}
+    ${v.tipo === 'jugador' && ['ranking', 'equipo'].includes(v.desde) ? `<button class="btn peligro" data-accion="visto-denunciar" data-motivo="trampas" ${quieto}>Denunciar trampas</button>` : ''}
     <p class="cuenta-txt" role="status">${v.aviso || ''}</p>
     <button class="btn suave" data-accion="visto-volver">Volver</button>`; },
 
@@ -3995,10 +4048,11 @@ function escudoHTML(texto){
 const azarDe = lista => { const k = Object.keys(lista); return k[Math.floor(Math.random() * k.length)]; };
 const borradorNuevo = () => ({ nombre:'', descripcion:'', forma:azarDe(FORMAS), color:azarDe(COLORES), emblema:azarDe(EMBLEMAS) });
 let equipos = null; // equipos.js; se crea al arrancar, con la nube
-// vista: null (mi equipo, o las dos opciones), 'crear', 'editar' o 'unirse'
-const eq = { vista:null, borrador:borradorNuevo(), codigo:'', hallado:null, aviso:'', confirmar:false, copiado:false, uid:null };
+// vista: null (mi equipo, o las opciones), 'crear', 'editar', 'buscar' o 'unirse' (con código).
+// lista: los equipos con sitio que ha dado el buscador (null = aún no, o ha fallado); hallado: el que se enseña antes de entrar
+const eq = { vista:null, borrador:borradorNuevo(), codigo:'', lista:null, hallado:null, aviso:'', confirmar:false, copiado:false, uid:null };
 const escudoBorrador = () => [eq.borrador.forma, eq.borrador.color, eq.borrador.emblema].join('-');
-function verEquipos(vista){ Object.assign(eq, { vista, codigo:'', hallado:null, aviso:'', confirmar:false, copiado:false }); equipos.olvidarError(); }
+function verEquipos(vista){ Object.assign(eq, { vista, codigo:'', lista:null, hallado:null, aviso:'', confirmar:false, copiado:false }); equipos.olvidarError(); }
 
 const eqBarra = (nombre, volver) => `<div class="t-cab">${volver ? '<button class="eq-volver" data-accion="eq-volver" aria-label="Volver">‹</button>' : ''}<h2>${nombre}</h2>
     ${volver ? '' : `<div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div>`}</div>`;
@@ -4020,20 +4074,20 @@ function eqPuestoHTML({ semana:s }){
   return `<button class="eq-puesto" data-accion="ver-ranking" data-id="equipos"><b class="${MEDALLAS[s?.puesto - 1] || ''}">${puesto}</b>
     <span>${nota}<small>${s?.metros ? `Puntúa ${enMetros(s.metros)}, su segunda mejor marca` : 'Ver la clasificación'}</small></span></button>`;
 }
-function eqJugadoresHTML(e){
-  const { semana } = eq, marcaDe = m => semana?.marcas[m.uid], lista = [...e.miembros].sort((a, b) => (marcaDe(b) || 0) - (marcaDe(a) || 0));
+function eqJugadoresHTML(e, semana, desde){
+  const marcaDe = m => semana?.marcas[m.uid], lista = [...e.miembros].sort((a, b) => (marcaDe(b) || 0) - (marcaDe(a) || 0));
   const puntua = semana?.metros && lista.findLast(m => marcaDe(m) === semana.metros);
   const libres = MAX_MIEMBROS - e.miembros.length;
   return `<div class="eq-sub"><span>Marcas de la semana</span><span>${e.miembros.length} de ${MAX_MIEMBROS}</span></div>
     <ul class="eq-lista eq-marcas">${lista.map(m => { const x = marcaDe(m); return `<li><i class="cabeza">${cabezaDe(m.skin)}</i><div><span class="eq-quien">${esc(nombreDe(m))}</span>${m.yo ? '<em>Tú</em>' : ''}${m.jefe ? '<em class="jefe">Jefe</em>' : ''}
         <b class="${x ? '' : 'sin'}">${x ? enMetros(x) : semana === undefined ? '…' : semana ? 'Sin marca' : 'Marca no disponible'}</b></div>
-        ${m === puntua ? '<em class="puntua">Puntúa</em>' : ''}${verHTML(m, 'equipos')}</li>`; }).join('')}
+        ${m === puntua ? '<em class="puntua">Puntúa</em>' : ''}${verHTML(m, desde)}</li>`; }).join('')}
       ${libres > 0 ? `<li class="libre"><i>+${libres}</i><div>${libres === 1 ? 'Queda 1 sitio libre' : `Quedan ${libres} sitios libres`}</div></li>` : ''}</ul>`;
 }
 const miEquipoHTML = (e, error, quieto) => `<div class="eq-cab eq-mio">${eqBarra('Equipos')}
     <div class="eq-id">${escudoHTML(e.escudo)}<div><h3>${esc(e.nombre)}</h3>${e.descripcion ? `<p>${esc(e.descripcion)}</p>` : ''}</div></div>${eqPuestoHTML(eq)}</div>
-  <div class="eq">${eqJugadoresHTML(e)}
-    <div class="eq-codigo"><div><small>Código para unirse</small><b>${e.codigo}</b></div>
+  <div class="eq">${eqJugadoresHTML(e, eq.semana, 'equipos')}
+    <div class="eq-codigo"><div><small>Código para unirse</small><b>${e.invitacion}</b></div>
       <button class="btn" data-accion="eq-compartir">${eq.copiado ? 'Copiado' : navigator.share ? 'Compartir' : 'Copiar'}</button></div>${error}
     <div class="eq-botones">${e.jefe === nube.uid ? `<button class="btn suave" data-accion="eq-editar" ${quieto}>Editar</button>` : denunciaEquipoHTML(e)}
       <button class="btn ${eq.confirmar ? 'peligro' : 'suave'}" data-accion="eq-salir" ${quieto}>${!eq.confirmar ? 'Salir del equipo' : e.miembros.length === 1 ? 'Toca otra vez: el equipo se borrará' : 'Toca otra vez para salir'}</button></div></div>`;
@@ -4063,20 +4117,28 @@ function equiposHTML(){
       ${eqPiezas('emblema', 'Emblema', EMBLEMAS, id => EMBLEMAS[id].svg)}
       ${eqPiezas('color', 'Color', COLORES, id => `<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="${COLORES[id][1]}"/></svg>`)}
       ${eqPiezas('forma', 'Forma', FORMAS, id => `<svg viewBox="0 0 100 112"><path d="${FORMAS[id].todo}" fill="${COLORES[b.color][1]}"/></svg>`)}
+      ${crea ? '<p class="eq-nota">Mientras haya sitio, cualquier jugador puede encontrarlo y unirse.</p>' : ''}
       ${error}<button class="btn naranja" data-accion="eq-guardar" ${quieto}>${ocupado ? 'Guardando…' : crea ? 'Crear equipo' : 'Guardar cambios'}</button></div>`;
   }
-  if(eq.vista === 'unirse'){
+  if(eq.vista === 'buscar' || eq.vista === 'unirse'){
     const e = eq.hallado, lleno = e?.miembros.length >= MAX_MIEMBROS;
     if(e) return `<div class="eq-cab">${eqBarra('Unirse a un equipo', true)}${eqFicha(e)}</div>
       <div class="eq">${eqMiembros(e)}${error}<button class="btn naranja" data-accion="eq-entrar" ${lleno ? 'disabled' : quieto}>${lleno ? 'Equipo completo' : ocupado ? 'Entrando…' : 'Unirme'}</button>${denunciaEquipoHTML(e)}</div>`;
-    return `<div class="eq-cab">${eqBarra('Unirse a un equipo', true)}</div>
+    if(eq.vista === 'buscar') return `<div class="eq-cab">${eqBarra('Buscar equipo', true)}</div>
+      <div class="eq">${error}${eq.lista?.length ? `<ul class="eq-lista eq-hallados">${eq.lista.map((x, i) => `<li>${escudoHTML(x.escudo)}<div><span>${esc(x.nombre)}</span>${x.descripcion ? `<small>${esc(x.descripcion)}</small>` : ''}</div>
+          <em>${x.miembros.length} de ${MAX_MIEMBROS}</em><button class="ver" data-accion="eq-ver" data-i="${i}" ${quieto} aria-label="Ver el equipo ${esc(x.nombre)}, ${x.miembros.length} de ${MAX_MIEMBROS} jugadores"></button></li>`).join('')}</ul>`
+        : ocupado ? '' : eq.lista ? '<p class="eq-nota">Ahora no hay equipos con sitio. Puedes crear el tuyo.</p>' : ''}
+      ${ocupado ? '<p class="eq-nota" role="status">Buscando equipos con sitio…</p>'
+        : !eq.lista ? '<button class="btn suave" data-accion="eq-sugerir">Reintentar</button>'
+        : eq.lista.length === SUGERIDOS ? '<button class="btn suave" data-accion="eq-sugerir">Ver otros equipos</button>' : ''}</div>`;
+    return `<div class="eq-cab">${eqBarra('Unirse con código', true)}</div>
       <div class="eq"><label class="campo">Código del equipo<input id="eqCodigo" class="codigo" value="${esc(eq.codigo)}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search"></label>
-      ${error}<button class="btn naranja" data-accion="eq-buscar" ${quieto}>${ocupado ? 'Buscando…' : 'Buscar equipo'}</button>
+      ${error}<button class="btn naranja" data-accion="eq-buscar" ${quieto}>${ocupado ? 'Buscando…' : 'Ver equipo'}</button>
       <p class="eq-nota">Pídeselo a alguien del equipo: lo tiene en su pestaña Equipos.</p></div>`;
   }
   if(equipo) return miEquipoHTML(equipo, error, quieto);
   return `<div class="eq-cab">${eqBarra('Equipos')}${trio}<p>Juega en un equipo de hasta ${MAX_MIEMBROS} jugadores.</p></div>
-    <div class="eq">${equipo === null ? `${error}<button class="btn naranja" data-accion="eq-crear" ${quieto}>Crear equipo</button><button class="btn" data-accion="eq-unirse" ${quieto}>Unirse a un equipo</button>
+    <div class="eq">${equipo === null ? `${error}<button class="btn naranja" data-accion="eq-crear" ${quieto}>Crear equipo</button><button class="btn" data-accion="eq-sugerir" ${quieto}>Buscar equipo</button><button class="btn suave" data-accion="eq-unirse" ${quieto}>Unirse con código</button>
       <p class="eq-nota">En el equipo te verán como <b>${esc(save.nombre)}</b>. Puedes cambiarlo en tu perfil.</p>`
     : aviso ? `${error}<button class="btn suave" data-accion="eq-cargar">Reintentar</button>` : '<p class="eq-nota" role="status">Buscando tu equipo…</p>'}</div>`;
 }
@@ -4102,16 +4164,22 @@ async function accionEquipos(a, d){
       verEquipos(null); cargarSemana(); eq.borrador = borradorNuevo();
     }
   }
+  else if(a === 'eq-sugerir'){
+    if(eq.vista !== 'buscar') verEquipos('buscar');
+    eq.lista = null;
+    eq.lista = await equipos.sugerir();
+  }
+  else if(a === 'eq-ver') eq.hallado = eq.lista[d.i];
   else if(a === 'eq-buscar') eq.hallado = await equipos.buscar(eq.codigo);
   else if(a === 'eq-entrar'){ if(await equipos.unirse(eq.hallado.codigo)){ sfx.fabricar(); verEquipos(null); cargarSemana(); } }
   else if(a === 'eq-salir'){ if(confirmado) await equipos.salir(); else eq.confirmar = true; }
   else if(a === 'eq-compartir'){
-    const { nombre, codigo } = equipos.equipo, text = `Únete a mi equipo «${nombre}» en Sendero con el código ${codigo}`;
+    const { nombre, invitacion:codigo } = equipos.equipo, text = `Únete a mi equipo «${nombre}» en Sendero con el código ${codigo}`;
     try{ if(navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(codigo); eq.copiado = true; } }
     catch(e){ if(e.name !== 'AbortError') eq.aviso = 'No se ha podido copiar. Apunta el código.'; }
   }
   if(panelActual === 'equipos') repintarPanel();
-  if(['eq-crear', 'eq-unirse', 'eq-editar', 'eq-volver', 'eq-guardar', 'eq-buscar', 'eq-entrar'].includes(a) && !eq.aviso && !equipos.error) panel.scrollTop = 0;
+  if(['eq-crear', 'eq-unirse', 'eq-editar', 'eq-volver', 'eq-guardar', 'eq-sugerir', 'eq-ver', 'eq-buscar', 'eq-entrar'].includes(a) && !eq.aviso && !equipos.error) panel.scrollTop = 0;
 }
 // Al abrir la pestaña se vuelve a leer el equipo, salvo con un formulario a medias
 function entrarEnEquipos(){ if(nube?.uid && !eq.vista) equipos.cargar().then(cargarSemana); }
@@ -4224,6 +4292,11 @@ panel.addEventListener('click', e => {
   else if(a === 'ver-ranking') abrirRanking(b.dataset.id);
   else if(a === 'opciones'){ visto = opciones[b.dataset.i]; abrirPanel('opciones'); }
   else if(a === 'jugador'){ visto = opciones[b.dataset.i]; abrirJugador(); }
+  else if(a === 'equipo') abrirEquipo(opciones[b.dataset.i]);
+  else if(a === 'equipo-unirse'){ // entra desde la pestaña Equipos, que ya cuenta cómo ha ido
+    verEquipos('unirse'); eq.hallado = equipoVisto.equipo;
+    abrirPanel('equipos'); accionEquipos('eq-entrar', {});
+  }
   else if(a.startsWith('visto-')) accionVisto(a, b.dataset);
   else if(a === 'eliminar'){ abrirPanel('eliminar'); nube.preparar(true); }
   else if(a === 'eliminar-no') abrirPanel('ajustes');
