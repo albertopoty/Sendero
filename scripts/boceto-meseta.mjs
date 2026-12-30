@@ -11,7 +11,7 @@ h = h.replace(/<link[^>]+(manifest|icon)[^>]*>\n?/g, '');
 h = h.replace(/import \{[^}]+\} from '\.\/(nube|equipos)\.js';\n/g, '');
 cambia("const SAVE_KEY = 'sendero3d.v1';", `const SAVE_KEY = 'sendero3d.boceto-meseta';
 const hayNube = false, PREMIOS = [0, 0, 0], semanaDe = () => 0, finDeSemana = () => 0, MAX_MIEMBROS = 5, LARGO = { nombreMin:3, nombre:20, descripcion:100, codigo:6 }, limpiarCodigo = t => t, crearNube = () => null, crearEquipos = () => null;`);
-cambia("const MESETA = { activa:false, desde:5000, cada:[600, 1100]", "const MESETA = { activa:true, desde:0, cada:[90, 160]");
+cambia("const MESETA = { desde:5000, cada:[600, 1100]", "const MESETA = { desde:0, cada:[90, 160]");
 cambia('async function comprobarVersion(){', 'async function comprobarVersion(){ return;');
 cambia('function guardar(){', 'function guardar(){ return;');
 cambia('function finPartida(){', "function finPartida(){ estado = 'fin'; hudEl.classList.add('oculto'); abrirBoceto(true); return;");

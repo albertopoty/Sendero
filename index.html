@@ -2235,7 +2235,7 @@ function huecoFilas(){
 }
 function siguienteFila(){
   const h = huecoFilas(); saltoObligado = false;
-  const meseta = MESETA.activa && -filaZ > MESETA.desde && filaZ < proxMesetaZ;
+  const meseta = -filaZ > MESETA.desde && filaZ < proxMesetaZ;
   const largo = meseta ? patronMeseta(filaZ) : generarFila(filaZ, h);
   if(meseta) proxMesetaZ = filaZ - largo - rnd(...MESETA.cada);
   filaZ -= largo + (saltoObligado ? Math.max(h, vel * RITMO.trasSalto) : h);
@@ -2303,7 +2303,7 @@ function patronHielo(z){
    El propio camino sube a una ladera del paisaje. Más altas que un salto normal (1,77 m) y al alcance del doble salto (3,2 m).
    Ocupan uno, dos o los tres carriles, se sube por un tronco inclinado o solo con la Pluma, y al final bajan en cuesta.
    Las de tres carriles llevan siempre tronco: si no, serían una trampa. En las demás se puede seguir por abajo. */
-const MESETA = { activa:false, desde:5000, cada:[600, 1100], alto:2.4, subida:14.5, largo:[100, 500], carriles:null, tronco:null };
+const MESETA = { desde:5000, cada:[600, 1100], alto:2.4, subida:14.5, largo:[100, 500], carriles:null, tronco:null };
 const mesetas = [];           // { lado, borde, zIni, zFin, bajada, bioma, sig, tramos }
 const TRAMO_MESETA = 36, FALDA_ANTES = 22;
 const suaveS = t => { t = THREE.MathUtils.clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -2478,7 +2478,7 @@ function patronMeseta(z){
     for(let k = 0; k < 3; k++) ponerMoneda(subo, z - 3 - k * 4.5, H * (3 + k * 4.5) / S + 0.9);
   } else // el arco de monedas dibuja el doble salto, despegando 0,7 s antes del borde
     for(const [t, y] of [[0.48, 2.3], [0.26, 3.3], [0.04, 4.1], [-0.18, 3.8]]) ponerMoneda(subo, zIni + t * vel, y);
-  const monedas4 = (c, zz, base) => { for(let i = 0; i < 4; i++) ponerMoneda(c, zz - i * 3.8, base + 0.9); };
+  const monedas4 = (c, zz, base) => monedasEnCarril(c, zz, PASO_MONEDAS * 3, base + 0.9);
   // objetos del mapa y de forja a su ritmo de siempre, arriba o abajo
   const objetos = (c, zz, base) => {
     if(zz < proxUsoZ){ if(ponerObjeto(c, zz, pick(CONSUMIBLES).id, base)) proxUsoZ = zz - rnd(...USO_CADA); }
