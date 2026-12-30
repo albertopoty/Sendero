@@ -11,6 +11,8 @@ const CONFIG = {
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/'; // solo web
 const K_SESION = 'sendero3d.sesion';
 const ESPERA_SUBIR = 2500;
+// Cuentas de prueba, que juegan siempre con todo desbloqueado: SHA-256 de su correo en minúsculas, para no publicarlo aquí
+const PROBADORAS = ['1bf1cf9cdab5d42e4e22ee93b28c7bcae1943cfbcce41db4770019f18c61117e'];
 // Respuestas que obligan a volver a entrar; con cualquier otra se conserva la sesión y se reintenta
 const SESION_PERDIDA = /TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN/;
 
@@ -61,7 +63,7 @@ export function crearNube(juego){
   const plugins = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins : null;
   const prefs = plugins?.Preferences;
   let ventana = null;    // web: promesa con la función que abre la ventana de Google
-  let sesion = null;     // { access, refresh, caduca, uid, nombre, correo, copia:{ version, contenido }, marca, perfil }; la versión es el updateTime de Firestore
+  let sesion = null;     // { access, refresh, caduca, uid, nombre, correo, probadora, copia:{ version, contenido }, marca, perfil }; la versión es el updateTime de Firestore
   let conflicto = null;  // fila de la nube que choca con la partida de aquí
   let estado = '';       // texto para el jugador
   let lista = false;     // ya se sabe si había una sesión guardada
@@ -80,6 +82,10 @@ export function crearNube(juego){
       const s = JSON.parse(raw);
       return s?.refresh && s.uid ? s : null;
     }catch(e){ return null; }
+  }
+  async function esProbadora(correo){
+    const suma = await crypto.subtle.digest('SHA-256', new TextEncoder().encode((correo || '').toLowerCase()));
+    return PROBADORAS.includes(Array.from(new Uint8Array(suma), n => n.toString(16).padStart(2, '0')).join(''));
   }
   async function guardarSesion(){
     try{
@@ -150,7 +156,7 @@ export function crearNube(juego){
   async function entrar(){
     const nueva = await pedirCuenta();
     if(!nueva) return;
-    sesion = { ...nueva, copia:null }; conflicto = null;
+    sesion = { ...nueva, copia:null, probadora:await esProbadora(nueva.correo) }; conflicto = null;
     await guardarSesion();
     trayendo = true;
     try{ await sincronizar(); }finally{ trayendo = false; juego.alCambiar(); programar(); }
@@ -523,6 +529,7 @@ export function crearNube(juego){
     document.addEventListener('visibilitychange', () => { if(sesion && (!document.hidden || hayCambios())) sincronizar(); });
     addEventListener('online', () => sincronizar());
     const guardada = await leerSesion();
+    if(guardada) guardada.probadora = await esProbadora(guardada.correo);
     sesion ??= guardada;
     lista = true;
     juego.alCambiar();
@@ -532,6 +539,8 @@ export function crearNube(juego){
   return { arrancar, preparar, entrar, salir, eliminar, programar, resolver, leer, confirmar, ranking, rankingEquipos, semanaEquipo, contarConEquipo, perfil, denunciar,
     get uid(){ return sesion?.uid || null; },
     get cuenta(){ return sesion && { nombre:sesion.nombre, correo:sesion.correo }; },
+    // solo cuando ya se sabe qué partida tiene la cuenta: llenar antes la de aquí parecería otra partida distinta
+    get probadora(){ return Boolean(sesion?.probadora && sesion.copia); },
     get lista(){ return lista; },
     get trayendo(){ return trayendo; },
     get estado(){ return estado; },

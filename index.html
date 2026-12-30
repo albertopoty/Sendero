@@ -601,8 +601,8 @@ import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS } from './equipos.js';
 
 // NOMBRE_VERSION es la que se enseña; VERSION, el número interno que se compara para obligar a actualizar y que nunca puede bajar
 // (la 1.16.0 ya estaba publicada cuando se empezó a llamarlas 0.26.x). Sube las dos a la vez que version.json.
-const NOMBRE_VERSION = '0.26.18';
-const VERSION = '1.18.0';
+const NOMBRE_VERSION = '0.26.19';
+const VERSION = '1.19.0';
 
 /* =========================================================
    Guardado
@@ -697,7 +697,17 @@ function sumarCarrera({ metros, monedas, objetos, semana }){
   if(semana >= (save.semana?.n || 0) && metros > mejor) save.semana = { n:semana, metros };
   for(const [k, n] of Object.entries(objetos)) save.objetos[k] = (save.objetos[k] || 0) + n;
 }
+// Cuenta de prueba (PROBADORAS, en nube.js): todo desbloqueado y las reservas llenas, por mucho que gaste
+function llenar(p){
+  p.monedas = 99999;
+  for(const k in p.objetos) p.objetos[k] = 999;
+  for(const k in p.consumibles) p.consumibles[k] = [99, 99, 99];
+  p.mapas = MAPAS.map(m => m.id);
+  p.skins = SKINS.map(s => s.id);
+  return p;
+}
 function guardar(){
+  if(nube?.probadora) llenar(save);
   save.rev = (save.rev || 0) + 1;
   // con una carrera a medias se apunta lo que lleva, por si la app se cierra antes de terminarla
   save.enCurso = ['jugando', 'pausa', 'choque'].includes(estado) ? carreraActual() : null;
@@ -3549,7 +3559,7 @@ function rankingHTML(filas){
       <i class="cabeza">${cabezaDe(f.skin)}</i><span class="r-nombre">${esc(nombreDe(f))}${f.yo ? ' (tú)' : ''}</span><span class="r-metros">${f.metros} m${premioHTML(i)}</span>${verHTML(f, 'ranking')}</li>`).join('')}</ol>`
     : '<p class="r-vacio">Esta semana aún no hay marcas. ¡Estrena tú el ranking!</p>';
   const tuya = mia ? `Tu mejor carrera de esta semana: ${mia} m.` : '';
-  return lista + (filas.some(f => f.yo) ? '' : `<p class="r-tuya">${tuya || 'Esta semana aún no has corrido.'}</p>`);
+  return lista + (filas.some(f => f.yo) ? '' : `<p class="r-tuya">${nube.probadora ? 'Esta cuenta es de prueba y no entra en el ranking.' : tuya || 'Esta semana aún no has corrido.'}</p>`);
 }
 // ---------- Denunciar y ocultar ----------
 // Los nombres de jugadores y equipos los escribe cualquiera: se pueden denunciar, y ocultar en este dispositivo.
@@ -4189,7 +4199,7 @@ function ponerPartida(d){
 // Cuenta de Google: va aparte del arranque para que el juego nunca espere a la red
 if(hayNube) nube = crearNube({
   contenido:() => contenido(save),
-  normalizar:d => contenido(cargar(d)),
+  normalizar:d => contenido(nube.probadora ? llenar(cargar(d)) : cargar(d)),
   vacia:() => !hayProgreso(),
   enCarrera:() => ['jugando', 'pausa', 'choque'].includes(estado),
   puedeCambiar:() => estado === 'menu' && [null, 'perfil'].includes(panelActual),
@@ -4199,8 +4209,12 @@ if(hayNube) nube = crearNube({
     const v = nombre.trim().split(/\s+/)[0];
     if(v && save.nombre === POR_DEFECTO.nombre){ save.nombre = v.slice(0, 14); guardar(); refrescarMenu(); if(panelActual === 'perfil') repintarPanel(); }
   },
-  alCambiar(){ cuentaEquipos(); const c = $('cuenta'), el = $('eliEstado'); if(c) c.innerHTML = cuentaHTML(); if(el) el.textContent = nube.estado; pintarEntrada(); },
-  marca:() => marcaSemana() ? { semana:save.semana.n, metros:marcaSemana(), nombre:save.nombre, skin:save.foto } : null,
+  alCambiar(){
+    if(nube.probadora && save.skins.length < SKINS.length){ guardar(); refrescarMenu(); } // acaba de entrar, o hay animales nuevos
+    cuentaEquipos(); const c = $('cuenta'), el = $('eliEstado'); if(c) c.innerHTML = cuentaHTML(); if(el) el.textContent = nube.estado; pintarEntrada();
+  },
+  // la cuenta de prueba no compite: con objetos sin límite le quitaría el puesto y el premio a los demás
+  marca:() => marcaSemana() && !nube.probadora ? { semana:save.semana.n, metros:marcaSemana(), nombre:save.nombre, skin:save.foto } : null,
   perfil:() => save,
   premiada:() => save.premiada,
   puedePremiar:() => estado === 'menu' && !panelActual && $('entrar').classList.contains('oculto') && $('actualizar').classList.contains('oculto'),
