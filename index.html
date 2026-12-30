@@ -3616,7 +3616,7 @@ async function abrirJugador(){
 function expulsarHTML(v){
   const e = equipos.equipo;
   if(v.yo || !nube.uid || e?.jefe !== nube.uid || !e.miembros.some(m => m.uid === v.id)) return '';
-  return `${equipos.error ? `<p class="eq-error" role="alert">${esc(equipos.error)}</p>` : ''}<button class="btn ${v.confirmar ? 'peligro' : 'suave'}" data-accion="visto-expulsar" ${equipos.ocupado ? 'disabled' : ''}>${v.confirmar ? 'Toca otra vez para expulsar' : 'Expulsar del equipo'}</button>`;
+  return `${equipos.error ? `<p class="eq-error" role="alert">${esc(equipos.error)}</p>` : ''}${v.confirmar ? '<p class="j-nota">El código del equipo cambiará, y sin él no podrá volver hasta pasadas 48 horas.</p>' : ''}<button class="btn ${v.confirmar ? 'peligro' : 'suave'}" data-accion="visto-expulsar" ${equipos.ocupado ? 'disabled' : ''}>${v.confirmar ? 'Toca otra vez para expulsar' : 'Expulsar del equipo'}</button>`;
 }
 function equipoDeHTML(uid){
   for(const e of [equipos.equipo, visto.desde === 'equipo' ? equipoVisto.equipo : eq.hallado]){
@@ -3981,7 +3981,7 @@ function eqJugadoresHTML(e, semana, desde){
 const miEquipoHTML = (e, error, quieto) => `<div class="eq-cab eq-mio">${eqBarra('Equipos')}
     <div class="eq-id">${escudoHTML(e.escudo)}<div><h3>${esc(e.nombre)}</h3>${e.descripcion ? `<p>${esc(e.descripcion)}</p>` : ''}</div></div>${eqPuestoHTML(eq)}</div>
   <div class="eq">${eqJugadoresHTML(e, eq.semana, 'equipos')}
-    <div class="eq-codigo"><div><small>Código para unirse</small><b>${e.codigo}</b></div>
+    <div class="eq-codigo"><div><small>Código para unirse</small><b>${e.invitacion}</b></div>
       <button class="btn" data-accion="eq-compartir">${eq.copiado ? 'Copiado' : navigator.share ? 'Compartir' : 'Copiar'}</button></div>${error}
     <div class="eq-botones">${e.jefe === nube.uid ? `<button class="btn suave" data-accion="eq-editar" ${quieto}>Editar</button>` : denunciaEquipoHTML(e)}
       <button class="btn ${eq.confirmar ? 'peligro' : 'suave'}" data-accion="eq-salir" ${quieto}>${!eq.confirmar ? 'Salir del equipo' : e.miembros.length === 1 ? 'Toca otra vez: el equipo se borrará' : 'Toca otra vez para salir'}</button></div></div>`;
@@ -4068,7 +4068,7 @@ async function accionEquipos(a, d){
   else if(a === 'eq-entrar'){ if(await equipos.unirse(eq.hallado.codigo)){ sfx.fabricar(); verEquipos(null); cargarSemana(); } }
   else if(a === 'eq-salir'){ if(confirmado) await equipos.salir(); else eq.confirmar = true; }
   else if(a === 'eq-compartir'){
-    const { nombre, codigo } = equipos.equipo, text = `Únete a mi equipo «${nombre}» en Sendero con el código ${codigo}`;
+    const { nombre, invitacion:codigo } = equipos.equipo, text = `Únete a mi equipo «${nombre}» en Sendero con el código ${codigo}`;
     try{ if(navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(codigo); eq.copiado = true; } }
     catch(e){ if(e.name !== 'AbortError') eq.aviso = 'No se ha podido copiar. Apunta el código.'; }
   }

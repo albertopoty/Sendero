@@ -39,8 +39,9 @@ export function crearEquipos(nube, { ficha, alCambiar }){
 
   const leerEquipo = async codigo => { const d = await nube.leer(`equipos/${codigo}`); return d && deDocumento(d); };
   function deDocumento(d){
-    const { miembros, ...datos } = deCampos(d.fields);
-    return { codigo:d.name.split('/').pop(), ...datos, miembros:porAntiguedad(miembros).map(([uid, m]) => ({ uid, ...m, jefe:uid === datos.jefe, yo:uid === nube.uid })) };
+    // `codigo` es el id del documento, que no cambia; `invitacion`, el código que se enseña y con el que se entra
+    const { miembros, ...datos } = deCampos(d.fields), codigo = d.name.split('/').pop();
+    return { codigo, invitacion:codigo, ...datos, miembros:porAntiguedad(miembros).map(([uid, m]) => ({ uid, ...m, jefe:uid === datos.jefe, yo:uid === nube.uid })) };
   }
   async function leerMio(uid){
     const d = await nube.leer(`equipoDe/${uid}`);
@@ -104,7 +105,10 @@ export function crearEquipos(nube, { ficha, alCambiar }){
     await hacer(async () => {
       const codigo = limpiarCodigo(texto);
       if(codigo.length < LARGO.codigo) throw new Aviso(`El código tiene ${LARGO.codigo} letras y números.`);
-      hallado = await leerEquipo(codigo);
+      const [d] = await nube.consultar({ from:[{ collectionId:'equipos' }], limit:1,
+        where:{ fieldFilter:{ field:{ fieldPath:'invitacion' }, op:'EQUAL', value:{ stringValue:codigo } } } });
+      hallado = d ? deDocumento(d) : await leerEquipo(codigo);
+      if(hallado?.invitacion !== codigo) hallado = null; // el primer código, que ya se cambió
       if(!hallado) throw new Aviso('No hay ningún equipo con ese código.');
     });
     return hallado;
@@ -166,11 +170,12 @@ export function crearEquipos(nube, { ficha, alCambiar }){
     Object.assign(equipo, datos);
   });
 
-  // Solo el jefe
+  // Solo el jefe. El código cambia, para que el expulsado no pueda volver con el que ya conoce
   const expulsar = quien => hacer(async uid => {
     const { codigo, expulsados = {} } = equipo, pasados = Object.keys(expulsados).filter(x => x !== quien && !finVeto(expulsados[x])); // ya no hacen falta
+    const invitacion = codigoNuevo();
     try{
-      await nube.confirmar([{ ruta:`equipos/${codigo}`, campos:{}, mascara:[campoMio(quien), ...pasados.map(campoExpulsado)],
+      await nube.confirmar([{ ruta:`equipos/${codigo}`, campos:aCampos({ invitacion }), mascara:['invitacion', campoMio(quien), ...pasados.map(campoExpulsado)],
         ahora:campoExpulsado(quien), existe:true }, { borrar:`equipoDe/${quien}` }]);
     }catch(e){
       if(!e.estado) throw e;
@@ -179,6 +184,7 @@ export function crearEquipos(nube, { ficha, alCambiar }){
       return;
     }
     equipo.miembros = equipo.miembros.filter(m => m.uid !== quien);
+    equipo.invitacion = invitacion;
   });
 
   const salir = () => hacer(async uid => {
