@@ -601,8 +601,8 @@ import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS } from './equipos.js';
 
 // NOMBRE_VERSION es la que se enseña; VERSION, el número interno que se compara para obligar a actualizar y que nunca puede bajar
 // (la 1.16.0 ya estaba publicada cuando se empezó a llamarlas 0.26.x). Sube las dos a la vez que version.json.
-const NOMBRE_VERSION = '0.26.19';
-const VERSION = '1.19.0';
+const NOMBRE_VERSION = '0.26.24';
+const VERSION = '1.24.0';
 
 /* =========================================================
    Guardado
@@ -756,6 +756,11 @@ const SKINS = [
   { id:'caballo', nombre:'Caballo alazán', variante:'Alazán', coste:{ monedas:1000 }, main:0xa8582b, light:0xf6ead8, dark:0x3a2214, especie:'caballo' },
   { id:'tordo', nombre:'Caballo tordo', variante:'Tordo', coste:{ concha:50 }, main:0xcdd0d6, light:0xf7f8fa, dark:0x585c64, especie:'caballo' },
 ];
+// Aviso «¡nuevo!» de la barra: sale cuando una actualización añade algo a SKINS y se quita al entrar en Apariencia.
+// Se guarda cuántas había la última vez, en los ajustes porque es de cada dispositivo. Quien empieza de cero no tiene novedades;
+// las partidas anteriores a este aviso parten de las 26 que ya había.
+POR_DEFECTO.ajustes.skinsVistas = SKINS.length;
+save.ajustes.skinsVistas ??= save.rev ? 26 : SKINS.length;
 // Consumibles de la Forja: se forjan con objetos y se gastan en la carrera.
 // Para subir de nivel se pone el consumible en el centro de la mesa, con los objetos de su receta alrededor.
 const RANGOS = ['I', 'II', 'III'];
@@ -808,8 +813,6 @@ const baseDe = s => deEspecie(s.especie || 'zorro')[0];
 // Antes las variantes se compraban sueltas: quien tenga alguna tiene también su animal base
 const esSuya = s => save.skins.includes(s.id) || (s === baseDe(s) && deEspecie(s.especie || 'zorro').some(v => save.skins.includes(v.id)));
 const desbloqueable = s => !esSuya(s) && (s === baseDe(s) || esSuya(baseDe(s))) && tiene(s.coste);
-// Aviso del menú: un animal o una variante que ya se pueda desbloquear
-const hayDesbloqueable = () => SKINS.some(desbloqueable);
 // Animales en el orden en que salen en Apariencia
 const ESPECIES = [{ id:'zorro', nombre:'Zorro' }, { id:'gato', nombre:'Gato' }, { id:'perro', nombre:'Perro' },
   { id:'cerdo', nombre:'Cerdo' }, { id:'ardilla', nombre:'Ardilla' }, { id:'oso', nombre:'Oso' },
@@ -3303,9 +3306,6 @@ function cambiarMapa(paso){
 }
 $('mapaAnt').onclick = () => cambiarMapa(-1);
 $('mapaSig').onclick = () => cambiarMapa(1);
-function refrescarAvisos(){
-  $('aparienciaAviso').classList.toggle('oculto', !hayDesbloqueable());
-}
 // Tres huecos sobre el mapa con lo que se lleva a la carrera; al tocarlos se elige
 const unidades = id => save.consumibles[id].reduce((a, b) => a + b, 0);
 function refrescarElegidos(){
@@ -3328,7 +3328,7 @@ function refrescarMenu(){
   $('mNombre').textContent = save.nombre;
   $('mRecord').textContent = save.record;
   $('mMonedas').textContent = save.monedas;
-  refrescarAvisos();
+  $('aparienciaAviso').classList.toggle('oculto', SKINS.length <= save.ajustes.skinsVistas);
   $('iconoApariencia').innerHTML = cabezaDe(save.skin);
   $('mAvatar').innerHTML = cabezaDe(save.foto);
 }
@@ -4048,6 +4048,7 @@ function abrirPanel(tipo, datos){
   velo.classList.remove('oculto');
   marcarMenu();
   if(tipo === 'equipos') entrarEnEquipos();
+  if(tipo === 'apariencia' && save.ajustes.skinsVistas < SKINS.length){ save.ajustes.skinsVistas = SKINS.length; guardar(); refrescarMenu(); }
 }
 // ---------- Barra común: cada pestaña abre el panel con su mismo nombre, salvo Inicio ----------
 const nav = $('nav'), MENUS = [...nav.children].map(b => b.dataset.menu);
@@ -4095,7 +4096,6 @@ function repintarPanel(){
   panel.innerHTML = PANELES[panelActual]();
   panel.scrollTop = alto;
   panel.querySelectorAll('.variantes').forEach((f, i) => { f.scrollLeft = filas[i] || 0; });
-  refrescarAvisos();
 }
 function apuntarNombre(){
   const v = ($('inNombre')?.value || '').trim();
