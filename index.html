@@ -601,8 +601,8 @@ import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS } from './equipos.js';
 
 // NOMBRE_VERSION es la que se enseña; VERSION, el número interno que se compara para obligar a actualizar y que nunca puede bajar
 // (la 1.16.0 ya estaba publicada cuando se empezó a llamarlas 0.26.x). Sube las dos a la vez que version.json.
-const NOMBRE_VERSION = '0.26.17';
-const VERSION = '1.17.0';
+const NOMBRE_VERSION = '0.26.18';
+const VERSION = '1.18.0';
 
 /* =========================================================
    Guardado
@@ -1797,8 +1797,45 @@ let filaZ = 0, decorZ = 0, fase = 0, tiempo = 0, mezclaCam = 0, tChoque = 0;
 let altCam = 0;               // cuánto ha subido la cámara al correr por una meseta
 const decor = [], obst = [], monedas = [];
 
-const matMoneda = new THREE.MeshStandardMaterial({ color:0xffc83d, emissive:0x6a4300, metalness:0.55, roughness:0.35, flatShading:true });
-const geoMoneda = new THREE.CylinderGeometry(0.32, 0.32, 0.08, 12); geoMoneda.rotateX(Math.PI / 2);
+// Moneda de oro: canto redondeado, borde en relieve y una estrella en cada cara; refleja el mismo entorno que los animales de metal
+const matMoneda = new THREE.MeshStandardMaterial({ color:0xffffff, vertexColors:true, emissive:0xd08a00, emissiveIntensity:0.6, metalness:0.75, roughness:0.26, envMap:reflejo, envMapIntensity:1.25 });
+const geoMoneda = (() => {
+  const perfil = [[0, -.03], [.255, -.03], [.275, -.055], [.32, -.055], [.345, -.03], [.345, .03], [.32, .055], [.275, .055], [.255, .03], [0, .03]];
+  const disco = new THREE.LatheGeometry(perfil.map(([x, y]) => new THREE.Vector2(x, y)), 24).toNonIndexed(); disco.rotateX(Math.PI / 2);
+  const f = new THREE.Shape();
+  for(let i = 0; i < 10; i++){ const a = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? .085 : .19; f[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); }
+  const estrella = new THREE.ExtrudeGeometry(f, { depth:.08, bevelEnabled:true, bevelThickness:.012, bevelSize:.012, bevelSegments:1 }); estrella.translate(0, 0, -.04);
+  const pintar = (g, color) => { // el fondo de la cara, más oscuro que el borde y la estrella
+    const p = g.attributes.position, c = new Float32Array(p.count * 3);
+    for(let i = 0; i < p.count; i++) color(Math.hypot(p.getX(i), p.getY(i))).toArray(c, i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
+  };
+  const claro = new THREE.Color(0xffd02e), hondo = new THREE.Color(0xf0a010);
+  return mergeGeometries([pintar(disco, d => d < .26 ? hondo : claro), pintar(estrella, () => new THREE.Color(0xfff2a0))], false);
+})();
+// Destello de cuatro puntas que salta de vez en cuando en cada moneda
+const matDestello = new THREE.SpriteMaterial({ transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, map:(() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(.35, '#fff3b8'); g.addColorStop(1, 'rgba(255,214,90,0)');
+  x.fillStyle = g; x.beginPath(); x.moveTo(32, 0);
+  for(const [a, b] of [[64, 32], [32, 64], [0, 32], [32, 0]]) x.quadraticCurveTo(32, 32, a, b);
+  x.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})() });
+const PASO_MONEDAS = 4.2;     // metros entre monedas seguidas: más juntas parecen un tronco
+function crearMoneda(){
+  const g = new THREE.Group(), destello = new THREE.Sprite(matDestello);
+  destello.position.set(-.15, .19, .4); destello.visible = false;
+  g.add(new THREE.Mesh(geoMoneda, matMoneda), destello); return g;
+}
+function animarMoneda(m){
+  const [disco, destello] = m.children, { fase, chispa } = m.userData;
+  disco.rotation.y = tiempo * 3.2 + fase;
+  const k = ((tiempo + chispa) % 1.8) / 0.45;  // un destello de 0,45 s cada 1,8 s
+  destello.visible = k < 1;
+  if(k < 1){ destello.scale.setScalar(.05 + .75 * Math.sin(k * Math.PI)); }
+}
 const reservaMonedas = [];
 
 /* ---------- Biomas y decorado ---------- */
@@ -2178,7 +2215,8 @@ function ponerMoneda(carril, z, y){
   for(const o of obst) if(monedaDentro(o, x, y, z)) return;
   if(sobreArena(x, y, z)) return;
   for(const ob of objetosMapa){ const p = ob.g.position; if(Math.abs(p.x - x) < 0.5 && Math.abs(p.z - z) < 1.6) return; }
-  const m = reservaMonedas.pop() || new THREE.Mesh(geoMoneda, matMoneda);
+  const m = reservaMonedas.pop() || crearMoneda();
+  m.userData.fase = -z * 0.25; m.userData.chispa = rnd(0, 1.8); // giran en ola, no todas de canto a la vez
   m.position.set(x, y, z); scene.add(m);
   monedas.push(m);
 }
@@ -2217,7 +2255,8 @@ function elegirPatron(){
   if(Math.random() < dificultad() * 0.45) return r < 0.4 ? 'puerta' : r < 0.75 ? 'mixto' : 'roca2'; // filas que obligan a moverse
   return r < 0.1 ? 'roca1' : r < 0.2 ? 'roca2' : r < 0.32 ? 'troncoLargo' : r < 0.47 ? 'rocaDoble' : r < 0.64 ? 'pasillo' : r < 0.82 ? 'slalom' : 'mixto';
 }
-function monedasEnCarril(c, z, n, paso = 2.4){ for(let i = 0; i < n; i++) ponerMoneda(c, z - i * paso, 0.9); }
+// Hilera de monedas que cabe en `largo` metros a partir de z
+function monedasEnCarril(c, z, largo, y = 0.9){ for(let d = 0; d <= largo; d += PASO_MONEDAS) ponerMoneda(c, z - d, y); }
 // Patrones largos: devuelven los metros extra que ocupan
 function patronPasillo(z){
   // dos carriles bloqueados por troncos a lo largo; el libre puede tener un tronco que saltar
@@ -2227,9 +2266,9 @@ function patronPasillo(z){
   const bloqueados = [-1, 0, 1].filter(c => c !== libre);
   for(const c of bloqueados) L = ponerTroncoCarril(c, z, iL);
   // premio para quien salte encima: monedas sobre uno de los troncos
-  if(Math.random() < 0.45){ const c = pick(bloqueados); for(let i = 1; i < Math.floor(L / 3); i++) ponerMoneda(c, z - i * 3, 1.8); }
+  if(Math.random() < 0.65) monedasEnCarril(pick(bloqueados), z - 3, L - 5, 1.8);
   if(tJuego > 30 && Math.random() < 0.6){ ponerObst('tronco', libre, z - L / 2); saltoObligado = true; }
-  if(Math.random() < 0.6) monedasEnCarril(libre, z - 1, Math.floor(L / 3.5), 3.5);
+  if(Math.random() < 0.85) monedasEnCarril(libre, z - 1, L - 3);
   return L;
 }
 function patronSlalom(z){
@@ -2240,7 +2279,7 @@ function patronSlalom(z){
     const zk = z - k * paso;
     ponerTroncoCarril(lado, zk, 0);
     if(k % 2 === 1) ponerObst('tronco', 0, zk - 4);
-    else if(Math.random() < 0.6) monedasEnCarril(-lado, zk - 1, 2);
+    else if(Math.random() < 0.85) monedasEnCarril(-lado, zk - 1, PASO_MONEDAS);
     lado = -lado;
   }
   carrilSeguro = lado; // el lado contrario al último tronco
@@ -2257,7 +2296,7 @@ function patronHielo(z){
     ponerObst('roca', carriles[0], z - L * 0.6); libres = carriles.slice(1);
   }
   carrilSeguro = pick(libres);
-  monedasEnCarril(carrilSeguro, z - 3, Math.floor((L - 6) / 3), 3);
+  monedasEnCarril(carrilSeguro, z - 3, L - 8);
   return L + vel * 0.2; // se sale del hielo lanzado: un poco más de sitio
 }
 /* ---------- Mesetas: terreno elevado, pasados los 5.000 m ----------
@@ -2514,12 +2553,12 @@ function generarFila(z, hueco){
   }
 
   // Monedas: en un carril que no tenga roca; arco si hay que saltar
-  if(Math.random() < 0.55){
+  if(Math.random() < 0.8){ // hileras más cortas pero más a menudo: por carrera salen casi las mismas monedas
     const libres = carriles.filter(c => ocupado[c] !== 'roca');
     const c = pick(libres);
-    if(ocupado[c]) for(let k = -3; k <= 3; k += 1.5) ponerMoneda(c, z + k, 0.9 + 1.0 * (1 - (k / 3) ** 2));
-    const n = THREE.MathUtils.clamp(Math.floor((hueco - 10) / 3.5), 2, 5);
-    for(let i = 0; i < n; i++) ponerMoneda(c, z - 5 - i * 2.4, 0.9);
+    if(ocupado[c]) for(let k = -3; k <= 3; k += 3) ponerMoneda(c, z + k, 0.9 + 1.0 * (1 - (k / 3) ** 2));
+    const inicio = ocupado[c] ? 3 + PASO_MONEDAS : 5; // tras el arco, a la misma distancia
+    monedasEnCarril(c, z - inicio, THREE.MathUtils.clamp(hueco - inicio - 5, PASO_MONEDAS, PASO_MONEDAS * 3));
   }
   // objeto de forja: mucho más raro; si toca, ocupa el sitio del objeto del mapa, que sale en la fila siguiente
   if(z < proxUsoZ){
@@ -3068,7 +3107,7 @@ function bucle(ahora){
       if(estado === 'choque' && tChoque > 0.9) finPartida();
     }
   }
-  for(const m of monedas) m.rotation.y = tiempo * 3.5;
+  for(const m of monedas) animarMoneda(m);
   texOndas.rotation = tiempo * 0.6;   // las ondas de la arena movediza giran despacio
   for(const ob of objetosMapa){
     ob.g.position.y = 1.15 + ob.base + Math.sin(tiempo * 3 + ob.g.position.z) * 0.12;
