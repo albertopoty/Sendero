@@ -2269,11 +2269,12 @@ function monedasEnCarril(c, z, largo, y = 0.9){
   grupoMonedas(hilera(c, z, n <= caben ? n : caben >= 3 ? 3 : 2, y));
 }
 // Si un obstáculo o un objeto le ha quitado monedas a un grupo, se queda el trozo seguido más largo, otra vez de 2, 3 o 5.
-// Solo se miran las que aún están lejos, para no tocar un grupo que se está cogiendo.
+// Solo se miran los grupos que aún están lejos, para no tocar un grupo que se está cogiendo.
 function cuadrarGrupos(){
   const grupos = new Map();
-  for(const m of monedas) if(m.userData.grupo && m.position.z < P.z - 40){ const g = m.userData.grupo; if(!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(m); }
+  for(const m of monedas) if(m.userData.grupo){ const g = m.userData.grupo; if(!grupos.has(g)) grupos.set(g, []); grupos.get(g).push(m); }
   for(const ms of grupos.values()){
+    if(ms.some(m => m.position.z > P.z - 40)) continue; // si una ya está cerca, el grupo entero se queda como está
     ms.sort((a, b) => a.userData.puesto - b.userData.puesto);
     let mejor = [], tramo = [];
     for(const m of ms){
