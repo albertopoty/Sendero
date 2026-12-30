@@ -2718,11 +2718,73 @@ function tono(t, nota, dur, tipo, vol, destino, ataque = 0.01, filtro = 0){
   if(filtro){ const f = actx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filtro; o.connect(f); salida = f; }
   salida.connect(g).connect(destino); o.start(t); o.stop(t + dur + 0.05);
 }
-function bombo(t, destino){
+// Tambor afinado: el tono cae de una frecuencia a otra (bombo, timbales, congas)
+function tambor(t, desde, hasta, dur, vol, destino){
   const o = actx.createOscillator(), g = actx.createGain();
-  o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.13);
-  g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
-  o.connect(g).connect(destino); o.start(t); o.stop(t + 0.2);
+  o.frequency.setValueAtTime(desde, t); o.frequency.exponentialRampToValueAtTime(hasta, t + dur * 0.7);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(destino); o.start(t); o.stop(t + dur + 0.02);
+}
+// Partitura de los mapas. Nota: 'F#5.3' = fa sostenido de la octava 5 durante 3 semicorcheas; '-' es silencio. Cada compás suma 16.
+const SEMITONO = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+const altura = s => SEMITONO[s[0]] + (s[1] === '#' ? 1 : s[1] === 'b' ? -1 : 0);
+// 'Dm' -> [fundamental, tercera, quinta] en notas MIDI, desde el do 48
+const acorde = s => { const f = 48 + altura(s); return [f, f + (s.endsWith('m') ? 3 : 4), f + 7]; };
+function leerMelodia(compases){
+  const notas = [];
+  compases.forEach((compas, c) => {
+    let p = c * 16;
+    for(const n of compas.split(' ')){
+      const [nota, dur] = n.split('.');
+      if(nota !== '-') notas[p] = [12 * (+nota.at(-1) + 1) + altura(nota), +dur];
+      p += +dur;
+    }
+  });
+  return notas;
+}
+// Percusión: qué toca cada letra de los ritmos
+const GOLPES = {
+  bombo:  (t, d, v) => tambor(t, 150, 44, 0.18, 0.5 * v, d),
+  caja:   (t, d, v) => { golpe(t, 2000, 0.6, 0.13, 0.22 * v, d); tambor(t, 230, 150, 0.09, 0.12 * v, d); },
+  palmas: (t, d, v) => { golpe(t, 1400, 1.2, 0.04, 0.16 * v, d); golpe(t + 0.018, 1500, 1.1, 0.12, 0.2 * v, d); },
+  plato:  (t, d, v) => golpe(t, 8500, 0.8, 0.045, 0.1 * v, d),
+  abierto:(t, d, v) => golpe(t, 7500, 0.6, 0.16, 0.11 * v, d),
+  grave:  (t, d, v) => tambor(t, 135, 75, 0.24, 0.34 * v, d),
+  agudo:  (t, d, v) => tambor(t, 290, 185, 0.13, 0.2 * v, d),
+  madera: (t, d, v) => tono(t, 91, 0.05, 'triangle', 0.09 * v, d, 0.002),
+};
+// Timbres: (instante, nota, segundos, destino, volumen)
+const TIMBRES = {
+  banjo:   (t, n, s, d, v) => { tono(t, n, 0.2, 'sawtooth', 0.075 * v, d, 0.003, 3200); tono(t, n + 12, 0.08, 'triangle', 0.04 * v, d, 0.002); },
+  violin:  (t, n, s, d, v) => { tono(t, n, s + 0.06, 'sawtooth', 0.06 * v, d, 0.02, 2600); tono(t, n + 0.08, s + 0.06, 'sawtooth', 0.045 * v, d, 0.02, 2600); },
+  marimba: (t, n, s, d, v) => { tono(t, n, 0.24, 'sine', 0.13 * v, d, 0.003); tono(t, n + 24, 0.06, 'sine', 0.05 * v, d, 0.002); },
+  flauta:  (t, n, s, d, v) => { tono(t, n, s + 0.08, 'triangle', 0.12 * v, d, 0.025); tono(t, n, s + 0.04, 'square', 0.025 * v, d, 0.025, 2400); golpe(t, 3200, 1, 0.05, 0.03 * v, d); },
+  campana: (t, n, s, d, v) => { tono(t, n, s + 0.35, 'sine', 0.1 * v, d, 0.003); tono(t, n + 12, s + 0.15, 'sine', 0.04 * v, d, 0.003); tono(t, n + 19, 0.12, 'sine', 0.03 * v, d, 0.002); },
+  sinte:   (t, n, s, d, v) => { tono(t, n - 0.09, s + 0.03, 'sawtooth', 0.045 * v, d, 0.006, 3400); tono(t, n + 0.09, s + 0.03, 'sawtooth', 0.045 * v, d, 0.006, 3400); },
+  metal:   (t, n, s, d, v) => { tono(t, n, s + 0.16, 'sine', 0.12 * v, d, 0.004); tono(t, n + 12.05, s + 0.06, 'triangle', 0.045 * v, d, 0.004); tono(t, n + 19, 0.07, 'sine', 0.03 * v, d, 0.002); },
+  viento:  (t, n, s, d, v) => { tono(t, n, s * 0.9 + 0.03, 'sawtooth', 0.055 * v, d, 0.012, 2300); tono(t, n, s * 0.9 + 0.03, 'square', 0.025 * v, d, 0.012, 1800); },
+};
+// Toca un paso de la pista de un mapa. En las cadenas, 'X' es golpe fuerte, 'x' flojo y '.' silencio; en `bajo` y `arpegio`,
+// el número es la nota del acorde (0 fundamental, 1 tercera, 2 quinta, 3 octava). La segunda vuelta cambia el instrumento
+// de la melodía y añade una segunda voz, para que una carrera larga no suene siempre igual.
+function pasoMapa(t, i, ac, d){
+  const p = i % 16, compas = Math.floor(i / 16), total = this.acordes.length, segunda = Math.floor(compas / total) % 2 === 1;
+  const sem = 15 / this.bpm, nota = c => c === '3' ? ac[0] + 12 : ac[+c];
+  const redoble = compas % 8 === 7 && p >= 8;
+  for(const [quien, ritmo] of Object.entries(redoble ? this.redoble : this.ritmo)){
+    const c = ritmo[p]; if(c !== '.') GOLPES[quien](t, d, c === 'X' ? 1 : 0.55);
+  }
+  if(p === 0 && compas % 8 === 0) golpe(t, 6000, 0.4, 0.7, 0.16, d);
+  const b = this.bajo[p];
+  if(b !== '.') tono(t, nota(b) - 12, sem * 1.7, 'sawtooth', 0.17, d, 0.005, 650);
+  const a = this.arpegio[p];
+  if(a !== '.') TIMBRES[this.acompana](t, nota(a) + 12, sem, d, 0.5);
+  if(this.golpeAcorde?.[p] === 'X') for(const n of ac) TIMBRES[this.acompana](t, n + 12, sem, d, 0.45);
+  const m = this.melodia[i % (total * 16)];
+  if(m){
+    TIMBRES[this.voces[segunda ? 1 : 0]](t, m[0], m[1] * sem, d, 1);
+    if(segunda) TIMBRES[this.voces[0]](t, m[0] - 12, m[1] * sem, d, 0.55);
+  }
 }
 // Acordes (notas MIDI) de cada pista: 1 compás por acorde
 const PISTAS = {
@@ -2735,20 +2797,50 @@ const PISTAS = {
       if(p === 0){ tono(t, ac[0] - 12, 2.8, 'sine', 0.13, d, 0.4); tono(t, ac[2] - 12, 2.8, 'sine', 0.06, d, 0.4); }
       if(p === 4) tono(t, ac[1], 1.4, 'sine', 0.04, d, 0.2);
     } },
-  // partida: más acción (138 bpm, semicorcheas): bombo, platillo, bajo y melodía
-  juego: { bpm:138, pasosCompas:16, vol:0.42,
-    acordes:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],
-    melodia:[12,null,7,null,10,12,null,7, 5,null,7,null,3,null,0,null],
-    paso(t, i, ac, d){
-      const p = i % 16, compas = Math.floor(i / 16) % 4;
-      if(p % 4 === 0) bombo(t, d);
-      if(p % 4 === 2) golpe(t, 7000, 0.8, 0.05, 0.07, d);
-      if(p === 4 || p === 12) golpe(t, 1800, 0.7, 0.12, 0.12, d);
-      if(p % 2 === 0) tono(t, ac[0] - 24 + (p % 8 === 6 ? 12 : 0), 0.2, 'square', 0.09, d, 0.005, 700);
-      const m = this.melodia[(p + compas * 4) % 16];
-      if(compas % 2 === 1 && m !== null) tono(t, ac[0] + m, 0.18, 'square', 0.045, d, 0.005, 2600);
-      if(p % 4 === 0) tono(t, ac[(p / 4) % 3] + 12, 0.12, 'triangle', 0.05, d, 0.005);
-    } },
+  // Campo: fiesta campestre en sol mayor, banjo, violín y palmas
+  campo: { bpm:152, pasosCompas:16, vol:0.5, paso:pasoMapa, voces:['violin', 'banjo'], acompana:'banjo',
+    acordes:'G C G D G C D G Em C G D Em C D D'.split(' ').map(acorde),
+    ritmo:{ bombo:'X...X...X...X.x.', palmas:'....X.......X...', plato:'x.X.x.X.x.X.x.X.' },
+    redoble:{ bombo:'X...X...X...X...', caja:'........x.xxX.XX', plato:'x.X.x.X.x.X.x.X.' },
+    bajo:'0...2...0...2.1.', arpegio:'..01230.2.012302',
+    melodia:leerMelodia([
+      'D5.2 B4.2 D5.2 G5.4 E5.2 D5.4', 'E5.2 G5.2 E5.2 C5.4 E5.2 G5.4', 'D5.2 B4.2 D5.2 G5.4 A5.2 B5.4', 'A5.2 F#5.2 D5.2 A5.6 -.4',
+      'B5.2 A5.2 G5.2 D5.4 G5.2 B5.4', 'C6.2 B5.2 G5.2 E5.4 G5.2 E5.4', 'D5.2 F#5.2 A5.2 C6.4 A5.2 F#5.4', 'G5.6 D5.2 G5.4 -.4',
+      'E5.2 E5.2 G5.2 B5.6 A5.2 G5.2', 'E5.2 E5.2 G5.2 C6.6 B5.2 G5.2', 'D5.2 D5.2 G5.2 B5.6 A5.2 G5.2', 'F#5.2 A5.2 D6.2 A5.6 -.4',
+      'G5.2 B5.2 E6.2 B5.4 G5.2 B5.4', 'G5.2 C6.2 E6.2 C6.4 G5.2 E5.4', 'D6.2 C6.2 A5.2 F#5.2 D5.2 F#5.2 A5.2 C6.2', 'D6.2 -.2 D6.2 -.2 D6.4 -.4']) },
+  // Bosque: tribal en re menor, tambores, marimba y flauta
+  bosque: { bpm:144, pasosCompas:16, vol:0.5, paso:pasoMapa, voces:['flauta', 'marimba'], acompana:'marimba',
+    acordes:'Dm Dm C Dm Dm F C Am Bb C Dm Dm Bb C A A'.split(' ').map(acorde),
+    ritmo:{ bombo:'X.....X.X.....X.', grave:'...X......xX....', agudo:'....X.xx....X.xX', madera:'x..x..x...x.x...', plato:'..x...x...x...x.' },
+    redoble:{ bombo:'X.....X.X...X...', grave:'...X....X.X.X.XX', agudo:'....X.xx.X.X.X.X' },
+    bajo:'0..0..3.0..0..2.', arpegio:'0.2.3.2.0.2.3.12',
+    melodia:leerMelodia([
+      'D5.3 F5.3 A5.2 G5.2 F5.2 D5.4', 'D5.3 F5.3 A5.2 C6.4 A5.4', 'G5.3 E5.3 C5.2 E5.2 G5.2 E5.4', 'F5.3 E5.3 D5.6 -.4',
+      'A5.3 D6.3 C6.2 A5.2 G5.2 A5.4', 'A5.3 C6.3 F5.2 A5.4 C6.4', 'G5.3 C6.3 B5.2 G5.2 E5.2 G5.4', 'A5.3 E5.3 C5.2 A4.4 -.4',
+      'D6.3 Bb5.3 F5.2 Bb5.4 D6.4', 'E6.3 C6.3 G5.2 C6.4 E6.4', 'F6.3 E6.3 D6.2 A5.4 D6.4', 'A5.2 G5.2 F5.2 E5.2 D5.4 -.4',
+      'D6.3 Bb5.3 F5.2 Bb5.2 C6.2 D6.4', 'E6.3 C6.3 G5.2 E6.2 D6.2 C6.4', 'C#6.3 A5.3 E5.2 A5.2 C#6.2 E6.4', 'E6.2 C#6.2 A5.2 G5.2 E5.2 C#5.2 A4.4']) },
+  // Nieve: electrónica rápida en mi menor, campanas de hielo y sintetizador
+  nieve: { bpm:164, pasosCompas:16, vol:0.5, paso:pasoMapa, voces:['campana', 'sinte'], acompana:'sinte',
+    acordes:'Em C G D Em C G D Am C Em D Am C B B'.split(' ').map(acorde),
+    ritmo:{ bombo:'X...X...X...X...', caja:'....X.......X...', abierto:'..X...X...X...X.', plato:'x..xx..xx..xx..x' },
+    redoble:{ bombo:'X...X...X...X...', caja:'........X.X.XXXX', plato:'x..xx..xx..xx..x' },
+    bajo:'..00..03..00..03', arpegio:'0.1.2.3.0.1.2.3.',
+    melodia:leerMelodia([
+      'B5.2 E6.2 B5.2 G5.2 B5.4 E6.4', 'C6.2 E6.2 C6.2 G5.2 C6.4 E6.4', 'D6.2 G6.2 D6.2 B5.2 D6.4 G6.4', 'F#6.4 E6.4 D6.4 A5.4',
+      'B5.2 E6.2 G6.2 E6.2 B5.4 G6.4', 'E6.2 G6.2 E6.2 C6.2 G5.4 E6.4', 'D6.2 B5.2 D6.2 G6.2 F#6.4 D6.4', 'E6.4 D6.4 F#6.8',
+      'A5.6 C6.2 E6.6 C6.2', 'G5.6 C6.2 E6.6 G6.2', 'F#6.4 G6.4 E6.4 B5.4', 'A5.4 D6.4 F#6.8',
+      'E6.2 C6.2 A5.2 C6.2 E6.4 A6.4', 'G6.2 E6.2 C6.2 E6.2 G6.8', 'F#6.2 D#6.2 B5.2 D#6.2 F#6.4 B6.4', 'A6.2 F#6.2 D#6.2 B5.2 F#6.4 -.4']) },
+  // Playa: soca caribeña en fa mayor, tambores metálicos, vientos y congas
+  playa: { bpm:158, pasosCompas:16, vol:0.5, paso:pasoMapa, voces:['metal', 'viento'], acompana:'viento',
+    acordes:'F Bb C F F Bb C C Dm Bb F C Dm Bb C C'.split(' ').map(acorde),
+    ritmo:{ bombo:'X...X...X...X...', caja:'...X..X....X..X.', agudo:'x.....xx..x...xX', abierto:'..x...x...x...x.', plato:'x.xxx.xxx.xxx.xx' },
+    redoble:{ bombo:'X...X...X...X...', caja:'...X..X.X..X..XX', agudo:'x.....xxX.XX.XX.' },
+    bajo:'0..0..2.3..2..1.', arpegio:'................', golpeAcorde:'..X...X...X...X.',
+    melodia:leerMelodia([
+      'C5.3 F5.3 A5.2 C6.3 A5.3 F5.2', 'D6.3 Bb5.3 F5.2 D5.4 F5.4', 'E5.3 G5.3 C6.2 Bb5.3 G5.3 E5.2', 'F5.3 A5.3 F5.2 C5.4 -.4',
+      'C6.3 A5.3 C6.2 F6.3 C6.3 A5.2', 'D6.3 F6.3 D6.2 Bb5.4 D6.4', 'C6.2 Bb5.2 A5.2 G5.2 E5.3 G5.3 C6.2', 'E6.3 D6.3 C6.6 -.4',
+      'D6.2 D6.1 D6.3 A5.2 F5.3 A5.3 D6.2', 'D6.2 D6.1 D6.3 Bb5.2 F5.3 Bb5.3 D6.2', 'C6.2 C6.1 C6.3 A5.2 F5.3 A5.3 C6.2', 'G5.3 C6.3 E6.2 C6.4 -.4',
+      'F6.2 F6.1 F6.3 D6.2 A5.3 D6.3 F6.2', 'F6.2 D6.2 Bb5.2 D6.2 F6.3 D6.3 Bb5.2', 'E6.2 C6.2 G5.2 C6.2 E6.3 G6.3 E6.2', 'C6.2 -.2 C6.2 -.2 C6.4 -.4']) },
 };
 const musica = { actual:null, paso:0, siguiente:0, salida:null, temporizador:null };
 function programarMusica(){
@@ -2780,7 +2872,7 @@ function cambiarMusica(nombre){
 }
 function actualizarMusica(){
   const quiere = !save.ajustes.musica || !actx || actx.state !== 'running' ? null
-    : (estado === 'jugando' || estado === 'choque') ? 'juego' : estado === 'pausa' ? null : 'menu';
+    : (estado === 'jugando' || estado === 'choque') ? biomaEn(P.z) : estado === 'pausa' ? null : 'menu';
   if(quiere !== musica.actual) cambiarMusica(quiere);
 }
 function vibrar(ms){ if(save.ajustes.vibracion && navigator.vibrate) try{ navigator.vibrate(ms); }catch(e){} }
