@@ -34,6 +34,9 @@ Runner 3D low-poly (estilo Temple Run / Subway Surfers) hecho con Three.js en un
   - **En cada cambio que se publique hay que subir a la vez `VERSION` y `NOMBRE_VERSION` (index.html) y `version.json`** (`version` y `nombre`). El nombre es el que se enseña (0.26.17); `version` es el número interno que se compara (1.17.0) y nunca puede bajar; si no se suben, nadie recibe el aviso. El build falla si no coinciden.
 
   - El paquete de Google Play no usa nada de esto: pregunta a la tienda si hay versión nueva y se actualiza desde ella (`TiendaPlugin.java`).
+- **Idiomas**: español, inglés y francés. Sale el del dispositivo (con cualquier otro, inglés) y se cambia en Ajustes o en la ventana de entrar; la elección es de cada dispositivo (`save.ajustes.idioma`).
+  - En el código los textos van en español dentro de `tr()`, y sus traducciones, en la tabla de `idiomas.js`. Un texto nuevo necesita su fila: el build falla si falta (`scripts/comprobar-idiomas.mjs`). Los datos con nombre (`SKINS`, `MAPAS`…) se declaran con `traducibles()`.
+  - Las páginas de privacidad, condiciones y eliminar cuenta llevan los tres idiomas en el mismo archivo: si cambia uno, hay que cambiar los tres. Se abren en uno concreto con `?idioma=en`.
 - **Borrar progreso** (Ajustes): vacía la partida, quita la marca de esta semana de las clasificaciones de jugadores y de equipos, y saca al jugador de su equipo. Sin conexión queda anotado en la partida (`borrado`) y se hace al volver. Las semanas ya cerradas no se tocan, porque de ellas salen los premios de los demás.
 - **Eliminar la cuenta** (Ajustes, o `eliminar-cuenta.html` sin tener el juego): borra la cuenta, la partida, las marcas, las denuncias y el sitio en el equipo.
 - **Denunciar y ocultar**: en el perfil del jugador. Las denuncias llegan a la colección `denuncias` de Firestore y se revisan en la consola de Firebase: ahí se borra la marca o el equipo, y en *Authentication* se puede inhabilitar la cuenta.

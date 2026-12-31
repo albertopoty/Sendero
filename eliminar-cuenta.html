@@ -14,13 +14,14 @@
   a{color:#2f6127;font-weight:700}
   .fecha{margin:0 0 24px;opacity:.7}
   li{margin:6px 0}
+  .idiomas{margin:0 0 24px;font-size:15px}
   button{display:block;width:100%;margin:28px 0 0;padding:16px;border:0;border-radius:16px;background:#b93f3b;color:#fff;font:inherit;font-weight:800;cursor:pointer}
   button:disabled{opacity:.5;cursor:default}
-  #estado{min-height:1.6em;font-weight:700}
+  .estado{min-height:1.6em;font-weight:700}
 </style>
 </head>
 <body>
-<main>
+<main lang="es">
 <h1>Eliminar tu cuenta de Sendero</h1>
 <p>Aquí puedes borrar tu cuenta del juego Sendero y todos sus datos, sin tener el juego instalado. No se puede deshacer.</p>
 <p>Se borrarán:</p>
@@ -31,14 +32,46 @@
   <li>tu sitio en el equipo, y el equipo si no hay nadie más.</li>
 </ul>
 <p>Tu cuenta de Google no cambia. Para confirmar que eres tú, entra con la cuenta con la que juegas.</p>
-<button id="eliminar">Entrar con Google y eliminar mi cuenta</button>
-<p id="estado" role="status"></p>
+<button class="eliminar">Entrar con Google y eliminar mi cuenta</button>
+<p class="estado" role="status"></p>
 <p>También puedes hacerlo en el juego, en Ajustes → Eliminar cuenta. Más información en la <a href="privacidad.html">política de privacidad</a>.</p>
+</main>
+<main lang="en" hidden>
+<h1>Delete your Sendero account</h1>
+<p>Here you can delete your account for the game Sendero and all its data, without having the game installed. This can’t be undone.</p>
+<p>The following will be deleted:</p>
+<ul>
+  <li>your Sendero account (by Orion Club Games), with the name and email address Google gave us;</li>
+  <li>your saved game: coins, items, animals, best run and distance;</li>
+  <li>your ranking results and your reports;</li>
+  <li>your place in the team, and the team itself if there is nobody else in it.</li>
+</ul>
+<p>Your Google account doesn’t change. To confirm it’s you, sign in with the account you play with.</p>
+<button class="eliminar">Sign in with Google and delete my account</button>
+<p class="estado" role="status"></p>
+<p>You can also do it in the game, in Settings → Delete account. More information in the <a href="privacidad.html">privacy policy</a>.</p>
+</main>
+<main lang="fr" hidden>
+<h1>Supprimer ton compte Sendero</h1>
+<p>Ici, tu peux supprimer ton compte du jeu Sendero et toutes ses données, sans avoir le jeu installé. C’est irréversible.</p>
+<p>Seront supprimés :</p>
+<ul>
+  <li>ton compte Sendero (d’Orion Club Games), avec le nom et l’adresse e-mail que Google nous a donnés ;</li>
+  <li>ta partie : pièces, objets, animaux, record et distance ;</li>
+  <li>tes scores du classement et tes signalements ;</li>
+  <li>ta place dans l’équipe, et l’équipe s’il n’y a personne d’autre.</li>
+</ul>
+<p>Ton compte Google ne change pas. Pour confirmer que c’est bien toi, connecte-toi avec le compte avec lequel tu joues.</p>
+<button class="eliminar">Me connecter avec Google et supprimer mon compte</button>
+<p class="estado" role="status"></p>
+<p>Tu peux aussi le faire dans le jeu, dans Réglages → Supprimer le compte. Plus d’informations dans la <a href="privacidad.html">politique de confidentialité</a>.</p>
 </main>
 <script type="module">
 import { crearNube } from './nube.js';
 import { crearEquipos } from './equipos.js';
-const boton = document.getElementById('eliminar'), estado = document.getElementById('estado');
+import { paginaPorIdioma } from './idiomas.js';
+paginaPorIdioma();
+const pagina = document.querySelector('main:not([hidden])'), boton = pagina.querySelector('.eliminar'), estado = pagina.querySelector('.estado');
 const nube = crearNube({
   vaciar:() => localStorage.removeItem('sendero3d.v1'), // la partida guardada en este navegador
   enCarrera:() => false,

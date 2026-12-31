@@ -1,5 +1,5 @@
-const CACHE_NAME = 'sendero3d-v6';
-const ASSETS = ['./index.html', './nube.js', './equipos.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = 'sendero3d-v7';
+const ASSETS = ['./index.html', './nube.js', './equipos.js', './idiomas.js', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
