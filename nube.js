@@ -2,6 +2,7 @@
 // Para jugar hay que haber entrado una vez; después se juega también sin conexión y la partida se copia cuando se puede.
 // Se habla con Firebase por REST; de su SDK solo se usa, en la web, la ventana de Google.
 // Estos datos son públicos: lo que protege las partidas son las reglas de firestore.rules.
+import { tr } from './idiomas.js';
 const CONFIG = {
   apiKey:'AIzaSyCgXCD6VFv5Qvpr_TwHulo1mX2yW05BXZU',
   authDomain:'sendero-orion.firebaseapp.com',
@@ -68,7 +69,7 @@ export function crearNube(juego){
   let ventana = null;    // web: promesa con la función que abre la ventana de Google
   let sesion = null;     // { access, refresh, caduca, uid, nombre, correo, probadora, copia:{ version, contenido }, marca, perfil, repasada }; la versión es el updateTime de Firestore
   let conflicto = null;  // fila de la nube que choca con la partida de aquí
-  let estado = '';       // texto para el jugador
+  let estado = '';       // texto para el jugador, en español: se traduce al leerlo
   let lista = false;     // ya se sabe si había una sesión guardada
   let trayendo = false;  // acaba de entrar y aún no se sabe si la cuenta tenía partida
   let borrando = false;  // se está eliminando la cuenta: no se sincroniza
@@ -593,6 +594,6 @@ export function crearNube(juego){
     get probadora(){ return Boolean(sesion?.probadora && sesion.copia); },
     get lista(){ return lista; },
     get trayendo(){ return trayendo; },
-    get estado(){ return estado; },
+    get estado(){ return tr(estado); },
     get conflicto(){ return conflicto?.data || null; } };
 }

@@ -218,10 +218,6 @@
   .uso .cuantos{position:absolute;top:-4px;right:-4px;min-width:22px;padding:1px 5px;border-radius:999px;background:var(--verde);color:#fff;font-size:13px;font-weight:900;font-style:normal;line-height:1.5}
   .uso.agotado .cuantos{display:none}
   .uso .rango{right:auto;left:-4px}
-  /* nombre del objeto de forja recién cogido del camino */
-  #hAviso{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 92px);text-align:center;font-size:24px;font-weight:900;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35),0 0 12px rgba(0,0,0,.35);opacity:0;pointer-events:none}
-  #hAviso.ver{animation:aviso 1.6s}
-  @keyframes aviso{0%{opacity:0;transform:translateY(10px)}12%,75%{opacity:1;transform:none}100%{opacity:0}}
   @media (prefers-reduced-motion:reduce){
     .mesa.lista .halo,.mesa.nueva .hueco i,.btn.t-btn:not(:disabled),.mesa.forjando .rayos,.mesa.forjando .chispa,.mesa.forjando .canal.on .flujo{animation:none}
     .mesa.forjando .destello{animation-name:nada}
@@ -375,6 +371,9 @@
   .segmento{display:flex;background:var(--crema2);border-radius:12px;padding:3px}
   .segmento button{padding:7px 14px;border-radius:10px;font-weight:800;background:transparent}
   .segmento button.on{background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.1)}
+  .fila.idiomas{flex-wrap:wrap;gap:8px}
+  .idiomas .segmento{flex:1 1 100%}
+  .idiomas .segmento button{flex:1;padding:7px 4px}
   /* Apariencia: el animal base ocupa la columna izquierda y sus variantes, una fila a la derecha que se desliza si no caben */
   .familia{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;padding:8px;border-radius:20px;background:var(--crema2)}
   .familia+.familia{margin-top:12px}
@@ -483,6 +482,7 @@
   .version{text-align:center;font-size:12px;opacity:.5;margin-top:14px}
   /* ---------- Entrar con Google y actualización obligatoria ---------- */
   #entrar,#actualizar{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,30,20,.75)}
+  #entIdiomas{width:max-content;margin:12px auto 0;font-size:14px}
   #entrar .panel,#actualizar .panel{text-align:center}
   #entrar h2,#actualizar h2{display:block;margin:4px 0 10px}
   #entrar .texto,#actualizar p{margin:0 0 6px}
@@ -576,7 +576,6 @@
       <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
     </button>
   </div>
-  <div id="hAviso" role="status"></div>
   <div id="hUsos"></div>
 </div>
 
@@ -585,9 +584,10 @@
   <div class="panel">
     <h2 id="entTitulo">Entra para jugar</h2>
     <p id="entTexto" class="texto"></p>
-    <button id="entBoton" class="btn google"></button>
+    <button id="entBoton" class="btn google"><span>Continuar con Google</span></button>
     <p id="entEstado" class="cuenta-txt" role="status"></p>
-    <p class="legal">Al continuar aceptas las <a href="https://albertopoty.github.io/Sendero/condiciones.html" target="_blank" rel="noopener">condiciones de uso</a> y la <a href="https://albertopoty.github.io/Sendero/privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</p>
+    <div id="entIdiomas" class="segmento" role="group" aria-label="Idioma"></div>
+    <p class="legal">Al continuar aceptas las <a data-legal="condiciones" href="https://albertopoty.github.io/Sendero/condiciones.html" target="_blank" rel="noopener">condiciones de uso</a> y la <a data-legal="privacidad" href="https://albertopoty.github.io/Sendero/privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</p>
   </div>
 </div>
 <div id="actualizar" class="oculto" role="alertdialog" aria-modal="true" aria-labelledby="actTitulo" aria-describedby="actTexto">
@@ -600,17 +600,20 @@
 </div>
 <div id="cargando">Cargando el sendero…</div>
 
+<!-- Va antes que el juego para que la pantalla de carga ya salga traducida -->
+<script type="module" src="./idiomas.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { IDIOMAS, tr, idioma, ponerIdioma, traducibles, ordinal, paginaLegal } from './idiomas.js';
 import { crearNube, hayNube, semanaDe, finDeSemana, PREMIOS } from './nube.js';
 import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS, SUGERIDOS } from './equipos.js';
 
 // NOMBRE_VERSION es la que se enseña; VERSION, el número interno que se compara para obligar a actualizar y que nunca puede bajar
 // (la 1.16.0 ya estaba publicada cuando se empezó a llamarlas 0.26.x). Sube las dos a la vez que version.json.
-const NOMBRE_VERSION = '0.26.24';
-const VERSION = '1.24.0';
+const NOMBRE_VERSION = '0.26.30';
+const VERSION = '1.30.0';
 
 /* =========================================================
    Guardado
@@ -623,10 +626,17 @@ const MAPAS = [
   { id:'nieve',  nombre:'Nieve',  obj:'hielo',     objNombre:'Bloque de hielo', objPlural:'bloques de hielo', requiere:{ obj:'pina', n:10 } },
   { id:'playa',  nombre:'Playa',  obj:'concha',    objNombre:'Concha rosa',     objPlural:'conchas rosas',    requiere:{ obj:'hielo', n:10 } },
 ];
+traducibles(MAPAS, 'nombre', 'objNombre', 'objPlural');
 const mapaDe = id => MAPAS.find(m => m.id === id) || MAPAS[0];
 const mapaDeObjeto = obj => MAPAS.find(m => m.obj === obj);
 // false: eliges un mapa y toda la partida es en él. true: zonas al azar entre los mapas desbloqueados.
 const ZONAS_MEZCLADAS = false;
+// Contorno de la concha (vieira): largo desde la charnela según el ángulo, de 0 (abajo) a ±1 (los lados). Medido sobre fotos de Pecten maximus
+const RADIO_CONCHA = [1, 0.99, 0.955, 0.9, 0.815, 0.68, 0.45];
+function radioConcha(t){
+  const x = Math.min(1, Math.abs(t)) * 6, i = Math.min(5, Math.floor(x));
+  return RADIO_CONCHA[i] + (RADIO_CONCHA[i + 1] - RADIO_CONCHA[i]) * (x - i);
+}
 // Iconos SVG de los objetos (HUD, menú y paneles)
 function iconoObjeto(obj){
   const svg = c => `<svg viewBox="0 0 32 32" aria-hidden="true">${c}</svg>`;
@@ -644,10 +654,18 @@ function iconoObjeto(obj){
     return svg(p);
   }
   if(obj === 'hielo') return svg('<rect x="5" y="5" width="22" height="22" rx="4" fill="#bfe9ff" stroke="#5aa9d6" stroke-width="1.5"/><path d="M9 10 L14 9 M9 14 L11 13" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M27 15 L22 27" stroke="#8fd0f2" stroke-width="1.2"/>');
-  // concha rosa
-  let p = '';
-  for(let i = -4; i <= 4; i++) p += `<path d="M16 28 L${16 + i * 3.2} 6" stroke="#d9607f" stroke-width="1"/>`;
-  return svg(`<path d="M16 28 L3 11 Q16 -1 29 11 Z" fill="#ff9db5" stroke="#d9607f" stroke-width="1.3" stroke-linejoin="round"/>${p}<path d="M12 28 h8 l-2 3 h-4z" fill="#f78aa5"/>`);
+  // concha rosa: vieira con la charnela arriba, las dos orejas y el borde ondulado
+  const N = 7, A = 1.0, punto = (a, r) => `${(16 + Math.sin(a) * r).toFixed(1)} ${(4 + Math.cos(a) * r).toFixed(1)}`;
+  const radio = a => 25.5 * radioConcha(a / A), paso = 2 * A / N;
+  let borde = `M16 3 L${punto(-A, radio(A))}`, surcos = '';
+  for(let i = 0; i < N; i++){
+    const a = -A + i * paso, m = a + paso / 2, f = a + paso;
+    borde += ` Q${punto(m, radio(m) * 1.1)} ${punto(f, radio(f))}`;
+    if(i) surcos += `M${punto(a, 5)} L${punto(a, radio(a) - 0.5)}`;
+  }
+  return svg(`<path d="M8 2.5 H24 L25.5 10 H6.5 Z" fill="#f07a9a" stroke="#c94f72" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="${borde} Z" fill="#ff9db5" stroke="#c94f72" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="${surcos}" stroke="#dd6485" stroke-width="1.3" stroke-linecap="round" fill="none"/><path d="M13.5 5.5 Q16 2.5 18.5 5.5 L16 11 Z" fill="#ffd3de"/>`);
 }
 const POR_DEFECTO = { nombre:'Zorrito', monedas:0, record:0, partidas:0, metros:0, skin:'rojo', skins:['rojo'],
   foto:'rojo', // la de perfil: id de SKINS, aunque no se tenga ese animal
@@ -729,6 +747,7 @@ let nube = null; // cuenta y copia en la nube (nube.js); se crea al arrancar
 // Progreso que se copia a la nube: los ajustes son de cada dispositivo y `rev` solo sirve aquí
 const contenido = ({ rev, enCurso, ajustes, ...progreso }) => JSON.stringify(progreso);
 let save = cargar(masNueva(leerLocal(), await leerNativo()));
+ponerIdioma(save.ajustes.idioma); // sin elegir, el del dispositivo
 // La app se cerró en mitad de una carrera: se cobra lo que llevaba (se guarda al final del arranque)
 if(save.enCurso){ sumarCarrera(save.enCurso); save.enCurso = null; }
 // En la web, pide al navegador que no borre los datos si le falta espacio
@@ -770,6 +789,7 @@ const SKINS = [
 // Aviso «¡nuevo!» de la barra: sale cuando una actualización añade algo a SKINS y se quita al entrar en Apariencia.
 // Se guarda cuántas había la última vez, en los ajustes porque es de cada dispositivo. Quien empieza de cero no tiene novedades;
 // las partidas anteriores a este aviso parten de las 26 que ya había.
+traducibles(SKINS, 'nombre', 'variante');
 POR_DEFECTO.ajustes.skinsVistas = SKINS.length;
 save.ajustes.skinsVistas ??= save.rev ? 26 : SKINS.length;
 // Apariencia que gana cada puesto del ranking semanal: los tres primeros jugadores y cada miembro del mejor equipo
@@ -783,20 +803,21 @@ const CONSUMIBLES = [
   { id:'hucha', nombre:'Hucha', recetas:[{ margarita:3, pina:2 }, { margarita:1, pina:2, hielo:3 }, { pina:2, hielo:2, concha:1 }],
     precios:[100, 250, 1000], segundos:[45, 60, 90], sumaMejor:15, // una del camino con otra mejor en marcha solo la alarga 15 s: el x10 vale mucho más
     mult:[3, 5, 10],
-    desc: r => `Las monedas valen ${['el triple', 'por cinco', 'por diez'][r]} durante ${[45, 60, 90][r]} segundos.` },
+    desc: r => [tr('Las monedas valen el triple durante {n} segundos.', { n:45 }), tr('Las monedas valen por cinco durante {n} segundos.', { n:60 }), tr('Las monedas valen por diez durante {n} segundos.', { n:90 })][r] },
   { id:'iman', nombre:'Imán', recetas:[{ margarita:2, pina:3 }, { margarita:2, pina:1, hielo:3 }, { pina:1, hielo:2, concha:2 }],
     precios:[50, 100, 200], segundos:[30, 60, 90], radio:[5.2, 5.2, 5.2],
-    desc: r => ['Atrae las monedas de los tres carriles durante 30 segundos.', 'Atrae monedas y objetos de los tres carriles durante 60 segundos.', 'Atrae monedas y objetos de los tres carriles durante 90 segundos.'][r] },
+    desc: r => tr('Atrae las monedas de los tres carriles durante {n} segundos.', { n:[30, 60, 90][r] }) },
   { id:'doble', nombre:'Pluma', recetas:[{ margarita:1, pina:4 }, { margarita:1, pina:3, hielo:2 }, { margarita:1, hielo:2, concha:2 }],
     precios:[50, 100, 200], segundos:[20, 50, 120],
-    desc: r => `Puedes saltar otra vez en el aire durante ${[20, 50, 120][r]} segundos.` },
+    desc: r => tr('Puedes saltar otra vez en el aire durante {n} segundos.', { n:[20, 50, 120][r] }) },
   { id:'escudo', nombre:'Escudo', recetas:[{ margarita:4, pina:1 }, { margarita:2, pina:2, hielo:2 }, { pina:1, hielo:3, concha:1 }],
     precios:[100, 200, 400], segundos:[30, 60, 120],
-    desc: r => `Te protege de un choque durante ${[30, 60, 120][r]} segundos. Al chocar se acaba.` },
+    desc: r => tr('Te protege de un choque durante {n} segundos. Al chocar se acaba.', { n:[30, 60, 120][r] }) },
   { id:'buscador', nombre:'Lupa', recetas:[{ margarita:3, pina:3 }, { margarita:3, pina:1, hielo:2 }, { margarita:2, hielo:1, concha:2 }],
-    precios:[100, 200, 400], hallazgos:[10, 18, 30],
-    desc: r => `Hace aparecer ${[10, 18, 30][r]} objetos del mapa más adelante.` },
+    precios:[100, 200, 400], hallazgos:[6, 13, 20],
+    desc: r => tr('Hace aparecer {n} objetos del mapa más adelante.', { n:[6, 13, 20][r] }) },
 ];
+traducibles(CONSUMIBLES, 'nombre');
 const cuantosObjetos = receta => Object.values(receta).reduce((a, b) => a + b, 0);
 const consumible = id => CONSUMIBLES.find(c => c.id === id);
 function iconoConsumible(id){
@@ -833,6 +854,7 @@ const ESPECIES = [{ id:'zorro', nombre:'Zorro' }, { id:'gato', nombre:'Gato' }, 
   { id:'cerdo', nombre:'Cerdo' }, { id:'ardilla', nombre:'Ardilla' }, { id:'oso', nombre:'Oso' },
   { id:'oveja', nombre:'Oveja' }, { id:'vaca', nombre:'Vaca' }, { id:'caballo', nombre:'Caballo' },
   { id:'tigre', nombre:'Tigre' }];
+traducibles(ESPECIES, 'nombre');
 // Cabezas en SVG de los animales nuevos (contenido del <svg> de 64x64)
 const CABEZAS = {
   perro: (M, L, D, N, b) => `
@@ -1029,6 +1051,65 @@ function nevar(g, umbral = 0.48){
 }
 function unir(piezas){ const g = mergeGeometries(piezas, false); g.computeVertexNormals(); g.computeBoundingSphere(); return g; }
 
+// Cocotero: tronco fino con anillos que se curva al subir y copa de hojas arqueadas con sus foliolos, cocos y alguna hoja seca
+function hojaPalmera(giro, alza, largo, cae, verde, x0, y0){
+  const pos = [], col = [], c = new THREE.Color(), PASOS = 12, paso = largo / PASOS;
+  const T = new THREE.Vector3(), S = new THREE.Vector3(-Math.sin(giro), 0, Math.cos(giro)), p = new THREE.Vector3(x0, y0, 0);
+  const haz = new THREE.Color(verde), punta = new THREE.Color(0xa9b84a), enves = haz.clone().multiplyScalar(0.78);
+  // cada cara va por los dos lados: el haz con el verde de la hoja y el envés más oscuro
+  const cara = (P, Q, R, k, brillo) => {
+    const n = Q.clone().sub(P).cross(R.clone().sub(P)), arriba = n.y >= 0;
+    for(const [v, deHaz] of [[[P, Q, R], arriba], [[P, R, Q], !arriba]]){
+      c.copy(deHaz ? haz : enves).lerp(punta, k * (deHaz ? 0.45 : 0.2)).multiplyScalar(brillo);
+      for(const q of v){ pos.push(q.x, q.y, q.z); col.push(c.r, c.g, c.b); }
+    }
+  };
+  for(let i = 0; i < PASOS; i++){
+    const t = i / PASOS, ang = alza - cae * Math.pow(t, 1.25);
+    T.set(Math.cos(giro) * Math.cos(ang), Math.sin(ang), Math.sin(giro) * Math.cos(ang));
+    const q = p.clone().addScaledVector(T, paso), g = 0.035 * (1 - t) + 0.008;
+    cara(p.clone().addScaledVector(S, -g), p.clone().addScaledVector(S, g), q, t * 0.6, 1.15); // nervio central
+    if(i > 0){
+      const l = largo * 0.36 * Math.pow(Math.sin(Math.PI * (0.16 + 0.76 * t)), 0.8);
+      for(const lado of [-1, 1]){
+        const brillo = rnd(0.88, 1.1), an = paso * 0.42;
+        const dir = S.clone().multiplyScalar(lado).addScaledVector(T, 0.45 + t * 0.7).normalize();
+        const a = p.clone().addScaledVector(T, -an), b = p.clone().addScaledVector(T, an);
+        const m = p.clone().addScaledVector(dir, l * 0.55); m.y -= l * 0.12;
+        const f = p.clone().addScaledVector(dir, l * rnd(0.92, 1.05)); f.y -= l * rnd(0.42, 0.6); // la punta cuelga
+        const ma = m.clone().addScaledVector(T, -an * 0.75), mb = m.clone().addScaledVector(T, an * 0.75);
+        cara(a, b, mb, t, brillo); cara(a, mb, ma, t, brillo); cara(ma, mb, f, t + 0.25, brillo);
+      }
+    }
+    p.copy(q);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return geo;
+}
+function crearPalmera(){
+  const ps = [], h = rnd(4.4, 5.8), curva = rnd(0.5, 1.3), N = 15, eje = t => curva * Math.pow(t, 1.8);
+  for(let i = 0; i < N; i++){
+    const t = i / N, u = (i + 1) / N, dx = eje(u) - eje(t), dy = h / N;
+    const r = 0.125 + 0.1 * Math.pow(1 - t, 5) + 0.03 * (1 - t); // ensanchado en el pie
+    ps.push(pieza(new THREE.CylinderGeometry(r * 1.035, r * 0.96, Math.hypot(dx, dy) + 0.03, 8, 1, true), i % 2 ? 0xbfa98a : 0xa38b6e,
+      { x:(eje(t) + eje(u)) / 2, y:(t + u) / 2 * h, rz:-Math.atan2(dx, dy) }, 0.07));
+  }
+  const tx = curva, ty = h;
+  ps.push(pieza(new THREE.IcosahedronGeometry(0.2, 1), 0x8a7a48, { x:tx, y:ty, sy:1.3 }, 0.1)); // cogollo
+  const giro = rnd(0, 6.28), verdes = [0x4f9a3a, 0x5aa843, 0x3f8a35, 0x68ad45];
+  // tres coronas: las hojas nuevas apuntan arriba y las viejas cuelgan
+  for(const [n, alza, cae, largo] of [[4, 1.05, 1.5, 2.0], [6, 0.55, 1.65, 2.5], [5, -0.05, 1.3, 2.3]])
+    for(let i = 0; i < n; i++)
+      ps.push(hojaPalmera(giro + n + (i + rnd(-0.18, 0.18)) / n * 6.2832, alza + rnd(-0.12, 0.12), largo * rnd(0.92, 1.08), cae + rnd(-0.15, 0.2), pick(verdes), tx, ty + 0.12));
+  ps.push(hojaPalmera(rnd(0, 6.28), -0.75, 1.7, 0.75, 0xa88a50, tx, ty)); // hoja seca
+  for(let i = 0; i < 5; i++) ps.push(pieza(new THREE.IcosahedronGeometry(0.135, 1), pick([0x7a5a2c, 0x8f9a3c, 0x6b4a24]), { x:tx + Math.cos(i * 1.26) * 0.23, y:ty - 0.12 - (i % 2) * 0.1, z:Math.sin(i * 1.26) * 0.23, sy:1.2 }));
+  return unir(ps);
+}
+
 const MADERA = 0x7a4a2b, MADERA_CLARA = 0xd7a86e;
 const NIEVE = 0xf4f8fc, NIEVE_SOMBRA = 0xdde7f1, MUSGO = [0x4f7f2a, 0x5f9a3c, 0x3f6e26, 0x6aa040];
 const GEO = {
@@ -1107,22 +1188,7 @@ const GEO = {
     pieza(abollar(new THREE.IcosahedronGeometry(0.42, 1), 0.1), 0xf4f8fc, { y:0.5, sy:0.3 }, 0.03),
   ])),
   // playa
-  palmera: [0,1,2].map(() => {
-    const ps = [], curva = rnd(0.25, 0.45), h = rnd(3.6, 4.6);
-    for(let i = 0; i < 6; i++){
-      const t = i / 6, y = t * h + h / 12;
-      ps.push(pieza(new THREE.CylinderGeometry(0.16 - t * 0.05, 0.2 - t * 0.05, h / 6 + 0.05, 8), pick([0x9b7448, 0x8a6640]), { x:curva * t * t * 2.2, y, rz:-curva * t * 0.9 }, 0.05));
-    }
-    const tx = curva * 2.2, ty = h;
-    for(let i = 0; i < 7; i++){
-      const a = i / 7 * Math.PI * 2;
-      const hoja = new THREE.ConeGeometry(0.32, 2.4, 4); hoja.scale(1, 1, 0.18);
-      hoja.translate(0, 1.2, 0); hoja.rotateZ(-1.15 - rnd(0, 0.25)); hoja.rotateY(a);
-      ps.push(pieza(hoja, pick([0x3f8f3a, 0x4fa043, 0x37803a]), { x:tx, y:ty }, 0.06));
-    }
-    for(let i = 0; i < 3; i++) ps.push(pieza(new THREE.IcosahedronGeometry(0.16, 1), 0x5a3b1c, { x:tx + Math.cos(i * 2.1) * 0.22, y:ty - 0.2, z:Math.sin(i * 2.1) * 0.22 }));
-    return unir(ps);
-  }),
+  palmera: [0,1,2,3].map(crearPalmera),
   duna: [0,1].map(() => unir([
     pieza(abollar(new THREE.IcosahedronGeometry(1.4, 1), 0.12), 0xe6cf95, { y:0.05, sy:0.32, sx:1.6 }, 0.03),
     pieza(new THREE.ConeGeometry(0.04, 0.5, 4), 0x8aa34a, { x:0.4, y:0.55 }), pieza(new THREE.ConeGeometry(0.04, 0.4, 4), 0x8aa34a, { x:0.55, y:0.5, rz:0.3 }),
@@ -1354,42 +1420,124 @@ const texCaminoBosque = texturaCamino('#6e4f35', ['#5a3e28', '#7d5c3f', '#4c3322
 const caminoBosque = new THREE.Mesh(new THREE.PlaneGeometry(8.4, LARGO_SUELO),
   new THREE.MeshStandardMaterial({ map:texCaminoBosque, roughness:0.62, transparent:true, opacity:0, depthWrite:false }));
 caminoBosque.rotation.x = -Math.PI / 2; caminoBosque.position.y = 0.011; caminoBosque.renderOrder = -1; caminoBosque.visible = false; suelo.add(caminoBosque);
-// Playa: arena mojada en el camino, mar a la izquierda y espuma en la orilla
+// Playa: arena en el camino y mar a la izquierda
 const texCaminoPlaya = texturaCamino('#c2a77a', ['#b39669', '#cfb68a', '#a88d62', '#d8c196']);
 const caminoPlaya = new THREE.Mesh(new THREE.PlaneGeometry(8.4, LARGO_SUELO),
   new THREE.MeshStandardMaterial({ map:texCaminoPlaya, roughness:0.55, transparent:true, opacity:0, depthWrite:false }));
 caminoPlaya.rotation.x = -Math.PI / 2; caminoPlaya.position.y = 0.013; caminoPlaya.renderOrder = -1; caminoPlaya.visible = false; suelo.add(caminoPlaya);
-function texturaMar(){
-  const c = document.createElement('canvas'); c.width = c.height = 128;
-  const x = c.getContext('2d'); x.fillStyle = '#2f9fd3'; x.fillRect(0, 0, 128, 128);
-  for(let i = 0; i < 260; i++){
-    x.fillStyle = pick(['#3fb2e0', '#2690c4', '#57c3ea', '#1f86ba']);
-    x.fillRect(Math.random() * 128, Math.random() * 128, 6 + Math.random() * 16, 1.5 + Math.random() * 1.5);
+// Ruido que se repite sin cortes. R: manchas suaves; G: red de celdas, como el encaje de la espuma
+function texturaAgua(){
+  const N = 256, d = new Uint8Array(N * N * 4), CEL = 16, azar = n => Array.from({ length:n * n }, Math.random);
+  const capas = [8, 16, 32].map(n => [n, azar(n)]), cx = azar(CEL), cy = azar(CEL), suave = t => t * t * (3 - 2 * t);
+  for(let y = 0; y < N; y++) for(let x = 0; x < N; x++){
+    let r = 0, amp = 0.55;
+    for(const [n, v] of capas){
+      const fx = x / N * n, fy = y / N * n, ix = fx | 0, iy = fy | 0, tx = suave(fx - ix), ty = suave(fy - iy), jx = (ix + 1) % n, jy = (iy + 1) % n;
+      r += amp * ((v[iy * n + ix] * (1 - tx) + v[iy * n + jx] * tx) * (1 - ty) + (v[jy * n + ix] * (1 - tx) + v[jy * n + jx] * tx) * ty);
+      amp *= 0.52;
+    }
+    const gx = x / N * CEL, gy = y / N * CEL, ix = gx | 0, iy = gy | 0;
+    let a = 9, b = 9; // distancias a los dos centros más cercanos
+    for(let j = -1; j <= 1; j++) for(let i = -1; i <= 1; i++){
+      const k = ((iy + j + CEL) % CEL) * CEL + (ix + i + CEL) % CEL, e = Math.hypot(ix + i + cx[k] - gx, iy + j + cy[k] - gy);
+      if(e < a){ b = a; a = e; } else if(e < b) b = e;
+    }
+    const o = (y * N + x) * 4;
+    d[o] = 255 * Math.min(1, r); d[o + 1] = 255 * Math.max(0, 1 - (b - a) * 1.6); d[o + 3] = 255;
   }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(14, 30);
+  const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
   return t;
 }
-const texMar = texturaMar();
-const mar = new THREE.Mesh(new THREE.PlaneGeometry(120, LARGO_SUELO),
-  new THREE.MeshStandardMaterial({ map:texMar, roughness:0.25, metalness:0.15, transparent:true, opacity:0 }));
-mar.rotation.x = -Math.PI / 2; mar.position.set(-4.45 - 60, 0.02, 0); mar.visible = false; suelo.add(mar);
-function texturaEspuma(){
-  const W = 64, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d'), img = x.createImageData(W, H), d = img.data;
-  for(let y = 0; y < H; y++){
-    const borde = 30 + 10 * Math.sin(y / H * 6.2832 * 3) + 5 * Math.sin(y / H * 6.2832 * 7 + 1);
-    for(let px = 0; px < W; px++){
-      const o = (y * W + px) * 4, t = px < borde ? Math.min(1, (borde - px) / 6) : 0;
-      d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = 255 * t * (0.75 + Math.random() * 0.25);
-    }
-  }
-  x.putImageData(img, 0, 0);
-  const t = new THREE.CanvasTexture(c); t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 20); return t;
-}
-const texEspuma = texturaEspuma();
-const espuma = new THREE.Mesh(new THREE.PlaneGeometry(1.8, LARGO_SUELO),
-  new THREE.MeshBasicMaterial({ map:texEspuma, transparent:true, opacity:0, depthWrite:false }));
-espuma.rotation.x = -Math.PI / 2; espuma.position.set(-4.4, 0.03, 0); espuma.visible = false; suelo.add(espuma);
+// El mar y su orilla son un solo plano: olas que rompen y suben por la arena, agua clara en lo poco profundo y arena mojada al retirarse.
+// Todo se repite cada 64 m de camino, así que uZ no crece y no se pierde precisión en carreras largas
+const CICLO_MAR = 64, ANCHO_MAR = 120, BORDE_MAR = -2.9;
+const matMar = new THREE.ShaderMaterial({
+  transparent:true, depthWrite:false, fog:true,
+  uniforms:{ ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uRuido:{ value:texturaAgua() }, uT:{ value:0 }, uZ:{ value:0 }, uVer:{ value:0 }, uMes:{ value:[new THREE.Vector4(), new THREE.Vector4()] }, uCielo:{ value:CIELO_PLAYA },
+    uClara:{ value:new THREE.Color(0x7fdcd0) }, uMedia:{ value:new THREE.Color(0x2fb0c4) }, uHonda:{ value:new THREE.Color(0x1779a8) }, uMojada:{ value:new THREE.Color(0x8a6a42) } },
+  vertexShader:`
+    #include <fog_pars_vertex>
+    uniform float uZ; varying vec2 vP; varying float vZ; varying vec3 vV;
+    void main(){
+      vec4 w = modelMatrix * vec4(position, 1.0);
+      vP = vec2(w.x, -position.y + uZ); vZ = w.z; vV = cameraPosition - w.xyz;
+      vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+    }`,
+  fragmentShader:`
+    #include <common>
+    #include <fog_pars_fragment>
+    uniform sampler2D uRuido; uniform float uT, uVer; uniform vec3 uCielo, uClara, uMedia, uHonda, uMojada;
+    uniform vec4 uMes[2]; // mesetas que dan al mar: principio, final y largo de las dos cuestas
+    varying vec2 vP; varying float vZ; varying vec3 vV;
+    const float K = 6.2831853 / 64.0;
+    float ruido(vec2 u){ return texture2D(uRuido, u / 64.0).r; } // u.y: metros por un número entero
+    void main(){
+      float x = vP.x, z = vP.y;
+      float costa = -4.55 + 0.26 * sin(z * K * 3.0) + 0.16 * sin(z * K * 7.0 + 1.0) + 0.07 * sin(z * K * 17.0 + 2.0);
+      float fase = uT * 0.17 + 0.16 * sin(z * K * 2.0 + 0.6) + 0.07 * sin(z * K * 5.0);
+      float f = fract(fase), sube = smoothstep(0.0, 0.26, f) * (1.0 - smoothstep(0.3, 1.0, f)); // llega la ola, sube y se retira
+      float dedos = (ruido(vec2(x * 6.0, z * 6.0)) - 0.45) * 0.55;
+      float agua = costa + sube * 0.95 + dedos, tope = costa + 0.92 + dedos; // hasta dónde llega ahora y hasta dónde llegó
+      // Junto a una meseta, el agua llega hasta el pie de la ladera (mismas cuentas que alturaLadera)
+      for(int i = 0; i < 2; i++){
+        vec4 m = uMes[i];
+        float alto = vZ > m.x ? smoothstep(m.x + m.z, m.x, vZ) : clamp((vZ - m.y) / max(m.w, 1.0), 0.0, 1.0);
+        if(alto > 0.01){
+          float falda = 3.0 + 0.45 * sin(z * K * 3.0) + 0.28 * sin(z * K * 7.0 + 1.0);
+          agua = min(agua, -4.1 - falda * (1.0 - sqrt(min(1.0, 0.0077 / alto))) + 0.1);
+          tope = min(tope, agua);
+        }
+      }
+      float d = agua - x;
+
+      // Arena mojada, más oscura cuanto más cerca del agua
+      float mojada = smoothstep(-0.28, 0.12, tope - x) * (0.34 + 0.2 * smoothstep(1.2, 0.0, -d));
+      vec3 col = uMojada; float alfa = mojada;
+      vec3 v = normalize(vV); float rasante = pow(1.0 - abs(v.y), 3.0);
+      col = mix(col, uCielo, rasante * 0.3 * smoothstep(0.9, 0.0, -d));
+
+      // Agua
+      float dentro = smoothstep(-0.03, 0.05, d);
+      float r1 = ruido(vec2(x * 5.0 + uT * 1.6, z * 3.0 + uT)), r2 = ruido(vec2(x * 9.0 - uT * 2.0, z * 7.0 - uT * 2.6));
+      float rizo = r1 + r2 - 0.95;
+      float hondo = d + (r1 - 0.45) * 2.5;
+      vec3 mar = mix(mix(uClara, uMedia, smoothstep(0.3, 5.5, hondo)), uHonda, smoothstep(4.0, 24.0, hondo));
+      mar *= 1.0 + rizo * 0.5;
+      mar = mix(mar, uCielo, rasante * 0.42);
+
+      // Olas que avanzan hacia la orilla: cara oscura delante, cresta blanca y estela deshecha detrás
+      float w = d / 5.2 + fase + (r1 - 0.45) * 0.22, g = fract(w);
+      float cerca = exp(-max(d, 0.0) / 8.5) * smoothstep(0.2, 1.6, d);
+      float tramo = smoothstep(0.32, 0.55, ruido(vec2(floor(w) * 17.0, z * 2.0 + floor(w) * 9.0)) + cerca * 0.18);
+      mar *= 1.0 - 0.24 * smoothstep(0.72, 0.97, g) * exp(-max(d, 0.0) / 16.0);
+      mar += 0.1 * smoothstep(0.3, 0.0, g) * exp(-max(d, 0.0) / 14.0);
+      float red = texture2D(uRuido, vec2(x * 0.3 + r1 * 0.12, z * 16.0 / 64.0)).g;
+      float cresta = smoothstep(0.985, 1.0, g) + smoothstep(0.11, 0.02, g);
+      float estela = smoothstep(0.5, 0.05, g) * smoothstep(0.5, 0.85, red);
+      float espuma = clamp(cresta + estela * 0.75, 0.0, 1.0) * tramo * smoothstep(0.05, 0.4, cerca);
+
+      // Borde del agua: filo blanco y encaje de burbujas
+      float filo = smoothstep(0.0, 0.05, d) * smoothstep(0.24, 0.07, d);
+      float encaje = smoothstep(1.7, 0.15, d) * smoothstep(0.42, 0.8, red + 0.35 * smoothstep(0.6, 0.0, d));
+      espuma = max(espuma, max(filo, encaje * 0.85) * dentro);
+      // Destellos del sol
+      mar += smoothstep(0.42, 0.62, rizo) * 0.35 * smoothstep(2.0, 8.0, d);
+
+      float opaca = mix(0.38, 0.97, smoothstep(0.0, 4.5, d));
+      col = mix(col, mar, dentro); alfa = mix(alfa, opaca, dentro);
+      // Marca de espuma que deja la última ola en la arena
+      float marca = smoothstep(0.1, 0.0, abs(tope - x - 0.06)) * smoothstep(0.35, 0.7, red) * (1.0 - dentro) * 0.45;
+      espuma = max(espuma, marca);
+      col = mix(col, vec3(0.93, 0.97, 0.97), espuma); alfa = max(alfa, espuma);
+      gl_FragColor = vec4(col, alfa * uVer);
+      #include <colorspace_fragment>
+      #include <fog_fragment>
+    }`,
+});
+const mar = new THREE.Mesh(new THREE.PlaneGeometry(ANCHO_MAR, LARGO_SUELO), matMar);
+mar.rotation.x = -Math.PI / 2; mar.position.set(BORDE_MAR - ANCHO_MAR / 2, 0.025, 0); mar.renderOrder = -0.5; mar.visible = false; suelo.add(mar);
 function actualizarSuelo(z){
   suelo.position.z = z - 90;
   texHierba.offset.y = -texHierba.repeat.y * suelo.position.z / LARGO_SUELO;
@@ -1397,8 +1545,7 @@ function actualizarSuelo(z){
   texCaminoNieve.offset.y = texCamino.offset.y;
   texCaminoBosque.offset.y = texCamino.offset.y;
   texCaminoPlaya.offset.y = texCamino.offset.y;
-  texMar.offset.y = -texMar.repeat.y * suelo.position.z / LARGO_SUELO;
-  texEspuma.offset.y = -texEspuma.repeat.y * suelo.position.z / LARGO_SUELO;
+  matMar.uniforms.uZ.value = suelo.position.z % CICLO_MAR;
 }
 
 /* =========================================================
@@ -1854,18 +2001,41 @@ aplicarSkin(save.skin);
    ========================================================= */
 const fondoMenu = new THREE.Group(); scene.add(fondoMenu);
 const arboleda = new THREE.Group(); fondoMenu.add(arboleda);
-// La cámara del menú mira hacia +z y algo hacia -x: ahí va la arboleda (en la playa, palmeras al otro lado del mar)
+// La cámara del menú mira hacia +z y algo hacia -x: ahí va la arboleda (en la playa, islotes con palmeras)
+const matOrilla = new THREE.MeshBasicMaterial({ color:0xeaf7f5, transparent:true, opacity:0.75, depthWrite:false });
+const geoIslote = unir([pieza(abollar(new THREE.IcosahedronGeometry(1, 3), 0.05), 0xe9d49c, { sy:0.17 }, 0.03)]);
+const geoOrilla = (() => {   // cerco de espuma irregular alrededor del islote
+  const g = new THREE.RingGeometry(0.9, 1.08, 40).rotateX(-Math.PI / 2), p = g.attributes.position;
+  for(let i = 0; i < p.count; i++){ const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.03 * Math.sin(a * 5) + 0.025 * Math.sin(a * 9 + 1); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
+  return g;
+})();
+function ponerIslote(x, z, r){
+  const isla = new THREE.Mesh(geoIslote, vcMat), cerco = new THREE.Mesh(geoOrilla, matOrilla);
+  isla.position.set(x, 0, z); isla.scale.set(r * 1.25, r, r); isla.rotation.y = rnd(0, 6.28);
+  cerco.position.set(x, 0.05, z); cerco.scale.copy(isla.scale); cerco.rotation.y = isla.rotation.y;
+  arboleda.add(isla, cerco);
+  const n = 4, giro = rnd(0, 6.28);
+  for(let i = 0; i < n; i++){
+    const a = giro + i / n * 6.2832 + rnd(-0.4, 0.4), e = r * rnd(0.25, 0.6), m = new THREE.Mesh(pick(GEO.palmera), vcMat);
+    m.position.set(x + Math.cos(a) * e, r * 0.17 * Math.sqrt(1 - (e / r) ** 2) - 0.12, z + Math.sin(a) * e);
+    m.rotation.y = -a + rnd(-0.4, 0.4);   // cada una se inclina hacia fuera
+    m.scale.setScalar(rnd(0.8, 1.1)); arboleda.add(m);
+  }
+}
 function construirFondoMenu(mapa){
   arboleda.clear();
-  const tipos = { campo:['pino', 'roble', 'roble'], bosque:['pino', 'pino', 'roble'], nieve:['pinoNevado'], playa:['palmera'] }[mapa];
-  const lado = mapa === 'playa' ? -1 : 1;
+  if(mapa === 'playa'){
+    for(const [x, z, r] of [[-9, 26, 2.8], [-23, 34, 3.6]]) ponerIslote(x, z, r);
+    return;
+  }
+  const tipos = { campo:['pino', 'roble', 'roble'], bosque:['pino', 'pino', 'roble'], nieve:['pinoNevado'] }[mapa];
   let puestos = 0;
-  for(let i = 0; i < 400 && puestos < (mapa === 'playa' ? 26 : 70); i++){
+  for(let i = 0; i < 400 && puestos < 70; i++){
     const d = rnd(9, 75), ang = rnd(-0.35, 1.05);
-    const x = lado * (-Math.sin(ang) * d + 2), z = Math.cos(ang) * d - 2;
+    const x = -Math.sin(ang) * d + 2, z = Math.cos(ang) * d - 2;
     if(Math.abs(x) < 5.6 || z < 3) continue;               // fuera del sendero y las vallas
     const m = new THREE.Mesh(pick(GEO[pick(tipos)]), vcMat);
-    m.position.set(x, 0, z); m.rotation.y = mapa === 'playa' ? rnd(-0.5, 0.5) : rnd(0, 6.28);
+    m.position.set(x, 0, z); m.rotation.y = rnd(0, 6.28);
     m.scale.setScalar(rnd(0.9, 1.5) * (d > 40 ? 1.3 : 1));
     arboleda.add(m); puestos++;
   }
@@ -1982,7 +2152,7 @@ function rodaja(z){   // una franja de 6 m de decorado
   for(const lado of [-1, 1]){
     if(b === 'playa'){
       if(lado < 0){ if(Math.random() < 0.12) poner('rocaPlaya', -rnd(7, 18), z + rnd(0, 6)); continue; } // el mar
-      if(Math.random() < 0.45 * dens + 0.1) poner('palmera', rnd(6, 26), z + rnd(0, 6), rnd(-0.6, 0.6) + Math.PI, rnd(0.9, 1.2));
+      if(Math.random() < 0.45 * dens + 0.1) poner('palmera', rnd(7.5, 26), z + rnd(0, 6), rnd(-0.6, 0.6) + Math.PI, rnd(0.9, 1.2));
       if(Math.random() < 0.35) poner('duna', rnd(6, 16), z + rnd(0, 6));
       if(Math.random() < 0.1) poner('sombrilla', rnd(7, 12), z + rnd(0, 6), rnd(0, 6.28), 1);
       if(Math.random() < 0.25) poner('estrella', rnd(4.3, 7), z + rnd(0, 6));
@@ -2217,16 +2387,29 @@ const GEO_OBJ = {
     return unir(ps);
   })(),
   hielo: new RoundedBoxGeometry(0.62, 0.62, 0.62, 3, 0.08),
+  // Vieira: abombada, casi redonda, con costillas desde la charnela (arriba), borde ondulado y dos orejas
   concha: (() => {
-    const base = new THREE.CircleGeometry(0.46, 20, Math.PI / 2 - 1.2, 2.4);
-    const ps = [pieza(base, 0xff9db5, { y:-0.3 }, 0.03)];
-    for(let i = 0; i < 11; i++){
-      const a = -1.1 + i * 0.22, g = new THREE.CylinderGeometry(0.075, 0.02, 0.6, 6, 1, false, 0, Math.PI);
-      g.rotateY(Math.PI / 2); g.translate(0, 0.3, 0); g.rotateZ(a);
-      ps.push(pieza(g, i % 2 ? 0xf27a9c : 0xe86a8e, { y:-0.28, z:0.01 }, 0.04));
+    const N = 9, COLS = N * 6, FILAS = 8, A = 1.02, ALTO = 0.72, Y = 0.36;
+    const punto = (c, f) => {
+      const t = c / COLS * 2 - 1, a = t * A, v = f / FILAS, costilla = Math.cos(t * N * Math.PI); // 1 en lo alto de cada costilla
+      const r = ALTO * v * radioConcha(t) * (1 + 0.022 * costilla * v);
+      const z = 0.2 * Math.sin(Math.PI * Math.pow(v, 0.62)) * (1 - 0.8 * t * t) + 0.012 * costilla * Math.min(1, v * 1.6);
+      return [Math.sin(a) * r, Y - Math.cos(a) * r, z];
+    };
+    const pos = [], col = [], c = new THREE.Color(), claro = new THREE.Color(0xffd0dc), cresta = new THREE.Color(0xff9db5), surco = new THREE.Color(0xe0618a);
+    for(let f = 0; f < FILAS; f++) for(let i = 0; i < COLS; i++){
+      const p = punto(i, f), q = punto(i + 1, f), r = punto(i, f + 1), s = punto(i + 1, f + 1);
+      const alto = i % 6 > 0 && i % 6 < 5; // caras de lo alto de la costilla
+      c.copy(alto ? cresta : surco).lerp(claro, f === 0 ? 0.8 : f === 1 ? 0.35 : f === 6 ? 0.35 : 0); // punta clara y un anillo de crecimiento
+      for(const v of f ? [p, r, q, q, r, s] : [p, r, s]){ pos.push(...v); col.push(c.r, c.g, c.b); }
     }
-    ps.push(pieza(new THREE.BoxGeometry(0.28, 0.1, 0.06), 0xf07a9a, { y:-0.3 }));
-    return unir(ps);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const orejas = new THREE.Shape([[-0.23, 0.37], [0.23, 0.37], [0.28, 0.15], [0, 0.1], [-0.28, 0.15]].map(p => new THREE.Vector2(...p)));
+    const o = pieza(new THREE.ExtrudeGeometry(orejas, { depth:0.05, bevelEnabled:false }), 0xf07a9a, { z:-0.03 }, 0.04);
+    o.deleteAttribute('uv'); o.deleteAttribute('normal');
+    return unir([g, o]);
   })(),
 };
 // Objetos de forja que salen por el camino: el mismo dibujo que en la Forja, en 3D y mirando al jugador
@@ -2267,6 +2450,8 @@ const matMargarita = new THREE.MeshStandardMaterial({ vertexColors:true, flatSha
 const matUso = new THREE.MeshStandardMaterial({ vertexColors:true, flatShading:true, roughness:0.7, emissive:0xc4c4c4, side:THREE.DoubleSide });
 // van a contraluz: brillan con su propio color (una luz propia gris los dejaría apagados)
 matUso.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vColor;'); };
+// la concha también brilla con su color: a contraluz el rosa se apagaba
+const matConcha = matObjeto.clone(); matConcha.emissive.set(0xc4c4c4); matConcha.onBeforeCompile = matUso.onBeforeCompile;
 // los objetos de forja llevan un aro violeta y más grande, para distinguirlos de lejos
 const matHaloUso = new THREE.MeshBasicMaterial({ color:0xb57bff, transparent:true, opacity:0.75, depthWrite:false });
 const geoHaloUso = new THREE.RingGeometry(0.62, 0.78, 28);
@@ -2276,7 +2461,7 @@ const USO_CADA = [1000, 1600], USO_PRIMERO = [600, 1200];
 let objetosRun = {}, proxObjetoZ = -120, proxUsoZ = -500;
 function crearObjeto(obj){
   const g = new THREE.Group();
-  const m = new THREE.Mesh(GEO_OBJ[obj], obj === 'hielo' ? matHielo : obj === 'margarita' ? matMargarita : matObjeto);
+  const m = new THREE.Mesh(GEO_OBJ[obj], obj === 'hielo' ? matHielo : obj === 'margarita' ? matMargarita : obj === 'concha' ? matConcha : matObjeto);
   m.scale.setScalar(obj === 'concha' ? 1.45 : 1.2);
   if(obj === 'hielo') m.rotation.set(0.5, 0.6, 0.2);
   g.add(m);
@@ -2464,10 +2649,12 @@ const CORTE = {
   playa:  { tierra:[0xcfa871, 0xdcb981, 0xc09a64, 0xe3c592], hierba:0xead39a, roca:'rocaPlaya', matas:['duna'], pie:['estrella', 'duna'] },
 };
 // Altura de la ladera de una meseta: plana en el camino, cae suave por fuera y asoma poco a poco antes de empezar
+// En la playa, el pie de la ladera que da al mar ondula como la orilla; matMar usa la misma cuenta para dibujar ahí la espuma
+const HOMBRO_MAR = 4.1, faldaMar = z => 3 + 0.45 * Math.sin(z * 6.2832 / CICLO_MAR * 3) + 0.28 * Math.sin(z * 6.2832 / CICLO_MAR * 7 + 1);
 function alturaLadera(M, x, z){
   const d = M.lado ? x * M.lado : Math.abs(x), mar = M.bioma === 'playa' && x < 0;
   if(z < M.zFin || z > M.zIni + FALDA_ANTES || d < M.borde) return 0;
-  const hombro = mar ? 4.1 : 5.7, falda = mar ? 3 : 7.5 + Math.sin(z * 0.05) * 1.5 + Math.sin(z * 0.13 + x) * 0.6;
+  const hombro = mar ? HOMBRO_MAR : 5.7, falda = mar ? faldaMar(z) : 7.5 + Math.sin(z * 0.05) * 1.5 + Math.sin(z * 0.13 + x) * 0.6;
   let h = MESETA.alto * (1 - suaveS((d - hombro) / falda));
   if(z > M.zIni) h *= suaveS((M.zIni + FALDA_ANTES - z) / FALDA_ANTES) * suaveS((d - 3.6) / 2.1);
   else h *= Math.min(1, (z - M.zFin) / M.bajada);
@@ -2498,10 +2685,13 @@ function construirTramo(M, za, zb){
   // de izquierda a derecha siempre, para que las caras miren hacia arriba
   const orden = l => s < 0 ? l.map(d => -d).reverse() : l;
   const fuera = [5, 5.7, 6.6, 7.6, 8.8, 10.2, 11.8, 13.6, 15.6], base = Math.floor(30 * (130 - za) / 260);
+  // hacia el mar, los puntos siguen el pie de la ladera para que el agua la corte con una línea suave
+  const fueraMar = z => { const p = HOMBRO_MAR + faldaMar(z); return [4.6, 5.1, p - 0.9, p - 0.55, p - 0.3, p - 0.12, p + 0.2, p + 1, p + 2]; };
+  const haciaFuera = (t, z) => t < 0 && M.bioma === 'playa' ? fueraMar(z) : fuera;
   const vHierba = (x, z) => [(x + 80) / 10, 30 * (130 - z) / 260 - base], vSenda = (x, z) => [(x + 4.2) / 8.4, 30 * (130 - z) / 260 - base];
   const altura = (x, z) => alturaLadera(M, x, z) - 0.03, zs = cortes(za, zb, 2);
-  const ancho = (d, z) => M.lado ? orden([orilla(M, z), ...[0, 1, 2, 3, 4].map(i => { const o = orilla(M, z); return o + (d.ini - o) * (i + 1) / 5; }), ...d.resto]) : [...d.resto.map(x => -x).reverse(), -d.ini, -2, 0, 2, d.ini, ...d.resto];
-  g.add(mallaRejilla(z => ancho({ ini:4.2, resto:fuera }, z), zs, za, altura, vHierba, matLadera));
+  const ancho = (d, z) => M.lado ? orden([orilla(M, z), ...[0, 1, 2, 3, 4].map(i => { const o = orilla(M, z); return o + (d.ini - o) * (i + 1) / 5; }), ...d.resto]) : [...(d.restoIzq || d.resto).map(x => -x).reverse(), -d.ini, -2, 0, 2, d.ini, ...d.resto];
+  g.add(mallaRejilla(z => ancho({ ini:4.2, resto:haciaFuera(s, z), restoIzq:haciaFuera(-1, z) }, z), zs, za, altura, vHierba, matLadera));
   // junto al corte queda una franja de hierba: así se ve de un vistazo qué está arriba y qué abajo
   const xsSenda = z => { if(!M.lado) return ancho({ ini:3.4, resto:[4.2] }, z); const o = orilla(M, z); return orden([o, o + 0.2, o + 0.6, (o + 4) / 2, 3.4, 4.2]); };
   const tapa = (x, z) => M.lado ? THREE.MathUtils.clamp((x * s - orilla(M, z) - 0.2) / 0.4, 0, 1) : 1;
@@ -2514,8 +2704,8 @@ function construirTramo(M, za, zb){
   const piezas = [], pos = [], col = [], c = new THREE.Color();
   if(primero) for(const t of M.lado ? [M.lado] : [-1, 1]){
     // la ladera asoma a los lados del camino antes de la meseta
-    const xs = [3.6, 4.2, 4.8, ...fuera.slice(1)].map(d => d * t); if(t < 0) xs.reverse();
-    g.add(mallaRejilla(() => xs, cortes(za + FALDA_ANTES, za, 2), za, altura, vHierba, matLadera));
+    const xs = z => { const l = [3.6, 4.2, ...haciaFuera(t, z)].map(d => d * t); return t < 0 ? l.reverse() : l; };
+    g.add(mallaRejilla(xs, cortes(za + FALDA_ANTES, za, 2), za, altura, vHierba, matLadera));
   }
   // Corte de tierra y roca: cuatro bandas con bultos, y la hierba colgando por arriba
   const NIV = 5;
@@ -2536,9 +2726,9 @@ function construirTramo(M, za, zb){
       cara(s > 0 ? [q[1], q[0], q[3], q[2]] : q, f2, Math.round(zc[i]), k);
     }
   }
-  if(primero){ // frente
-    const ds = M.lado ? cortes(M.borde, 6, 0.6) : cortes(-6, 6, 0.6);
-    const fr = (d, f, j) => M.lado && !j ? pared(za, f) : [s * d, f * H - (f ? 0.03 : 0.05), (1 - f) * 0.55 + (f > 0.99 ? 0 : azar3(j, Math.round(f * NIV), 9) * 0.35)];
+  if(primero){ // frente (por los lados baja con la ladera, para que no asome sobre el mar)
+    const ds = M.lado ? [M.borde, 4.1, 4.6, 5.1, 5.6, 6] : [-6, -5.6, -5.1, -4.6, -4.1, 4.1, 5.6, 6];
+    const fr = (d, f, j) => M.lado && !j ? pared(za, f) : [s * d, f * (Math.abs(d) > 4 ? Math.min(H, alturaLadera(M, s * d, za)) : H) - (f ? 0.03 : 0.05), (1 - f) * 0.55 + (f > 0.99 ? 0 : azar3(j, Math.round(f * NIV), 9) * 0.35)];
     for(let j = 0; j < ds.length - 1; j++) for(let k = 0; k < NIV; k++){
       const f = k / NIV, f2 = (k + 1) / NIV, q = [fr(ds[j], f, j), fr(ds[j + 1], f, j + 1), fr(ds[j], f2, j), fr(ds[j + 1], f2, j + 1)];
       cara(s > 0 ? q : [q[1], q[0], q[3], q[2]], f2, j, k);
@@ -2562,6 +2752,7 @@ function construirTramo(M, za, zb){
     if(Math.random() < 0.7) planta(pie, s * (M.borde + 0.02), -0.05, z - 0.8, (chico[pie] || 1) * rnd(0.7, 1));
   }
   if(primero) for(let x = M.lado ? M.borde + 0.4 : -5.4; x < 5.6; x += rnd(0.8, 1.2)){
+    if(M.bioma === 'playa' && x * s < -4.3) continue; // ahí ya cae la ladera hacia el mar
     if(M.subo !== null && Math.abs(x * s - M.subo * CARRIL) < 1.35) continue;
     planta(C.roca, x * s, rnd(-0.1, 0.15), za + rnd(0.35, 0.7), (chico[C.roca]) * rnd(1, 1.7));
     if(Math.random() < 0.6) planta(C.roca, x * s, rnd(0.8, 1.4), za + 0.12, chico[C.roca] * rnd(0.6, 1));
@@ -3145,14 +3336,9 @@ function actualizarJuego(dt){
       hMonPill.classList.remove('salta'); void hMonPill.offsetWidth; hMonPill.classList.add('salta');
     }
   }
-  // objetos únicos
+  // objetos: hay que pasar por ellos, el imán solo atrae monedas
   for(let i = objetosMapa.length - 1; i >= 0; i--){
     const ob = objetosMapa[i], p = ob.g.position;
-    // el imán de rango II y III también atrae los objetos
-    if(ob.atraido || (P.efectos.iman?.rango >= 1 && p.z - P.z < 1 && p.z - P.z > -9)){
-      ob.atraido = true; const k = Math.min(1, dt * 14); p.z -= avance; p.x += (P.x - p.x) * k; p.z += (P.z - p.z) * k;
-      ob.base += (P.y - 0.45 - ob.base) * k; p.y = 1.15 + ob.base; // sube o baja hasta el jugador
-    }
     if(Math.abs(p.z - P.z) < 1.0 && Math.abs(p.x - P.x) < 0.95 && Math.abs(p.y - cy) < 1.25){
       quitarObjeto(i);
       if(ob.uso){ cogerUso(ob.uso); continue; }
@@ -3308,11 +3494,12 @@ function actualizarAmbiente(dt, deGolpe = false){
   caminoNieve.material.opacity = nieveActual;
   playaActual += ((amb.playa || 0) - playaActual) * k;
   const vePlaya = playaActual > 0.01;
-  caminoPlaya.visible = mar.visible = espuma.visible = vePlaya;
-  caminoPlaya.material.opacity = playaActual; mar.material.opacity = playaActual; espuma.material.opacity = playaActual * 0.9;
+  caminoPlaya.visible = mar.visible = vePlaya;
+  caminoPlaya.material.opacity = playaActual; matMar.uniforms.uVer.value = playaActual;
   if(vePlaya){
-    texMar.offset.x = Math.sin(tiempo * 0.25) * 0.08;
-    espuma.position.x = -4.4 + Math.sin(tiempo * 1.1) * 0.35;  // las olas van y vienen
+    matMar.uniforms.uT.value = tiempo;
+    const alMar = mesetas.filter(M => M.lado !== 1 && M.bioma === 'playa');
+    matMar.uniforms.uMes.value.forEach((v, i) => { const M = alMar[i]; M ? v.set(M.zIni, M.zFin, FALDA_ANTES, M.bajada) : v.set(0, 0, 0, 0); });
   }
   bosqueActual += ((amb.bosque || 0) - bosqueActual) * k;
   caminoBosque.visible = bosqueActual > 0.01; caminoBosque.material.opacity = bosqueActual;
@@ -3322,6 +3509,7 @@ function actualizarAmbiente(dt, deGolpe = false){
 
 let ultimo = performance.now();
 function bucle(ahora){
+  ajustarHistorial();
   const dt = Math.min(0.05, (ahora - ultimo) / 1000); ultimo = ahora; tiempo += dt;
   if(estado === 'jugando') actualizarJuego(dt);
   if(estado === 'choque' || estado === 'fin'){
@@ -3385,13 +3573,13 @@ function refrescarMapa(){
   if(abierto) $('mapaDetalle').innerHTML = `<i class="ico-obj">${iconoObjeto(m.obj)}</i>${save.objetos[m.obj] || 0} ${m.objPlural}`;
   else {
     const r = m.requiere, req = mapaDeObjeto(r.obj);
-    $('mapaDetalle').innerHTML = `Tienes ${save.objetos[r.obj] || 0} de ${r.n} <i class="ico-obj">${iconoObjeto(r.obj)}</i> ${req.objPlural}`;
+    $('mapaDetalle').innerHTML = `${tr('Tienes {q} de {n}', { q:save.objetos[r.obj] || 0, n:r.n })} <i class="ico-obj">${iconoObjeto(r.obj)}</i> ${req.objPlural}`;
   }
   // en un mapa cerrado, el botón grande sirve para abrirlo pagando los objetos
   $('btnJugar').classList.toggle('bloqueado', !abierto && !mapaPagable(m));
   $('btnJugar').classList.toggle('abrir', !abierto);
-  $('btnJugar').innerHTML = abierto ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span>JUGAR</span>'
-    : `<span class="precio">${m.requiere.n}<i class="ico-obj">${iconoObjeto(m.requiere.obj)}</i></span><span>ABRIR</span>`;
+  $('btnJugar').innerHTML = abierto ? `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span>${tr('JUGAR')}</span>`
+    : `<span class="precio">${m.requiere.n}<i class="ico-obj">${iconoObjeto(m.requiere.obj)}</i></span><span>${tr('ABRIR')}</span>`;
 }
 function cambiarMapa(paso){
   sfx.boton();
@@ -3411,7 +3599,7 @@ function refrescarElegidos(){
   const { elegidos } = save;
   $('btnElegir').innerHTML = Array.from({ length:MAX_ELEGIDOS }, (_, i) => elegidos[i]
     ? `<span class="${unidades(elegidos[i]) ? '' : 'gastado'}"><i>${iconoConsumible(elegidos[i])}</i><em>${unidades(elegidos[i])}</em></span>` : '<span class="libre">+</span>').join('');
-  $('btnElegir').setAttribute('aria-label', `Elegir objetos para la carrera. ${elegidos.length ? 'Llevas ' + elegidos.map(id => `${consumible(id).nombre} (${unidades(id)})`).join(', ') : 'No llevas ninguno'}`);
+  $('btnElegir').setAttribute('aria-label', `${tr('Elegir objetos para la carrera.')} ${elegidos.length ? tr('Llevas {lista}', { lista:elegidos.map(id => `${consumible(id).nombre} (${unidades(id)})`).join(', ') }) : tr('No llevas ninguno')}`);
 }
 $('btnElegir').onclick = () => { sfx.boton(); abrirPanel('elegir'); };
 function alternarElegido(id){
@@ -3476,10 +3664,10 @@ async function esperarVersion(){
   if(estado === 'menu' && !panelActual) empezar();
 }
 function exigirActualizar(){
-  $('actTexto').textContent = PLAY ? 'Para seguir jugando, instala la nueva versión de Google Play. Tu partida se conserva.'
-    : APK ? 'Para seguir jugando, descarga la nueva versión e instálala encima de esta. Tu partida se conserva.'
-    : 'Para seguir jugando, carga la nueva versión. Tu partida se conserva.';
-  $('actVersion').textContent = `Tienes la v${NOMBRE_VERSION}${PLAY || !nombrePublicada ? '' : ` · Nueva: v${nombrePublicada}`}`;
+  $('actTexto').textContent = PLAY ? tr('Para seguir jugando, instala la nueva versión de Google Play. Tu partida se conserva.')
+    : APK ? tr('Para seguir jugando, descarga la nueva versión e instálala encima de esta. Tu partida se conserva.')
+    : tr('Para seguir jugando, carga la nueva versión. Tu partida se conserva.');
+  $('actVersion').textContent = tr('Tienes la v{v}', { v:NOMBRE_VERSION }) + (PLAY || !nombrePublicada ? '' : ` · ${tr('Nueva: v{v}', { v:nombrePublicada })}`);
   $('actBoton').href = APK && !PLAY ? URL_APK : location.href;
   $('actualizar').classList.remove('oculto');
   bloquearFondo();
@@ -3500,15 +3688,27 @@ function pintarEntrada(){
   if(!nube?.lista || estado !== 'menu') return; // si la sesión caduca en plena carrera, se pide al volver al menú
   const pedir = !nube.uid || nube.trayendo, capa = $('entrar'), nueva = pedir && capa.classList.contains('oculto');
   if(pedir){
-    $('entTexto').textContent = 'Necesitas una cuenta de Google. En ella se guarda tu partida, y la puedes seguir en otro dispositivo.'
-      + (hayProgreso() && !nube.uid ? ' Lo que ya has conseguido aquí se conserva.' : '');
-    $('entEstado').textContent = nube.trayendo ? 'Buscando tu partida…' : nube.estado;
+    $('entTexto').textContent = tr('Necesitas una cuenta de Google. En ella se guarda tu partida, y la puedes seguir en otro dispositivo.')
+      + (hayProgreso() && !nube.uid ? ` ${tr('Lo que ya has conseguido aquí se conserva.')}` : '');
+    $('entEstado').textContent = nube.trayendo ? tr('Buscando tu partida…') : nube.estado;
     $('entBoton').disabled = nube.trayendo;
   }
   capa.classList.toggle('oculto', !pedir);
   bloquearFondo();
   if(nueva){ nube.preparar(); $('entBoton').focus(); }
 }
+// Idioma: se cambia sin recargar. Los textos fijos los traduce ponerIdioma; lo demás se vuelve a pintar.
+function cambiarIdioma(id){
+  save.ajustes.idioma = id; guardar();
+  ponerIdioma(id); refrescarMenu(); pintarEntrada(); pintarIdiomasEntrada();
+  if(panelActual) repintarPanel();
+}
+function pintarIdiomasEntrada(){
+  $('entIdiomas').innerHTML = Object.entries(IDIOMAS).map(([id, nombre]) =>
+    `<button class="${idioma() === id ? 'on' : ''}" data-id="${id}" lang="${id}" aria-pressed="${idioma() === id}">${nombre}</button>`).join('');
+}
+$('entIdiomas').onclick = e => { const b = e.target.closest('button'); if(b){ sfx.boton(); cambiarIdioma(b.dataset.id); } };
+pintarIdiomasEntrada();
 $('entBoton').onclick = () => { sfx.boton(); nube.entrar(); };
 addEventListener('online', () => { if(!$('entrar').classList.contains('oculto')) nube.preparar(); });
 function empezar(){
@@ -3534,7 +3734,7 @@ function pintarUsos(){
   hUsos.innerHTML = orden.map(c => {
     const n = elegidos.includes(c.id) ? save.consumibles[c.id] : [0, 0, 0], total = n[0] + n[1] + n[2], rango = n.findLastIndex(Boolean);
     if(!total && !usoActivo(c.id)) return '';
-    return `<button class="uso ${total ? '' : 'agotado'}" data-id="${c.id}" aria-label="Usar ${c.nombre}${rango > 0 ? ' ' + RANGOS[rango] : ''}, tienes ${total}"><i>${iconoConsumible(c.id)}</i>${rango > 0 ? `<em class="rango">${RANGOS[rango]}</em>` : ''}<em class="cuantos">${total}</em></button>`;
+    return `<button class="uso ${total ? '' : 'agotado'}" data-id="${c.id}" aria-label="${tr('Usar {x}, tienes {n}', { x:c.nombre + (rango > 0 ? ' ' + RANGOS[rango] : ''), n:total })}"><i>${iconoConsumible(c.id)}</i>${rango > 0 ? `<em class="rango">${RANGOS[rango]}</em>` : ''}<em class="cuantos">${total}</em></button>`;
   }).join('');
   pintarEfectos();
 }
@@ -3568,12 +3768,7 @@ function usarConsumible(id){
   activarConsumible(id, rango);
 }
 // Los del camino son de rango I, se activan al cogerlos y no pasan por el inventario
-const hAviso = $('hAviso');
-function cogerUso(id){
-  activarConsumible(id, 0);
-  hAviso.textContent = `¡${consumible(id).nombre}!`;
-  hAviso.classList.remove('ver'); void hAviso.offsetWidth; hAviso.classList.add('ver');
-}
+const cogerUso = id => activarConsumible(id, 0);
 hUsos.addEventListener('click', e => {
   const b = e.target.closest('.uso');
   if(b && performance.now() - tDesliz > 300) usarConsumible(b.dataset.id);
@@ -3617,28 +3812,28 @@ function alMenu(){
    ========================================================= */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const hex = n => '#' + n.toString(16).padStart(6, '0');
-const titulo = (t, cerrable = true) => `<h2>${t}${cerrable ? '<button class="cerrar" data-accion="cerrar" aria-label="Cerrar">×</button>' : ''}</h2>`;
+const titulo = (t, cerrable = true) => `<h2>${t}${cerrable ? `<button class="cerrar" data-accion="cerrar" aria-label="${tr('Cerrar')}">×</button>` : ''}</h2>`;
 let panelActual = null, confirmarBorrado = false;
 // Pestaña aún sin hacer: el icono es el mismo de la barra
 const proximamente = (menu, nombre, texto) => `<div class="t-cab"><h2>${nombre}</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
-    <div class="proximo">${nav.querySelector(`[data-menu="${menu}"] svg`).outerHTML}<span class="pronto">Próximamente</span><p>${texto}</p></div>`;
+    <div class="proximo">${nav.querySelector(`[data-menu="${menu}"] svg`).outerHTML}<span class="pronto">${tr('Próximamente')}</span><p>${texto}</p></div>`;
 
 const LOGO_GOOGLE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
-$('entBoton').innerHTML = `${LOGO_GOOGLE}Continuar con Google`;
+$('entBoton').insertAdjacentHTML('afterbegin', LOGO_GOOGLE); // el texto está en el HTML, donde lo traduce idiomas.js
 function cuentaHTML(){
   if(!nube?.cuenta) return '';
   const { cuenta, estado:aviso, conflicto } = nube;
   return `<div class="cuenta">${LOGO_GOOGLE}<div><b>${esc(cuenta.nombre || cuenta.correo)}</b><small role="status">${esc(aviso)}</small></div>
-    <button data-accion="${conflicto ? 'ver-conflicto' : 'salir'}">${conflicto ? 'Elegir partida' : 'Cambiar de cuenta'}</button></div>`;
+    <button data-accion="${conflicto ? 'ver-conflicto' : 'salir'}">${conflicto ? tr('Elegir partida') : tr('Cambiar de cuenta')}</button></div>`;
 }
 const opcionPartida = (cual, nombre, d) => `<button class="opcion" data-accion="partida" data-id="${cual}"><b>${nombre}</b>
-    <span>Récord ${Number(d.record) || 0} m · ${Number(d.monedas) || 0} monedas · ${Number(d.partidas) || 0} partidas</span></button>`;
+    <span>${tr('Récord {m} m · {n} monedas · {p} partidas', { m:Number(d.record) || 0, n:Number(d.monedas) || 0, p:Number(d.partidas) || 0 })}</span></button>`;
 
 // ---------- Ranking semanal ----------
 const marcaSemana = () => save.semana?.n === semanaDe(Date.now()) ? save.semana.metros : 0;
 function plazoRanking(){
   const horas = Math.ceil((finDeSemana(semanaDe(Date.now())) - Date.now()) / 36e5), dias = Math.floor(horas / 24);
-  return dias > 1 ? `Quedan ${dias} días.` : dias ? 'Queda 1 día.' : horas > 1 ? `Quedan ${horas} horas.` : 'Queda menos de 1 hora.';
+  return dias > 1 ? tr('Quedan {n} días.', { n:dias }) : dias ? tr('Queda 1 día.') : horas > 1 ? tr('Quedan {n} horas.', { n:horas }) : tr('Queda menos de 1 hora.');
 }
 let rankingDe = 'jugadores'; // o 'equipos': la pestaña abierta
 const premioHTML = (de, i) => { const s = skinPremio(de, i);
@@ -3646,32 +3841,32 @@ const premioHTML = (de, i) => { const s = skinPremio(de, i);
 function rankingEquiposHTML({ filas, mio }){
   const lista = filas.length ? `<ol class="r-lista">${filas.map((f, i) => `<li class="${f.yo ? 'yo' : ''}"><span class="r-puesto">${i + 1}</span>
       ${escudoHTML(f.escudo)}<span class="r-nombre">${esc(f.nombre)}</span><span class="r-metros">${f.metros} m${premioHTML('equipos', i)}</span>${!nube.uid ? ''
-        : `<button class="ver" data-accion="equipo" data-i="${opciones.push({ ...f, puesto:i + 1 }) - 1}" aria-label="Ver el equipo ${esc(f.nombre)}"></button>`}</li>`).join('')}</ol>`
-    : '<p class="r-vacio">Esta semana aún no puntúa ningún equipo. Hacen falta dos jugadores con marca.</p>';
-  const tuyo = filas.some(f => f.yo) ? '' : !mio ? 'Entra en un equipo para participar.'
+        : `<button class="ver" data-accion="equipo" data-i="${opciones.push({ ...f, puesto:i + 1 }) - 1}" aria-label="${tr('Ver el equipo {x}', { x:esc(f.nombre) })}"></button>`}</li>`).join('')}</ol>`
+    : `<p class="r-vacio">${tr('Esta semana aún no puntúa ningún equipo. Hacen falta dos jugadores con marca.')}</p>`;
+  const tuyo = filas.some(f => f.yo) ? '' : !mio ? tr('Entra en un equipo para participar.')
     : mio.puntuan > 1 ? `${mio.nombre}: ${mio.metros} m.`
-    : `A ${mio.nombre} le ${mio.puntuan ? 'falta otro jugador' : 'faltan dos jugadores'} con marca para puntuar.`;
+    : mio.puntuan ? tr('A {x} le falta otro jugador con marca para puntuar.', { x:mio.nombre }) : tr('A {x} le faltan dos jugadores con marca para puntuar.', { x:mio.nombre });
   return lista + (tuyo && `<p class="r-tuya">${esc(tuyo)}</p>`);
 }
 function rankingHTML(filas){
   const mia = marcaSemana();
   const lista = filas.length ? `<ol class="r-lista">${filas.map((f, i) => `<li class="${f.yo ? 'yo' : ''}"><span class="r-puesto">${i + 1}</span>
-      <i class="cabeza">${cabezaDe(f.skin)}</i><span class="r-nombre">${esc(nombreDe(f))}${f.yo ? ' (tú)' : ''}</span><span class="r-metros">${f.metros} m${premioHTML('jugadores', i)}</span>${verHTML(f, 'ranking')}</li>`).join('')}</ol>`
-    : '<p class="r-vacio">Esta semana aún no hay marcas. ¡Estrena tú el ranking!</p>';
-  const tuya = mia ? `Tu mejor carrera de esta semana: ${mia} m.` : '';
-  return lista + (filas.some(f => f.yo) ? '' : `<p class="r-tuya">${nube.probadora ? 'Esta cuenta es de prueba y no entra en el ranking.' : tuya || 'Esta semana aún no has corrido.'}</p>`);
+      <i class="cabeza">${cabezaDe(f.skin)}</i><span class="r-nombre">${esc(nombreDe(f))}${f.yo ? ` (${tr('tú')})` : ''}</span><span class="r-metros">${f.metros} m${premioHTML('jugadores', i)}</span>${verHTML(f, 'ranking')}</li>`).join('')}</ol>`
+    : `<p class="r-vacio">${tr('Esta semana aún no hay marcas. ¡Estrena tú el ranking!')}</p>`;
+  const tuya = mia ? tr('Tu mejor carrera de esta semana: {m} m.', { m:mia }) : '';
+  return lista + (filas.some(f => f.yo) ? '' : `<p class="r-tuya">${nube.probadora ? tr('Esta cuenta es de prueba y no entra en el ranking.') : tuya || tr('Esta semana aún no has corrido.')}</p>`);
 }
 // ---------- Denunciar y ocultar ----------
 // Los nombres de jugadores y equipos los escribe cualquiera: se pueden denunciar, y ocultar en este dispositivo.
 const OCULTOS_KEY = 'sendero3d.ocultos';
 let ocultos = new Set();
 try{ ocultos = new Set(JSON.parse(localStorage.getItem(OCULTOS_KEY)) || []); }catch(e){}
-const nombreDe = j => !j.yo && ocultos.has(j.uid) ? 'Jugador oculto' : j.nombre;
+const nombreDe = j => !j.yo && ocultos.has(j.uid) ? tr('Jugador oculto') : j.nombre;
 // visto: de quién se abre el perfil o las opciones, { id, tipo:'jugador' | 'equipo', texto, desde (panel al que se vuelve), aviso, enviada }.
 // Los jugadores llevan además skin, yo, total ({ record, metros }; undefined = cargando, null = aún no lo ha subido, false = no se sabe), metros y puesto (undefined = cargando, 0 = fuera de los 10 primeros, -1 = no se sabe)
 let visto = null, opciones = [];
-const verHTML = (j, desde) => `<button class="ver" data-accion="jugador" data-i="${opciones.push({ id:j.uid, tipo:'jugador', texto:j.nombre, skin:j.skin, yo:j.yo, desde }) - 1}" aria-label="Ver el perfil de ${esc(nombreDe(j))}"></button>`;
-const denunciaEquipoHTML = (e, desde = 'equipos') => `<button class="btn suave" data-accion="opciones" data-i="${opciones.push({ id:e.codigo, tipo:'equipo', texto:[e.nombre, e.descripcion].filter(Boolean).join(' · '), desde }) - 1}">Denunciar equipo</button>`;
+const verHTML = (j, desde) => `<button class="ver" data-accion="jugador" data-i="${opciones.push({ id:j.uid, tipo:'jugador', texto:j.nombre, skin:j.skin, yo:j.yo, desde }) - 1}" aria-label="${tr('Ver el perfil de {x}', { x:esc(nombreDe(j)) })}"></button>`;
+const denunciaEquipoHTML = (e, desde = 'equipos') => `<button class="btn suave" data-accion="opciones" data-i="${opciones.push({ id:e.codigo, tipo:'equipo', texto:[e.nombre, e.descripcion].filter(Boolean).join(' · '), desde }) - 1}">${tr('Denunciar equipo')}</button>`;
 async function accionVisto(a, d){
   const v = visto;
   if(a === 'visto-expulsar'){
@@ -3720,13 +3915,13 @@ async function abrirJugador(){
 function expulsarHTML(v){
   const e = equipos.equipo;
   if(v.yo || !nube.uid || e?.jefe !== nube.uid || !e.miembros.some(m => m.uid === v.id)) return '';
-  return `${equipos.error ? `<p class="eq-error" role="alert">${esc(equipos.error)}</p>` : ''}${v.confirmar ? '<p class="j-nota">El código del equipo cambiará, y sin él no podrá volver hasta pasadas 48 horas.</p>' : ''}<button class="btn ${v.confirmar ? 'peligro' : 'suave'}" data-accion="visto-expulsar" ${equipos.ocupado ? 'disabled' : ''}>${v.confirmar ? 'Toca otra vez para expulsar' : 'Expulsar del equipo'}</button>`;
+  return `${equipos.error ? `<p class="eq-error" role="alert">${esc(equipos.error)}</p>` : ''}${v.confirmar ? `<p class="j-nota">${tr('El código del equipo cambiará, y sin él no podrá volver hasta pasadas 48 horas.')}</p>` : ''}<button class="btn ${v.confirmar ? 'peligro' : 'suave'}" data-accion="visto-expulsar" ${equipos.ocupado ? 'disabled' : ''}>${v.confirmar ? tr('Toca otra vez para expulsar') : tr('Expulsar del equipo')}</button>`;
 }
 function equipoDeHTML(uid){
   for(const e of [equipos.equipo, visto.desde === 'equipo' ? equipoVisto.equipo : eq.hallado]){
     const m = e?.miembros.find(x => x.uid === uid);
-    if(m) return `<div class="p-equipo">${escudoHTML(e.escudo)}<span><small>${m.jefe ? 'Jefe del equipo' : 'Equipo'}</small><b>${esc(e.nombre)}</b>
-      Desde el ${new Date(m.desde).toLocaleDateString('es', { day:'numeric', month:'short', year:'numeric' })}</span></div>`;
+    if(m) return `<div class="p-equipo">${escudoHTML(e.escudo)}<span><small>${m.jefe ? tr('Jefe del equipo') : tr('Equipo')}</small><b>${esc(e.nombre)}</b>
+      ${tr('Desde el {f}', { f:new Date(m.desde).toLocaleDateString(idioma(), { day:'numeric', month:'short', year:'numeric' }) })}</span></div>`;
   }
   return '';
 }
@@ -3746,6 +3941,7 @@ async function abrirEquipo(fila){
   catch(e){ console.warn('Marcas del equipo:', e.message); v.semana = null; }
   pintar();
 }
+let rankingDesde = null; // 'equipos' si se ha abierto desde esa pestaña
 async function abrirRanking(de = rankingDe){
   rankingDe = de;
   abrirPanel('ranking');
@@ -3753,138 +3949,142 @@ async function abrirRanking(de = rankingDe){
   try{ hueco.innerHTML = de === 'equipos' ? rankingEquiposHTML(await nube.rankingEquipos()) : rankingHTML(await nube.ranking()); }
   catch(e){
     console.warn('Ranking:', e.message);
-    hueco.innerHTML = `<p class="r-vacio">${e.estado ? 'El ranking no responde ahora mismo.' : 'Sin conexión no se puede ver el ranking.'}</p>
-      <button class="btn" data-accion="ver-ranking">Reintentar</button>`;
+    hueco.innerHTML = `<p class="r-vacio">${e.estado ? tr('El ranking no responde ahora mismo.') : tr('Sin conexión no se puede ver el ranking.')}</p>
+      <button class="btn" data-accion="ver-ranking">${tr('Reintentar')}</button>`;
   }
 }
 
 // ---------- Perfil ----------
-const enKm = (metros, decimales) => `${(metros / 1000).toLocaleString('es', { minimumFractionDigits:decimales, maximumFractionDigits:decimales })} km`;
+const enKm = (metros, decimales) => `${(metros / 1000).toLocaleString(idioma(), { minimumFractionDigits:decimales, maximumFractionDigits:decimales })} km`;
 const marcaHTML = metros => metros < 1000 ? `${metros} m` : enKm(Math.floor(metros / 10) * 10, 2); // sin redondear hacia arriba
 function equipoPerfilHTML(){
   const equipo = equipos?.equipo;
-  return equipo ? `<button class="p-equipo" data-accion="ir-menu" data-menu="equipos">${escudoHTML(equipo.escudo)}<span><small>Equipo</small><b>${esc(equipo.nombre)}</b></span></button>` : '';
+  return equipo ? `<button class="p-equipo" data-accion="ir-menu" data-menu="equipos">${escudoHTML(equipo.escudo)}<span><small>${tr('Equipo')}</small><b>${esc(equipo.nombre)}</b></span></button>` : '';
 }
 
 // ---------- Apariencia: cada animal base a la izquierda y sus variantes a la derecha ----------
 const CANDADO = '<svg class="candado" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="10.5" width="16" height="11" rx="3" fill="currentColor"/></svg>';
 const skinHTML = (s, nombre) => { const suya = esSuya(s), puesta = save.skin === s.id;
   return `<button class="skin ${suya ? 'suya' : ''} ${puesta ? 'equipada' : ''}" data-accion="probar" data-id="${s.id}" aria-pressed="${s === skinPuesta}">
-    <i class="cabeza">${cabezaSVG(s)}</i>${suya ? '' : CANDADO}<b>${nombre}</b>${puesta ? '<small>Equipado</small>' : suya ? '<small>Lo tienes</small>' : costeHTML(s.coste)}</button>`; };
+    <i class="cabeza">${cabezaSVG(s)}</i>${suya ? '' : CANDADO}<b>${nombre}</b>${puesta ? `<small>${tr('Equipado')}</small>` : suya ? `<small>${tr('Lo tienes')}</small>` : costeHTML(s.coste)}</button>`; };
 // Lo que se puede hacer con el animal del escenario
 function accionSkinHTML(){
   const s = skinPuesta, base = baseDe(s);
-  if(save.skin === s.id) return '<button class="accion ya" disabled>Equipado</button>';
-  if(esSuya(s)) return `<button class="accion equipar" data-accion="equipar" data-id="${s.id}">Equipar</button>`;
-  if(s !== base && !esSuya(base)) return `<p>Antes tienes que desbloquear: ${base.nombre}</p><button class="accion ya" data-accion="probar" data-id="${base.id}">Ver</button>`;
-  return `${costeHTML(s.coste)}<button class="accion" data-accion="comprar" data-id="${s.id}" ${desbloqueable(s) ? '' : 'disabled'}>Desbloquear</button>`;
+  if(save.skin === s.id) return `<button class="accion ya" disabled>${tr('Equipado')}</button>`;
+  if(esSuya(s)) return `<button class="accion equipar" data-accion="equipar" data-id="${s.id}">${tr('Equipar')}</button>`;
+  if(s !== base && !esSuya(base)) return `<p>${tr('Antes tienes que desbloquear: {x}', { x:base.nombre })}</p><button class="accion ya" data-accion="probar" data-id="${base.id}">${tr('Ver')}</button>`;
+  return `${costeHTML(s.coste)}<button class="accion" data-accion="comprar" data-id="${s.id}" ${desbloqueable(s) ? '' : 'disabled'}>${tr('Desbloquear')}</button>`;
 }
 
+const diaDe = premio => new Date(finDeSemana(premio.semana - 1)).toLocaleDateString(idioma(), { day:'numeric', month:'long', timeZone:'UTC' });
 const PANELES = {
-  elegir: () => { const { elegidos } = save, lleno = elegidos.length >= MAX_ELEGIDOS; return `${titulo(`Elige ${MAX_ELEGIDOS} objetos`)}
-    <p class="texto e-texto" aria-live="polite"><b>${elegidos.length} de ${MAX_ELEGIDOS}</b> ${lleno ? 'Para cambiar, quita uno.' : CONSUMIBLES.some(c => unidades(c.id)) ? 'Toca los que quieras llevar.' : 'Aún no tienes ninguno: hazlos en la Forja.'}</p>
+  elegir: () => { const { elegidos } = save, lleno = elegidos.length >= MAX_ELEGIDOS; return `${titulo(tr('Elige {n} objetos', { n:MAX_ELEGIDOS }))}
+    <p class="texto e-texto" aria-live="polite"><b>${tr('{q} de {n}', { q:elegidos.length, n:MAX_ELEGIDOS })}</b> ${lleno ? tr('Para cambiar, quita uno.') : CONSUMIBLES.some(c => unidades(c.id)) ? tr('Toca los que quieras llevar.') : tr('Aún no tienes ninguno: hazlos en la Forja.')}</p>
     <div class="e-lista">${CONSUMIBLES.map(c => { const n = save.consumibles[c.id], puesto = elegidos.includes(c.id), hay = unidades(c.id);
       return `<button class="e-obj" data-accion="elegir" data-id="${c.id}" aria-pressed="${puesto}" ${puesto || (hay && !lleno) ? '' : 'disabled'}><i>${iconoConsumible(c.id)}</i>
-        <span><b>${c.nombre}</b><small>${hay ? c.desc(n.findLastIndex(Boolean)) : 'No te queda ninguno.'}</small>${hay ? `<span class="e-niveles">${n.map((q, r) => q ? `<em>${RANGOS[r]} × ${q}</em>` : '').join('')}</span>` : ''}</span>
+        <span><b>${c.nombre}</b><small>${hay ? c.desc(n.findLastIndex(Boolean)) : tr('No te queda ninguno.')}</small>${hay ? `<span class="e-niveles">${n.map((q, r) => q ? `<em>${RANGOS[r]} × ${q}</em>` : '').join('')}</span>` : ''}</span>
         <u aria-hidden="true">${puesto ? '✓' : ''}</u></button>`; }).join('')}</div>
-    <button class="btn" data-accion="cerrar">Listo</button>
-    <button class="btn suave" data-accion="ir-menu" data-menu="taller">Ir a la Forja</button>`; },
+    <button class="btn" data-accion="cerrar">${tr('Listo')}</button>
+    <button class="btn suave" data-accion="ir-menu" data-menu="taller">${tr('Ir a la Forja')}</button>`; },
 
-  perfil: () => `${titulo('Perfil')}
-    <div class="p-cab"><button class="p-foto cabeza" data-accion="ver-fotos" aria-label="Cambiar foto de perfil">${cabezaDe(save.foto)}<em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></em></button>
-      <label class="campo">Nombre<input id="inNombre" maxlength="14" value="${esc(save.nombre)}" autocomplete="off"></label></div>
+  perfil: () => `${titulo(tr('Perfil'))}
+    <div class="p-cab"><button class="p-foto cabeza" data-accion="ver-fotos" aria-label="${tr('Cambiar foto de perfil')}">${cabezaDe(save.foto)}<em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></em></button>
+      <label class="campo">${tr('Nombre')}<input id="inNombre" maxlength="14" value="${esc(save.nombre)}" autocomplete="off"></label></div>
     <div id="perfilEquipo">${equipoPerfilHTML()}</div>
     <div class="stats">
-      <div class="stat"><b>${marcaHTML(save.record)}</b><span>Récord</span></div>
-      <div class="stat"><b>${enKm(save.metros, 1)}</b><span>Distancia total</span></div>
+      <div class="stat"><b>${marcaHTML(save.record)}</b><span>${tr('Récord')}</span></div>
+      <div class="stat"><b>${enKm(save.metros, 1)}</b><span>${tr('Distancia total')}</span></div>
     </div>
     <div class="coleccion">${MAPAS.map(m => `<div><i class="ico-obj">${iconoObjeto(m.obj)}</i>${save.objetos[m.obj] || 0}<small>${m.objNombre}</small></div>`).join('')}</div>
-    <button class="btn" data-accion="cerrar">Listo</button>`,
+    <button class="btn" data-accion="cerrar">${tr('Listo')}</button>`,
 
-  foto: () => `${titulo('Foto de perfil', false)}
+  foto: () => `${titulo(tr('Foto de perfil'), false)}
     <div class="p-fotos">${SKINS.filter(s => aLaVista(s) || s.id === save.foto).map(s => `<button class="cabeza" data-accion="foto" data-id="${s.id}" aria-label="${s.nombre}" aria-pressed="${s.id === save.foto}">${cabezaSVG(s)}</button>`).join('')}</div>
-    <button class="btn suave" data-accion="ver-perfil">Volver</button>`,
+    <button class="btn suave" data-accion="ver-perfil">${tr('Volver')}</button>`,
 
-  jugador: () => { const v = visto; return `${titulo('Perfil')}
-    <div class="p-cab"><i class="p-foto cabeza">${cabezaDe(v.skin)}</i><div class="j-nombre">${esc(nombreDe({ uid:v.id, nombre:v.texto, yo:v.yo }))}${v.yo ? '<small>Así te ven los demás</small>' : ''}</div></div>
+  jugador: () => { const v = visto; return `${titulo(tr('Perfil'))}
+    <div class="p-cab"><i class="p-foto cabeza">${cabezaDe(v.skin)}</i><div class="j-nombre">${esc(nombreDe({ uid:v.id, nombre:v.texto, yo:v.yo }))}${v.yo ? `<small>${tr('Así te ven los demás')}</small>` : ''}</div></div>
     ${equipoDeHTML(v.id)}
     <div role="status">${v.total ? `<div class="stats">
-      <div class="stat"><b>${marcaHTML(v.total.record)}</b><span>Récord</span></div>
-      <div class="stat"><b>${enKm(v.total.metros, 1)}</b><span>Distancia total</span></div></div>`
-    : `<p class="j-nota">${v.total === undefined ? 'Cargando…' : v.total === null ? 'Todavía no hay récord.' : 'Ahora mismo no se puede ver su récord.'}</p>`}
+      <div class="stat"><b>${marcaHTML(v.total.record)}</b><span>${tr('Récord')}</span></div>
+      <div class="stat"><b>${enKm(v.total.metros, 1)}</b><span>${tr('Distancia total')}</span></div></div>`
+    : `<p class="j-nota">${v.total === undefined ? tr('Cargando…') : v.total === null ? tr('Todavía no hay récord.') : tr('Ahora mismo no se puede ver su récord.')}</p>`}
     ${v.puesto > 0 ? `<div class="stats">
-      <div class="stat"><b>${v.metros} m</b><span>Esta semana</span></div>
-      <div class="stat"><b>${v.puesto}.º</b><span>Ranking semanal</span></div></div>`
-    : v.puesto === undefined ? '' : `<p class="j-nota">${v.puesto ? `Ahora mismo no se puede ver ${v.yo ? 'tu' : 'su'} marca semanal.` : `Esta semana no ${v.yo ? 'estás' : 'está'} entre los 10 primeros.`}</p>`}</div>
-    <button class="btn" data-accion="visto-volver">Volver</button>
+      <div class="stat"><b>${v.metros} m</b><span>${tr('Esta semana')}</span></div>
+      <div class="stat"><b>${ordinal(v.puesto)}</b><span>${tr('Ranking semanal')}</span></div></div>`
+    : v.puesto === undefined ? '' : `<p class="j-nota">${v.puesto ? v.yo ? tr('Ahora mismo no se puede ver tu marca semanal.') : tr('Ahora mismo no se puede ver su marca semanal.')
+      : v.yo ? tr('Esta semana no estás entre los 10 primeros.') : tr('Esta semana no está entre los 10 primeros.')}</p>`}</div>
+    <button class="btn" data-accion="visto-volver">${tr('Volver')}</button>
     ${expulsarHTML(v)}
-    ${v.yo || !nube.uid ? '' : '<button class="btn suave" data-accion="visto-opciones">Ocultar o denunciar</button>'}`; },
+    ${v.yo || !nube.uid ? '' : `<button class="btn suave" data-accion="visto-opciones">${tr('Ocultar o denunciar')}</button>`}`; },
 
-  equipo: () => { const v = equipoVisto, e = v.equipo, cabe = e && equipos.equipo === null && e.miembros.length < MAX_MIEMBROS, veto = cabe && equipos.vetoHasta(e); return `${titulo('Equipo')}
-    <div class="p-cab">${escudoHTML(e?.escudo || v.escudo)}<div class="j-nombre">${esc(e?.nombre || v.nombre)}${v.yo ? '<small>Tu equipo</small>' : ''}</div></div>
+  equipo: () => { const v = equipoVisto, e = v.equipo, cabe = e && equipos.equipo === null && e.miembros.length < MAX_MIEMBROS, veto = cabe && equipos.vetoHasta(e); return `${titulo(tr('Equipo'))}
+    <div class="p-cab">${escudoHTML(e?.escudo || v.escudo)}<div class="j-nombre">${esc(e?.nombre || v.nombre)}${v.yo ? `<small>${tr('Tu equipo')}</small>` : ''}</div></div>
     ${e?.descripcion ? `<p class="e-desc">${esc(e.descripcion)}</p>` : ''}
     <div class="stats">
-      <div class="stat"><b>${v.puesto}.º</b><span>Ranking semanal</span></div>
-      <div class="stat"><b>${enMetros(v.metros)}</b><span>Puntuación</span></div></div>
+      <div class="stat"><b>${ordinal(v.puesto)}</b><span>${tr('Ranking semanal')}</span></div>
+      <div class="stat"><b>${enMetros(v.metros)}</b><span>${tr('Puntuación')}</span></div></div>
     <div role="status">${e ? eqJugadoresHTML(e, v.semana, 'equipo')
-      : `<p class="j-nota">${e === undefined ? 'Cargando…' : e === null ? 'Este equipo ya no existe.' : 'Ahora mismo no se pueden ver sus jugadores.'}</p>`}</div>
-    ${veto ? `<p class="j-nota">Te expulsaron de este equipo. Puedes volver con su código o a partir del ${new Date(veto).toLocaleString('es', { day:'numeric', month:'long', hour:'numeric', minute:'2-digit' })}.</p>`
-      : cabe ? '<button class="btn naranja" data-accion="equipo-unirse">Unirme</button>' : ''}
-    <button class="btn" data-accion="ver-ranking" data-id="equipos">Volver</button>
+      : `<p class="j-nota">${e === undefined ? tr('Cargando…') : e === null ? tr('Este equipo ya no existe.') : tr('Ahora mismo no se pueden ver sus jugadores.')}</p>`}</div>
+    ${veto ? `<p class="j-nota">${tr('Te expulsaron de este equipo. Puedes volver con su código o a partir del {f}.', { f:new Date(veto).toLocaleString(idioma(), { day:'numeric', month:'long', hour:'numeric', minute:'2-digit' }) })}</p>`
+      : cabe ? `<button class="btn naranja" data-accion="equipo-unirse">${tr('Unirme')}</button>` : ''}
+    <button class="btn" data-accion="ver-ranking" data-id="equipos">${tr('Volver')}</button>
     ${v.yo ? '' : denunciaEquipoHTML(e || { codigo:v.id, nombre:v.nombre }, 'equipo')}`; },
 
-  opciones: () => { const v = visto, oculto = ocultos.has(v.id), quieto = v.enviada || v.aviso === 'Enviando…' ? 'disabled' : ''; return `${titulo(v.tipo === 'equipo' ? 'Denunciar equipo' : oculto ? 'Jugador oculto' : esc(v.texto))}
-    <p class="texto">${v.tipo === 'equipo' ? 'Avísanos si el nombre o la descripción del equipo son ofensivos.' : 'Si lo ocultas, dejarás de ver su nombre en este dispositivo.'}</p>
-    ${v.tipo === 'jugador' ? `<button class="btn" data-accion="visto-ocultar">${oculto ? 'Mostrar jugador' : 'Ocultar jugador'}</button>` : ''}
-    <button class="btn peligro" data-accion="visto-denunciar" data-motivo="ofensivo" ${quieto}>Denunciar ${v.tipo === 'equipo' ? 'contenido' : 'nombre'} ofensivo</button>
-    ${v.tipo === 'jugador' && ['ranking', 'equipo'].includes(v.desde) ? `<button class="btn peligro" data-accion="visto-denunciar" data-motivo="trampas" ${quieto}>Denunciar trampas</button>` : ''}
-    <p class="cuenta-txt" role="status">${v.aviso || ''}</p>
-    <button class="btn suave" data-accion="visto-volver">Volver</button>`; },
+  opciones: () => { const v = visto, oculto = ocultos.has(v.id), quieto = v.enviada || v.aviso === 'Enviando…' ? 'disabled' : ''; return `${titulo(v.tipo === 'equipo' ? tr('Denunciar equipo') : oculto ? tr('Jugador oculto') : esc(v.texto))}
+    <p class="texto">${v.tipo === 'equipo' ? tr('Avísanos si el nombre o la descripción del equipo son ofensivos.') : tr('Si lo ocultas, dejarás de ver su nombre en este dispositivo.')}</p>
+    ${v.tipo === 'jugador' ? `<button class="btn" data-accion="visto-ocultar">${oculto ? tr('Mostrar jugador') : tr('Ocultar jugador')}</button>` : ''}
+    <button class="btn peligro" data-accion="visto-denunciar" data-motivo="ofensivo" ${quieto}>${v.tipo === 'equipo' ? tr('Denunciar contenido ofensivo') : tr('Denunciar nombre ofensivo')}</button>
+    ${v.tipo === 'jugador' && ['ranking', 'equipo'].includes(v.desde) ? `<button class="btn peligro" data-accion="visto-denunciar" data-motivo="trampas" ${quieto}>${tr('Denunciar trampas')}</button>` : ''}
+    <p class="cuenta-txt" role="status">${v.aviso ? tr(v.aviso) : ''}</p>
+    <button class="btn suave" data-accion="visto-volver">${tr('Volver')}</button>`; },
 
-  eliminar: () => `${titulo('Eliminar cuenta')}
-    <p class="texto">Se borrarán para siempre tu cuenta de Sendero, tu partida, tus marcas del ranking y tu sitio en el equipo. Tu cuenta de Google no cambia.</p>
-    <p class="texto">Para confirmarlo, entra otra vez con la misma cuenta.</p>
-    <button class="btn peligro" data-accion="eliminar-si">Confirmar con Google y eliminar</button>
+  eliminar: () => `${titulo(tr('Eliminar cuenta'))}
+    <p class="texto">${tr('Se borrarán para siempre tu cuenta de Sendero, tu partida, tus marcas del ranking y tu sitio en el equipo. Tu cuenta de Google no cambia.')}</p>
+    <p class="texto">${tr('Para confirmarlo, entra otra vez con la misma cuenta.')}</p>
+    <button class="btn peligro" data-accion="eliminar-si">${tr('Confirmar con Google y eliminar')}</button>
     <p id="eliEstado" class="cuenta-txt" role="status"></p>
-    <button class="btn suave" data-accion="eliminar-no">Cancelar</button>`,
+    <button class="btn suave" data-accion="eliminar-no">${tr('Cancelar')}</button>`,
 
-  conflicto: () => `${titulo('¿Con qué partida sigues?')}
-    <p class="cuenta-txt">Tu cuenta ya tiene otra partida. La que no elijas se pierde.</p>
-    ${opcionPartida('nube', 'La de tu cuenta', nube.conflicto)}
-    ${opcionPartida('local', 'La de este dispositivo', save)}`,
+  conflicto: () => `${titulo(tr('¿Con qué partida sigues?'))}
+    <p class="cuenta-txt">${tr('Tu cuenta ya tiene otra partida. La que no elijas se pierde.')}</p>
+    ${opcionPartida('nube', tr('La de tu cuenta'), nube.conflicto)}
+    ${opcionPartida('local', tr('La de este dispositivo'), save)}`,
 
-  ranking: () => `${titulo('Ranking semanal')}
-    <div class="segmento r-tipos">${[['jugadores', 'Jugadores'], ['equipos', 'Equipos']].map(([id, nombre]) =>
+  ranking: () => `${titulo(tr('Ranking semanal'))}
+    <div class="segmento r-tipos">${[['jugadores', tr('Jugadores')], ['equipos', tr('Equipos')]].map(([id, nombre]) =>
       `<button class="${rankingDe === id ? 'on' : ''}" data-accion="ver-ranking" data-id="${id}" aria-pressed="${rankingDe === id}">${nombre}</button>`).join('')}</div>
-    <p class="r-plazo">${rankingDe === 'equipos' ? 'Cuenta la segunda mejor marca del equipo, y el premio es para cada jugador.' : 'Las 10 carreras más largas.'} ${plazoRanking()}</p>
-    <div id="ranking" role="status"><p class="r-vacio">Cargando…</p></div>`,
+    <p class="r-plazo">${rankingDe === 'equipos' ? tr('Cuenta la segunda mejor marca del equipo, y el premio es para cada jugador.') : tr('Las 10 carreras más largas.')} ${plazoRanking()}</p>
+    <div id="ranking" role="status"><p class="r-vacio">${tr('Cargando…')}</p></div>`,
 
-  premio: premios => `${titulo(premios.length > 1 ? '¡Premios semanales!' : '¡Premio semanal!', false)}
-    <p class="texto">Así quedaste en el ranking. Las monedas ya son tuyas.</p>
-    ${premios.map(p => `<div class="premio"><span style="background:${['#ffc83d', '#cfd6de', '#e0a070'][p.puesto]}">${p.puesto + 1}.º</span>
-      <div>${p.equipo ? esc(p.equipo) : 'Jugadores'}<small>${p.equipo ? 'Con tu equipo, s' : 'S'}emana del ${new Date(finDeSemana(p.semana - 1)).toLocaleDateString('es', { day:'numeric', month:'long', timeZone:'UTC' })}</small></div>
+  premio: premios => `${titulo(premios.length > 1 ? tr('¡Premios semanales!') : tr('¡Premio semanal!'), false)}
+    <p class="texto">${tr('Así quedaste en el ranking. Las monedas ya son tuyas.')}</p>
+    ${premios.map(p => `<div class="premio"><span style="background:${['#ffc83d', '#cfd6de', '#e0a070'][p.puesto]}">${ordinal(p.puesto + 1)}</span>
+      <div>${p.equipo ? esc(p.equipo) : tr('Jugadores')}<small>${p.equipo ? tr('Con tu equipo, semana del {f}', { f:diaDe(p) }) : tr('Semana del {f}', { f:diaDe(p) })}</small></div>
       <b><i class="moneda"></i>+${p.monedas}</b></div>`).join('')}
-    ${premios.nuevas.map(s => `<div class="premio"><i class="cabeza">${cabezaSVG(s)}</i><div>${s.nombre}<small>Apariencia nueva, solo para ganadores</small></div></div>`).join('')}
-    ${premios.nuevas.length ? '<button class="btn" data-accion="ir-menu" data-menu="apariencia">Ver en Apariencia</button>' : ''}
-    <button class="btn ${premios.nuevas.length ? 'suave' : ''}" data-accion="cerrar">Genial</button>`,
+    ${premios.nuevas.map(s => `<div class="premio"><i class="cabeza">${cabezaSVG(s)}</i><div>${s.nombre}<small>${tr('Apariencia nueva, solo para ganadores')}</small></div></div>`).join('')}
+    ${premios.nuevas.length ? `<button class="btn" data-accion="ir-menu" data-menu="apariencia">${tr('Ver en Apariencia')}</button>` : ''}
+    <button class="btn ${premios.nuevas.length ? 'suave' : ''}" data-accion="cerrar">${tr('Genial')}</button>`,
 
-  ajustes: () => `${titulo('Ajustes')}
-    <div class="fila">Sonido<button class="toggle ${save.ajustes.sonido ? 'on' : ''}" data-accion="toggle" data-clave="sonido" aria-label="Sonido"></button></div>
-    <div class="fila">Música<button class="toggle ${save.ajustes.musica ? 'on' : ''}" data-accion="toggle" data-clave="musica" aria-label="Música"></button></div>
-    <div class="fila">Vibración<button class="toggle ${save.ajustes.vibracion ? 'on' : ''}" data-accion="toggle" data-clave="vibracion" aria-label="Vibración"></button></div>
-    <div class="fila">Gráficos<div class="segmento">
-      <button class="${save.ajustes.calidad === 'alta' ? 'on' : ''}" data-accion="calidad" data-valor="alta">Alta</button>
-      <button class="${save.ajustes.calidad === 'baja' ? 'on' : ''}" data-accion="calidad" data-valor="baja">Baja</button>
+  ajustes: () => `${titulo(tr('Ajustes'))}
+    <div class="fila">${tr('Sonido')}<button class="toggle ${save.ajustes.sonido ? 'on' : ''}" data-accion="toggle" data-clave="sonido" aria-label="${tr('Sonido')}"></button></div>
+    <div class="fila">${tr('Música')}<button class="toggle ${save.ajustes.musica ? 'on' : ''}" data-accion="toggle" data-clave="musica" aria-label="${tr('Música')}"></button></div>
+    <div class="fila">${tr('Vibración')}<button class="toggle ${save.ajustes.vibracion ? 'on' : ''}" data-accion="toggle" data-clave="vibracion" aria-label="${tr('Vibración')}"></button></div>
+    <div class="fila">${tr('Gráficos')}<div class="segmento">
+      <button class="${save.ajustes.calidad === 'alta' ? 'on' : ''}" data-accion="calidad" data-valor="alta">${tr('Alta')}</button>
+      <button class="${save.ajustes.calidad === 'baja' ? 'on' : ''}" data-accion="calidad" data-valor="baja">${tr('Baja')}</button>
     </div></div>
+    <div class="fila idiomas">${tr('Idioma')}<div class="segmento">${Object.entries(IDIOMAS).map(([id, nombre]) =>
+      `<button class="${idioma() === id ? 'on' : ''}" data-accion="idioma" data-id="${id}" lang="${id}" aria-pressed="${idioma() === id}">${nombre}</button>`).join('')}</div></div>
     <div id="cuenta">${cuentaHTML()}</div>
-    ${confirmarBorrado ? '<p class="texto" role="alert">También se quitará tu marca de las clasificaciones de esta semana y saldrás de tu equipo.</p>' : ''}
-    <button class="btn peligro" data-accion="borrar">${confirmarBorrado ? 'Toca otra vez para borrarlo todo' : 'Borrar progreso'}</button>
-    ${nube?.uid ? '<button class="btn peligro" data-accion="eliminar">Eliminar cuenta</button>' : ''}
-    <button class="btn suave" data-accion="cerrar">Volver</button>
-    <p class="legal"><a href="https://albertopoty.github.io/Sendero/privacidad.html" target="_blank" rel="noopener">Privacidad</a> · <a href="https://albertopoty.github.io/Sendero/condiciones.html" target="_blank" rel="noopener">Condiciones de uso</a></p>
+    ${confirmarBorrado ? `<p class="texto" role="alert">${tr('También se quitará tu marca de las clasificaciones de esta semana y saldrás de tu equipo.')}</p>` : ''}
+    <button class="btn peligro" data-accion="borrar">${confirmarBorrado ? tr('Toca otra vez para borrarlo todo') : tr('Borrar progreso')}</button>
+    ${nube?.uid ? `<button class="btn peligro" data-accion="eliminar">${tr('Eliminar cuenta')}</button>` : ''}
+    <button class="btn suave" data-accion="cerrar">${tr('Volver')}</button>
+    <p class="legal"><a href="${paginaLegal('privacidad')}" target="_blank" rel="noopener">${tr('Privacidad')}</a> · <a href="${paginaLegal('condiciones')}" target="_blank" rel="noopener">${tr('Condiciones de uso')}</a></p>
     <div class="version">Sendero v${NOMBRE_VERSION}</div>`,
 
-  apariencia: () => `<div class="vitrina"><div class="t-cab"><h2>Apariencia</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
+  apariencia: () => `<div class="vitrina"><div class="t-cab"><h2>${tr('Apariencia')}</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
       <div class="escenario"><canvas id="escenario" aria-hidden="true"></canvas><b id="skinVista" aria-live="polite">${skinPuesta.nombre}</b></div>
       <div class="v-accion" id="skinAccion">${accionSkinHTML()}</div></div>
     <div class="armario">${ESPECIES.map(e => { const [base, ...variantes] = deEspecie(e.id).filter(aLaVista);
@@ -3892,29 +4092,29 @@ const PANELES = {
 
   taller: () => tallerHTML(),
 
-  tienda: () => proximamente('tienda', 'Tienda', 'Aquí podrás gastar tus monedas.'),
+  tienda: () => proximamente('tienda', tr('Tienda'), tr('Aquí podrás gastar tus monedas.')),
 
   equipos: () => equiposHTML(),
 
-  pausa: () => `${titulo('Pausa', false)}
-    <div class="resumen"><div class="stat"><b>${Math.floor(distancia)} m</b><span>Distancia</span></div><div class="stat"><b>${monedasRun}</b><span>Monedas</span></div></div>
-    <button class="btn naranja" data-accion="reanudar">Continuar</button>
-    <button class="btn suave" data-accion="menu">Salir al menú</button>`,
+  pausa: () => `${titulo(tr('Pausa'), false)}
+    <div class="resumen"><div class="stat"><b>${Math.floor(distancia)} m</b><span>${tr('Distancia')}</span></div><div class="stat"><b>${monedasRun}</b><span>${tr('Monedas')}</span></div></div>
+    <button class="btn naranja" data-accion="reanudar">${tr('Continuar')}</button>
+    <button class="btn suave" data-accion="menu">${tr('Salir al menú')}</button>`,
 
   fin: ({ metros, recordAntes, nuevoRecord, abribles = [], objetos = {} }) => `<div class="f-marca">
-      <h2>Chocaste</h2>
+      <h2>${tr('Chocaste')}</h2>
       <div class="f-metros">${metros}<small>m</small></div>
       <div class="f-barra" aria-hidden="true"><i style="width:${nuevoRecord ? 100 : Math.min(100, metros / Math.max(1, recordAntes) * 100).toFixed(1)}%"></i></div>
-      <p class="f-record ${nuevoRecord ? 'nuevo' : ''}">${nuevoRecord ? '¡Nuevo récord!' : `Récord ${recordAntes} m`}</p>
+      <p class="f-record ${nuevoRecord ? 'nuevo' : ''}">${nuevoRecord ? tr('¡Nuevo récord!') : tr('Récord {m} m', { m:recordAntes })}</p>
       <div class="f-botin">
-        <span aria-label="${monedasRun} monedas"><i class="moneda"></i>+${monedasRun}</span>
+        <span aria-label="${tr('{n} monedas', { n:monedasRun })}"><i class="moneda"></i>+${monedasRun}</span>
         ${Object.entries(objetos).filter(([, n]) => n).map(([k, n]) => `<span aria-label="${n} ${n === 1 ? mapaDeObjeto(k).objNombre.toLowerCase() : mapaDeObjeto(k).objPlural}"><i class="ico-obj">${iconoObjeto(k)}</i>+${n}</span>`).join('')}
       </div>
-      ${abribles.length ? `<p class="f-aviso">Ya puedes abrir ${abribles.map(m => m.nombre).join(' y ')} en el menú</p>` : ''}
+      ${abribles.length ? `<p class="f-aviso">${tr('Ya puedes abrir {x} en el menú', { x:abribles.map(m => m.nombre).join(` ${tr('y')} `) })}</p>` : ''}
     </div>
     <div class="f-botones">
-      <button class="f-otra" data-accion="otra">Otra vez</button>
-      <button class="f-menu" data-accion="menu">Menú</button>
+      <button class="f-otra" data-accion="otra">${tr('Otra vez')}</button>
+      <button class="f-menu" data-accion="menu">${tr('Menú')}</button>
     </div>`,
 };
 
@@ -3959,7 +4159,7 @@ function recetaMesa(){
   return { c, rango, receta, huecos, base, lista:sePuedeForjar(c, rango) };
 }
 const nombreRango = (c, rango) => c.nombre + (rango ? ' ' + RANGOS[rango] : '');
-const listaObjetos = lista => Object.entries(lista).map(([k, n]) => { const m = mapaDeObjeto(k); return `${n} ${n === 1 ? m.objNombre.toLowerCase() : m.objPlural}`; }).join(', ').replace(/, ([^,]*)$/, ' y $1');
+const listaObjetos = lista => Object.entries(lista).map(([k, n]) => { const m = mapaDeObjeto(k); return `${n} ${n === 1 ? m.objNombre.toLowerCase() : m.objPlural}`; }).join(', ').replace(/, ([^,]*)$/, ` ${tr('y')} $1`);
 function tallerHTML(){
   const res = recetaMesa(), rango = res ? res.rango : 0, hecho = mesa.hecho, lista = !!res && res.lista;
   const huecos = res ? res.huecos : Array(HUECOS).fill(null);
@@ -3976,14 +4176,14 @@ function tallerHTML(){
   // en el centro: lo recién hecho o el consumible que vas a mejorar (en gris si no lo tienes)
   const centro = hecho || (res && { c:res.c, rango:Math.max(0, rango - 1) });
   const chispas = Array.from({ length:16 }, (_, i) => { const a = i * 22.5 * Math.PI / 180, d = 90 + (i * 37 % 60); return `<b class="chispa" style="--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d).toFixed(0)}px"></b>`; }).join('');
-  let tit = 'Elige qué forjar', txt = 'La mesa te enseña lo que necesitas.';
-  if(hecho){ tit = `¡${nombreRango(hecho.c, hecho.rango)} forjad${hecho.c.nombre.endsWith('a') ? 'a' : 'o'}!`; txt = save.elegidos.includes(hecho.c.id) ? 'Tócalo durante la carrera para usarlo.' : `Ya llevas ${MAX_ELEGIDOS} objetos: elige en Inicio si quieres cambiar uno por este.`; }
+  let tit = tr('Elige qué forjar'), txt = tr('La mesa te enseña lo que necesitas.');
+  if(hecho){ const x = nombreRango(hecho.c, hecho.rango); tit = ['iman', 'escudo'].includes(hecho.c.id) ? tr('¡{x} forjado!', { x }) : tr('¡{x} forjada!', { x }); txt = save.elegidos.includes(hecho.c.id) ? tr('Tócalo durante la carrera para usarlo.') : tr('Ya llevas {n} objetos: elige en Inicio si quieres cambiar uno por este.', { n:MAX_ELEGIDOS }); }
   else if(res){ tit = `${res.c.nombre} ${RANGOS[rango]}`; txt = res.c.desc(rango); }
   const fichas = MAPAS.map(m => { const q = save.objetos[m.obj] || 0;
     return `<span class="ficha ${q ? '' : 'vacia'}" role="img" aria-label="${q} ${q === 1 ? m.objNombre.toLowerCase() : m.objPlural}"><i>${iconoObjeto(m.obj)}</i>${q}</span>`; }).join('');
   const niveles = RANGOS.map((r, i) => CONSUMIBLES.map(c => { const n = save.consumibles[c.id][i], elegido = !!res && res.c === c && rango === i, puede = sePuedeForjar(c, i);
-    return `<button class="nivel ${elegido ? 'elegido' : ''} ${puede ? 'puede' : ''}" data-accion="mesa-receta" data-id="${c.id}" data-rango="${i}" aria-pressed="${elegido}" aria-label="${c.nombre} ${r}: ${i ? `${c.nombre} ${RANGOS[i - 1]}, ` : ''}${listaObjetos(c.recetas[i])}, ${c.precios[i]} monedas${puede ? '. Ya puedes forjarlo' : ''}${n ? `. Tienes ${n}` : ''}"><i>${iconoConsumible(c.id)}</i><b>${r}</b>${n ? `<em class="tengo">${n}</em>` : ''}</button>`; }).join('')).join('');
-  return `<div class="t-cab"><h2>Forja</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
+    return `<button class="nivel ${elegido ? 'elegido' : ''} ${puede ? 'puede' : ''}" data-accion="mesa-receta" data-id="${c.id}" data-rango="${i}" aria-pressed="${elegido}" aria-label="${c.nombre} ${r}: ${i ? `${c.nombre} ${RANGOS[i - 1]}, ` : ''}${listaObjetos(c.recetas[i])}, ${tr('{n} monedas', { n:c.precios[i] })}${puede ? `. ${tr('Ya puedes forjarlo')}` : ''}${n ? `. ${tr('Tienes {n}', { n })}` : ''}"><i>${iconoConsumible(c.id)}</i><b>${r}</b>${n ? `<em class="tengo">${n}</em>` : ''}</button>`; }).join('')).join('');
+  return `<div class="t-cab"><h2>${tr('Forja')}</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
     <div class="fichas">${fichas}</div>
     <div class="mesa ${lista ? 'lista' : ''} ${rango ? 'mejora' : ''} ${mesa.nueva ? 'nueva' : ''}" id="mesa">
       <svg viewBox="0 0 360 360" aria-hidden="true">${LOSA}${ANILLO_RUNAS}</svg><div class="halo"></div>
@@ -3994,7 +4194,7 @@ function tallerHTML(){
     </div>
     <div class="bandeja"><div class="poderes">${niveles}</div>
       <div class="t-info" aria-live="polite"><b>${tit}</b><span>${txt}</span></div>
-      <button class="btn naranja t-btn" data-accion="mesa-crear" ${lista ? '' : 'disabled'}>Forjar ${res ? `<span class="precio ${save.monedas < res.c.precios[rango] ? 'falta' : ''}"><i class="moneda"></i>${res.c.precios[rango]}</span>` : ''}</button></div>`;
+      <button class="btn naranja t-btn" data-accion="mesa-crear" ${lista ? '' : 'disabled'}>${tr('Forjar')} ${res ? `<span class="precio ${save.monedas < res.c.precios[rango] ? 'falta' : ''}"><i class="moneda"></i>${res.c.precios[rango]}</span>` : ''}</button></div>`;
 }
 function accionMesa(a, d){
   if(mesa.forjando) return;
@@ -4035,13 +4235,15 @@ const FORMAS = {
   redondo:{ nombre:'Redondo', todo:'M50 6A50 50 0 0 1 50 106 50 50 0 0 1 50 6Z', mitad:'M50 6A50 50 0 0 1 50 106Z' },
   estandarte:{ nombre:'Estandarte', todo:'M8 6H92V106L50 88 8 106Z', mitad:'M50 6H92V106L50 88Z' },
 };
-const COLORES = { rojo:['Rojo', '#d8483b'], naranja:['Naranja', '#f07a2a'], amarillo:['Amarillo', '#f2bd35'], verde:['Verde', '#4c9a48'],
-  turquesa:['Turquesa', '#2fa39a'], azul:['Azul', '#2f7fc0'], morado:['Morado', '#7d56b8'], negro:['Negro', '#3a3d47'] };
+traducibles(Object.values(FORMAS), 'nombre');
+const COLORES = { rojo:{ nombre:'Rojo|color', tono:'#d8483b' }, naranja:{ nombre:'Naranja|color', tono:'#f07a2a' }, amarillo:{ nombre:'Amarillo|color', tono:'#f2bd35' }, verde:{ nombre:'Verde|color', tono:'#4c9a48' },
+  turquesa:{ nombre:'Turquesa|color', tono:'#2fa39a' }, azul:{ nombre:'Azul|color', tono:'#2f7fc0' }, morado:{ nombre:'Morado|color', tono:'#7d56b8' }, negro:{ nombre:'Negro|color', tono:'#3a3d47' } };
+traducibles(Object.values(COLORES), 'nombre');
 const EMBLEMAS = Object.fromEntries([
-  ...ESPECIES.map(e => [e.id, { nombre:e.nombre, svg:cabezaSVG(SKINS.find(k => (k.especie || 'zorro') === e.id)) }]),
-  ...MAPAS.map(m => [m.obj, { nombre:m.objNombre, svg:iconoObjeto(m.obj) }])]);
+  ...ESPECIES.map(e => [e.id, { get nombre(){ return e.nombre; }, svg:cabezaSVG(SKINS.find(k => (k.especie || 'zorro') === e.id)) }]),
+  ...MAPAS.map(m => [m.obj, { get nombre(){ return m.objNombre; }, svg:iconoObjeto(m.obj) }])]);
 function escudoHTML(texto){
-  const [f, c, e] = texto.split('-'), forma = FORMAS[f] || FORMAS.clasico, color = (COLORES[c] || COLORES.verde)[1];
+  const [f, c, e] = texto.split('-'), forma = FORMAS[f] || FORMAS.clasico, color = (COLORES[c] || COLORES.verde).tono;
   return `<i class="escudo"><svg viewBox="0 0 100 112" aria-hidden="true"><path d="${forma.todo}" fill="${color}"/><path d="${forma.mitad}" fill="#000" opacity=".16"/>
     <path d="${forma.todo}" fill="none" stroke="#fff7e6" stroke-width="6" stroke-linejoin="round"/>
     ${(EMBLEMAS[e] || EMBLEMAS.zorro).svg.replace('<svg', '<svg x="23" y="27" width="54" height="54"')}</svg></i>`;
@@ -4055,43 +4257,43 @@ const eq = { vista:null, borrador:borradorNuevo(), codigo:'', lista:null, hallad
 const escudoBorrador = () => [eq.borrador.forma, eq.borrador.color, eq.borrador.emblema].join('-');
 function verEquipos(vista){ Object.assign(eq, { vista, codigo:'', lista:null, hallado:null, aviso:'', confirmar:false, copiado:false }); equipos.olvidarError(); }
 
-const eqBarra = (nombre, volver) => `<div class="t-cab">${volver ? '<button class="eq-volver" data-accion="eq-volver" aria-label="Volver">‹</button>' : ''}<h2>${nombre}</h2>
+const eqBarra = (nombre, volver) => `<div class="t-cab">${volver ? `<button class="eq-volver" data-accion="eq-volver" aria-label="${tr('Volver')}">‹</button>` : ''}<h2>${nombre}</h2>
     ${volver ? '' : `<div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div>`}</div>`;
 const eqFicha = e => `${escudoHTML(e.escudo)}<h3>${esc(e.nombre)}</h3>${e.descripcion ? `<p>${esc(e.descripcion)}</p>` : ''}`;
 // Los de un equipo al que aún no se ha entrado
-const eqMiembros = e => `<div class="eq-sub"><span>Jugadores</span><span>${e.miembros.length} de ${MAX_MIEMBROS}</span></div>
+const eqMiembros = e => `<div class="eq-sub"><span>${tr('Jugadores')}</span><span>${tr('{q} de {n}', { q:e.miembros.length, n:MAX_MIEMBROS })}</span></div>
     <ul class="eq-lista">${e.miembros.map(m => `<li><i class="cabeza">${cabezaDe(m.skin)}</i><span>${esc(nombreDe(m))}</span>
-      ${m.yo ? '<em>Tú</em>' : ''}${m.jefe ? '<em class="jefe">Jefe</em>' : ''}${verHTML(m, 'equipos')}</li>`).join('')}</ul>`;
+      ${m.yo ? `<em>${tr('Tú')}</em>` : ''}${m.jefe ? `<em class="jefe">${tr('Jefe')}</em>` : ''}${verHTML(m, 'equipos')}</li>`).join('')}</ul>`;
 const eqPiezas = (clave, titulo, lista, dibujo) => `<div class="eq-sub">${titulo}</div><div class="eq-piezas">${Object.keys(lista).map(id =>
-    `<button class="${clave}" data-accion="eq-pieza" data-clave="${clave}" data-id="${id}" aria-pressed="${eq.borrador[clave] === id}" aria-label="${lista[id].nombre || lista[id][0]}"><i>${dibujo(id)}</i></button>`).join('')}</div>`;
+    `<button class="${clave}" data-accion="eq-pieza" data-clave="${clave}" data-id="${id}" aria-pressed="${eq.borrador[clave] === id}" aria-label="${lista[id].nombre}"><i>${dibujo(id)}</i></button>`).join('')}</div>`;
 
 // ---------- Mi equipo: su semana y sus jugadores ----------
 // eq.semana: lo que da nube.semanaEquipo; undefined mientras se lee y null si no se ha podido
-const enMetros = n => `${n.toLocaleString('es', { useGrouping:'always' })} m`;
+const enMetros = n => `${n.toLocaleString(idioma(), { useGrouping:'always' })} m`;
 const MEDALLAS = ['oro', 'plata', 'bronce'];
 function eqPuestoHTML({ semana:s }){
-  const [puesto, nota] = s === undefined ? ['…', 'Buscando el puesto…'] : !s ? ['–', 'No se ha podido ver el puesto']
-    : s.puesto ? [`${s.puesto}.º`, 'en la clasificación'] : s.metros ? ['+10', 'Fuera de los 10 primeros'] : ['–', 'Aún sin puesto'];
+  const [puesto, nota] = s === undefined ? ['…', tr('Buscando el puesto…')] : !s ? ['–', tr('No se ha podido ver el puesto')]
+    : s.puesto ? [ordinal(s.puesto), tr('en la clasificación')] : s.metros ? ['+10', tr('Fuera de los 10 primeros')] : ['–', tr('Aún sin puesto')];
   return `<button class="eq-puesto" data-accion="ver-ranking" data-id="equipos"><b class="${MEDALLAS[s?.puesto - 1] || ''}">${puesto}</b>
-    <span>${nota}<small>${s?.metros ? `Puntúa ${enMetros(s.metros)}, su segunda mejor marca` : 'Ver la clasificación'}</small></span></button>`;
+    <span>${nota}<small>${s?.metros ? tr('Puntúa {m}, su segunda mejor marca', { m:enMetros(s.metros) }) : tr('Ver la clasificación')}</small></span></button>`;
 }
 function eqJugadoresHTML(e, semana, desde){
   const marcaDe = m => semana?.marcas[m.uid], lista = [...e.miembros].sort((a, b) => (marcaDe(b) || 0) - (marcaDe(a) || 0));
   const puntua = semana?.metros && lista.findLast(m => marcaDe(m) === semana.metros);
   const libres = MAX_MIEMBROS - e.miembros.length;
-  return `<div class="eq-sub"><span>Marcas de la semana</span><span>${e.miembros.length} de ${MAX_MIEMBROS}</span></div>
-    <ul class="eq-lista eq-marcas">${lista.map(m => { const x = marcaDe(m); return `<li><i class="cabeza">${cabezaDe(m.skin)}</i><div><span class="eq-quien">${esc(nombreDe(m))}</span>${m.yo ? '<em>Tú</em>' : ''}${m.jefe ? '<em class="jefe">Jefe</em>' : ''}
-        <b class="${x ? '' : 'sin'}">${x ? enMetros(x) : semana === undefined ? '…' : semana ? 'Sin marca' : 'Marca no disponible'}</b></div>
-        ${m === puntua ? '<em class="puntua">Puntúa</em>' : ''}${verHTML(m, desde)}</li>`; }).join('')}
-      ${libres > 0 ? `<li class="libre"><i>+${libres}</i><div>${libres === 1 ? 'Queda 1 sitio libre' : `Quedan ${libres} sitios libres`}</div></li>` : ''}</ul>`;
+  return `<div class="eq-sub"><span>${tr('Marcas de la semana')}</span><span>${tr('{q} de {n}', { q:e.miembros.length, n:MAX_MIEMBROS })}</span></div>
+    <ul class="eq-lista eq-marcas">${lista.map(m => { const x = marcaDe(m); return `<li><i class="cabeza">${cabezaDe(m.skin)}</i><div><span class="eq-quien">${esc(nombreDe(m))}</span>${m.yo ? `<em>${tr('Tú')}</em>` : ''}${m.jefe ? `<em class="jefe">${tr('Jefe')}</em>` : ''}
+        <b class="${x ? '' : 'sin'}">${x ? enMetros(x) : semana === undefined ? '…' : semana ? tr('Sin marca') : tr('Marca no disponible')}</b></div>
+        ${m === puntua ? `<em class="puntua">${tr('Puntúa')}</em>` : ''}${verHTML(m, desde)}</li>`; }).join('')}
+      ${libres > 0 ? `<li class="libre"><i>+${libres}</i><div>${libres === 1 ? tr('Queda 1 sitio libre') : tr('Quedan {n} sitios libres', { n:libres })}</div></li>` : ''}</ul>`;
 }
-const miEquipoHTML = (e, error, quieto) => `<div class="eq-cab eq-mio">${eqBarra('Equipos')}
+const miEquipoHTML = (e, error, quieto) => `<div class="eq-cab eq-mio">${eqBarra(tr('Equipos'))}
     <div class="eq-id">${escudoHTML(e.escudo)}<div><h3>${esc(e.nombre)}</h3>${e.descripcion ? `<p>${esc(e.descripcion)}</p>` : ''}</div></div>${eqPuestoHTML(eq)}</div>
   <div class="eq">${eqJugadoresHTML(e, eq.semana, 'equipos')}
-    <div class="eq-codigo"><div><small>Código para unirse</small><b>${e.invitacion}</b></div>
-      <button class="btn" data-accion="eq-compartir">${eq.copiado ? 'Copiado' : navigator.share ? 'Compartir' : 'Copiar'}</button></div>${error}
-    <div class="eq-botones">${e.jefe === nube.uid ? `<button class="btn suave" data-accion="eq-editar" ${quieto}>Editar</button>` : denunciaEquipoHTML(e)}
-      <button class="btn ${eq.confirmar ? 'peligro' : 'suave'}" data-accion="eq-salir" ${quieto}>${!eq.confirmar ? 'Salir del equipo' : e.miembros.length === 1 ? 'Toca otra vez: el equipo se borrará' : 'Toca otra vez para salir'}</button></div></div>`;
+    <div class="eq-codigo"><div><small>${tr('Código para unirse')}</small><b>${e.invitacion}</b></div>
+      <button class="btn" data-accion="eq-compartir">${eq.copiado ? tr('Copiado') : navigator.share ? tr('Compartir') : tr('Copiar')}</button></div>${error}
+    <div class="eq-botones">${e.jefe === nube.uid ? `<button class="btn suave" data-accion="eq-editar" ${quieto}>${tr('Editar')}</button>` : denunciaEquipoHTML(e)}
+      <button class="btn ${eq.confirmar ? 'peligro' : 'suave'}" data-accion="eq-salir" ${quieto}>${!eq.confirmar ? tr('Salir del equipo') : e.miembros.length === 1 ? tr('Toca otra vez: el equipo se borrará') : tr('Toca otra vez para salir')}</button></div></div>`;
 let turnoSemana = 0;
 async function cargarSemana(){
   const e = equipos.equipo, turno = ++turnoSemana;
@@ -4106,42 +4308,42 @@ async function cargarSemana(){
 
 function equiposHTML(){
   const trio = `<div class="eq-trio">${escudoHTML('clasico-azul-oso')}${escudoHTML('hexagono-verde-zorro')}${escudoHTML('redondo-morado-gato')}</div>`;
-  if(!nube?.uid) return `<div class="eq-cab">${eqBarra('Equipos')}${trio}<p>Juega en un equipo de hasta ${MAX_MIEMBROS} jugadores.</p></div>
-    <div class="eq"><p class="eq-nota">Para crear un equipo o unirte a uno hace falta una cuenta.</p></div>`;
+  if(!nube?.uid) return `<div class="eq-cab">${eqBarra(tr('Equipos'))}${trio}<p>${tr('Juega en un equipo de hasta {n} jugadores.', { n:MAX_MIEMBROS })}</p></div>
+    <div class="eq"><p class="eq-nota">${tr('Para crear un equipo o unirte a uno hace falta una cuenta.')}</p></div>`;
   const { equipo, ocupado } = equipos, aviso = eq.aviso || equipos.error;
   const error = `<div role="alert">${aviso ? `<p class="eq-error">${esc(aviso)}</p>` : ''}</div>`, quieto = ocupado ? 'disabled' : '';
   if(eq.vista === 'crear' || eq.vista === 'editar'){
     const b = eq.borrador, crea = eq.vista === 'crear';
-    return `<div class="eq-cab">${eqBarra(crea ? 'Crear equipo' : 'Editar equipo', true)}${escudoHTML(escudoBorrador())}</div>
-      <div class="eq"><label class="campo">Nombre de equipo<input id="eqNombre" maxlength="${LARGO.nombre}" value="${esc(b.nombre)}" autocomplete="off" enterkeyhint="done"></label>
-      <label class="campo">Descripción<span id="eqCuenta">${b.descripcion.length}/${LARGO.descripcion}</span><textarea id="eqDescripcion" maxlength="${LARGO.descripcion}">${esc(b.descripcion)}</textarea></label>
-      ${eqPiezas('emblema', 'Emblema', EMBLEMAS, id => EMBLEMAS[id].svg)}
-      ${eqPiezas('color', 'Color', COLORES, id => `<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="${COLORES[id][1]}"/></svg>`)}
-      ${eqPiezas('forma', 'Forma', FORMAS, id => `<svg viewBox="0 0 100 112"><path d="${FORMAS[id].todo}" fill="${COLORES[b.color][1]}"/></svg>`)}
-      ${crea ? '<p class="eq-nota">Mientras haya sitio, cualquier jugador puede encontrarlo y unirse.</p>' : ''}
-      ${error}<button class="btn naranja" data-accion="eq-guardar" ${quieto}>${ocupado ? 'Guardando…' : crea ? 'Crear equipo' : 'Guardar cambios'}</button></div>`;
+    return `<div class="eq-cab">${eqBarra(crea ? tr('Crear equipo') : tr('Editar equipo'), true)}${escudoHTML(escudoBorrador())}</div>
+      <div class="eq"><label class="campo">${tr('Nombre de equipo')}<input id="eqNombre" maxlength="${LARGO.nombre}" value="${esc(b.nombre)}" autocomplete="off" enterkeyhint="done"></label>
+      <label class="campo">${tr('Descripción')}<span id="eqCuenta">${b.descripcion.length}/${LARGO.descripcion}</span><textarea id="eqDescripcion" maxlength="${LARGO.descripcion}">${esc(b.descripcion)}</textarea></label>
+      ${eqPiezas('emblema', tr('Emblema'), EMBLEMAS, id => EMBLEMAS[id].svg)}
+      ${eqPiezas('color', tr('Color'), COLORES, id => `<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="${COLORES[id].tono}"/></svg>`)}
+      ${eqPiezas('forma', tr('Forma'), FORMAS, id => `<svg viewBox="0 0 100 112"><path d="${FORMAS[id].todo}" fill="${COLORES[b.color].tono}"/></svg>`)}
+      ${crea ? `<p class="eq-nota">${tr('Mientras haya sitio, cualquier jugador puede encontrarlo y unirse.')}</p>` : ''}
+      ${error}<button class="btn naranja" data-accion="eq-guardar" ${quieto}>${ocupado ? tr('Guardando…') : crea ? tr('Crear equipo') : tr('Guardar cambios')}</button></div>`;
   }
   if(eq.vista === 'buscar' || eq.vista === 'unirse'){
     const e = eq.hallado, lleno = e?.miembros.length >= MAX_MIEMBROS;
-    if(e) return `<div class="eq-cab">${eqBarra('Unirse a un equipo', true)}${eqFicha(e)}</div>
-      <div class="eq">${eqMiembros(e)}${error}<button class="btn naranja" data-accion="eq-entrar" ${lleno ? 'disabled' : quieto}>${lleno ? 'Equipo completo' : ocupado ? 'Entrando…' : 'Unirme'}</button>${denunciaEquipoHTML(e)}</div>`;
-    if(eq.vista === 'buscar') return `<div class="eq-cab">${eqBarra('Buscar equipo', true)}</div>
+    if(e) return `<div class="eq-cab">${eqBarra(tr('Unirse a un equipo'), true)}${eqFicha(e)}</div>
+      <div class="eq">${eqMiembros(e)}${error}<button class="btn naranja" data-accion="eq-entrar" ${lleno ? 'disabled' : quieto}>${lleno ? tr('Equipo completo') : ocupado ? tr('Entrando…') : tr('Unirme')}</button>${denunciaEquipoHTML(e)}</div>`;
+    if(eq.vista === 'buscar') return `<div class="eq-cab">${eqBarra(tr('Buscar equipo'), true)}</div>
       <div class="eq">${error}${eq.lista?.length ? `<ul class="eq-lista eq-hallados">${eq.lista.map((x, i) => `<li>${escudoHTML(x.escudo)}<div><span>${esc(x.nombre)}</span>${x.descripcion ? `<small>${esc(x.descripcion)}</small>` : ''}</div>
-          <em>${x.miembros.length} de ${MAX_MIEMBROS}</em><button class="ver" data-accion="eq-ver" data-i="${i}" ${quieto} aria-label="Ver el equipo ${esc(x.nombre)}, ${x.miembros.length} de ${MAX_MIEMBROS} jugadores"></button></li>`).join('')}</ul>`
-        : ocupado ? '' : eq.lista ? '<p class="eq-nota">Ahora no hay equipos con sitio. Puedes crear el tuyo.</p>' : ''}
-      ${ocupado ? '<p class="eq-nota" role="status">Buscando equipos con sitio…</p>'
-        : !eq.lista ? '<button class="btn suave" data-accion="eq-sugerir">Reintentar</button>'
-        : eq.lista.length === SUGERIDOS ? '<button class="btn suave" data-accion="eq-sugerir">Ver otros equipos</button>' : ''}</div>`;
-    return `<div class="eq-cab">${eqBarra('Unirse con código', true)}</div>
-      <div class="eq"><label class="campo">Código del equipo<input id="eqCodigo" class="codigo" value="${esc(eq.codigo)}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search"></label>
-      ${error}<button class="btn naranja" data-accion="eq-buscar" ${quieto}>${ocupado ? 'Buscando…' : 'Ver equipo'}</button>
-      <p class="eq-nota">Pídeselo a alguien del equipo: lo tiene en su pestaña Equipos.</p></div>`;
+          <em>${tr('{q} de {n}', { q:x.miembros.length, n:MAX_MIEMBROS })}</em><button class="ver" data-accion="eq-ver" data-i="${i}" ${quieto} aria-label="${tr('Ver el equipo {x}, {q} de {n} jugadores', { x:esc(x.nombre), q:x.miembros.length, n:MAX_MIEMBROS })}"></button></li>`).join('')}</ul>`
+        : ocupado ? '' : eq.lista ? `<p class="eq-nota">${tr('Ahora no hay equipos con sitio. Puedes crear el tuyo.')}</p>` : ''}
+      ${ocupado ? `<p class="eq-nota" role="status">${tr('Buscando equipos con sitio…')}</p>`
+        : !eq.lista ? `<button class="btn suave" data-accion="eq-sugerir">${tr('Reintentar')}</button>`
+        : eq.lista.length === SUGERIDOS ? `<button class="btn suave" data-accion="eq-sugerir">${tr('Ver otros equipos')}</button>` : ''}</div>`;
+    return `<div class="eq-cab">${eqBarra(tr('Unirse con código'), true)}</div>
+      <div class="eq"><label class="campo">${tr('Código del equipo')}<input id="eqCodigo" class="codigo" value="${esc(eq.codigo)}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search"></label>
+      ${error}<button class="btn naranja" data-accion="eq-buscar" ${quieto}>${ocupado ? tr('Buscando…') : tr('Ver equipo')}</button>
+      <p class="eq-nota">${tr('Pídeselo a alguien del equipo: lo tiene en su pestaña Equipos.')}</p></div>`;
   }
   if(equipo) return miEquipoHTML(equipo, error, quieto);
-  return `<div class="eq-cab">${eqBarra('Equipos')}${trio}<p>Juega en un equipo de hasta ${MAX_MIEMBROS} jugadores.</p></div>
-    <div class="eq">${equipo === null ? `${error}<button class="btn naranja" data-accion="eq-crear" ${quieto}>Crear equipo</button><button class="btn" data-accion="eq-sugerir" ${quieto}>Buscar equipo</button><button class="btn suave" data-accion="eq-unirse" ${quieto}>Unirse con código</button>
-      <p class="eq-nota">En el equipo te verán como <b>${esc(save.nombre)}</b>. Puedes cambiarlo en tu perfil.</p>`
-    : aviso ? `${error}<button class="btn suave" data-accion="eq-cargar">Reintentar</button>` : '<p class="eq-nota" role="status">Buscando tu equipo…</p>'}</div>`;
+  return `<div class="eq-cab">${eqBarra(tr('Equipos'))}${trio}<p>${tr('Juega en un equipo de hasta {n} jugadores.', { n:MAX_MIEMBROS })}</p></div>
+    <div class="eq">${equipo === null ? `${error}<button class="btn naranja" data-accion="eq-crear" ${quieto}>${tr('Crear equipo')}</button><button class="btn" data-accion="eq-sugerir" ${quieto}>${tr('Buscar equipo')}</button><button class="btn suave" data-accion="eq-unirse" ${quieto}>${tr('Unirse con código')}</button>
+      <p class="eq-nota">${tr('En el equipo te verán como {x}. Puedes cambiarlo en tu perfil.', { x:`<b>${esc(save.nombre)}</b>` })}</p>`
+    : aviso ? `${error}<button class="btn suave" data-accion="eq-cargar">${tr('Reintentar')}</button>` : `<p class="eq-nota" role="status">${tr('Buscando tu equipo…')}</p>`}</div>`;
 }
 async function accionEquipos(a, d){
   if(equipos.ocupado) return;
@@ -4159,7 +4361,7 @@ async function accionEquipos(a, d){
   else if(a === 'eq-pieza') eq.borrador[d.clave] = d.id;
   else if(a === 'eq-guardar'){
     const junto = t => t.replace(/\s+/g, ' ').trim(), nombre = junto(eq.borrador.nombre), descripcion = junto(eq.borrador.descripcion);
-    if(nombre.length < LARGO.nombreMin) eq.aviso = `El nombre necesita al menos ${LARGO.nombreMin} letras.`;
+    if(nombre.length < LARGO.nombreMin) eq.aviso = tr('El nombre necesita al menos {n} letras.', { n:LARGO.nombreMin });
     else if(await equipos[eq.vista]({ nombre, descripcion, escudo:escudoBorrador() })){
       if(eq.vista === 'crear') sfx.fabricar();
       verEquipos(null); cargarSemana(); eq.borrador = borradorNuevo();
@@ -4175,9 +4377,9 @@ async function accionEquipos(a, d){
   else if(a === 'eq-entrar'){ if(await equipos.unirse(eq.hallado.codigo)){ sfx.fabricar(); verEquipos(null); cargarSemana(); } }
   else if(a === 'eq-salir'){ if(confirmado) await equipos.salir(); else eq.confirmar = true; }
   else if(a === 'eq-compartir'){
-    const { nombre, invitacion:codigo } = equipos.equipo, text = `Únete a mi equipo «${nombre}» en Sendero con el código ${codigo}`;
+    const { nombre, invitacion:codigo } = equipos.equipo, text = tr('Únete a mi equipo «{x}» en Sendero con el código {codigo}', { x:nombre, codigo });
     try{ if(navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(codigo); eq.copiado = true; } }
-    catch(e){ if(e.name !== 'AbortError') eq.aviso = 'No se ha podido copiar. Apunta el código.'; }
+    catch(e){ if(e.name !== 'AbortError') eq.aviso = tr('No se ha podido copiar. Apunta el código.'); }
   }
   if(panelActual === 'equipos') repintarPanel();
   if(['eq-crear', 'eq-unirse', 'eq-editar', 'eq-volver', 'eq-guardar', 'eq-sugerir', 'eq-ver', 'eq-buscar', 'eq-entrar'].includes(a) && !eq.aviso && !equipos.error) panel.scrollTop = 0;
@@ -4290,7 +4492,7 @@ panel.addEventListener('click', e => {
   else if(a === 'ver-perfil') abrirPanel('perfil');
   else if(a === 'foto'){ save.foto = b.dataset.id; guardar(); refrescarMenu(); abrirPanel('perfil'); equipos?.cargar(); } // cargar() también se la enseña al equipo
   else if(a === 'ir-menu') irAMenu(b.dataset.menu);
-  else if(a === 'ver-ranking') abrirRanking(b.dataset.id);
+  else if(a === 'ver-ranking'){ if(panelActual === 'equipos') rankingDesde = 'equipos'; abrirRanking(b.dataset.id); }
   else if(a === 'opciones'){ visto = opciones[b.dataset.i]; abrirPanel('opciones'); }
   else if(a === 'jugador'){ visto = opciones[b.dataset.i]; abrirJugador(); }
   else if(a === 'equipo') abrirEquipo(opciones[b.dataset.i]);
@@ -4306,10 +4508,13 @@ panel.addEventListener('click', e => {
   else if(a === 'partida'){ nube.resolver(b.dataset.id); cerrarPanel(); }
   else if(a === 'toggle'){ save.ajustes[b.dataset.clave] = !save.ajustes[b.dataset.clave]; guardar(); repintarPanel(); }
   else if(a === 'calidad'){ save.ajustes.calidad = b.dataset.valor; guardar(); aplicarCalidad(); repintarPanel(); }
+  else if(a === 'idioma') cambiarIdioma(b.dataset.id);
   else if(a === 'borrar'){
     if(!confirmarBorrado){ confirmarBorrado = true; panel.innerHTML = PANELES.ajustes(); return; }
+    const { idioma:elegido } = save.ajustes; // el idioma no es progreso
     save = { ...structuredClone(POR_DEFECTO), rev:save.rev, ...(save.premiada && { premiada:save.premiada }), // los premios ya cobrados no se cobran otra vez
       borrado:save.borrado ?? semanaDe(Date.now()) }; // la nube lo quita también de las clasificaciones y del equipo, aunque ahora no haya conexión
+    if(elegido) save.ajustes.idioma = elegido;
     guardar();
     aplicarSkin(save.skin); aplicarCalidad(); confirmarBorrado = false; repintarPanel(); refrescarMenu();
   }
@@ -4335,6 +4540,55 @@ velo.addEventListener('click', e => {
   if(e.target === velo && !['pausa', 'fin'].includes(panelActual)) cerrarPanel();
 });
 
+// ---------- Botón atrás del móvil ----------
+// Panel al que se vuelve desde el que está abierto; null = al menú o a la carrera
+function panelPadre(p){
+  if(p === 'foto') return 'perfil';
+  if(p === 'eliminar') return 'ajustes';
+  if(p === 'equipo') return 'ranking';
+  if(p === 'ranking') return rankingDesde;
+  if(p === 'opciones' && visto.tipo === 'jugador') return 'jugador';
+  if(p === 'jugador' || p === 'opciones') return visto.desde;
+  return null;
+}
+const avisoObligatorio = () => ['entrar', 'actualizar'].some(id => !$(id).classList.contains('oculto'));
+// Cuántas veces se puede ir atrás antes de salir del juego
+function nivelAtras(){
+  if(avisoObligatorio()) return 0;
+  if(estado !== 'menu') return estado === 'jugando' || estado === 'choque' ? 2 : 1; // de la carrera se pasa a la pausa
+  let n = 0;
+  for(let p = panelActual; p; p = panelPadre(p)) n += p === 'equipos' && eq.vista ? (eq.hallado ? 3 : 2) : 1;
+  return n;
+}
+function irAtras(){
+  if(estado === 'choque') return; // enseguida sale el resumen
+  if(estado === 'jugando'){ sfx.boton(); pausar(); return; }
+  if(MENUS.includes(panelActual) && !(panelActual === 'equipos' && eq.vista)){ irAMenu('inicio'); return; }
+  sfx.boton();
+  if(estado === 'pausa') reanudar();
+  else if(estado === 'fin') alMenu();
+  else if(panelActual === 'equipos') accionEquipos('eq-volver', {});
+  else if(panelActual === 'jugador' || panelActual === 'opciones') accionVisto('visto-volver', {});
+  else if(panelActual === 'equipo') abrirRanking('equipos');
+  else if(panelPadre(panelActual)) abrirPanel(panelPadre(panelActual));
+  else cerrarPanel();
+}
+// En la app avisa Android. En la web se guarda en el historial una entrada por nivel, y el bucle las mantiene al día.
+const appNativa = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.App : null;
+let nivelHistorial = history.state?.nivel || 0, moviendoHistorial = false;
+function ajustarHistorial(){
+  if(appNativa || moviendoHistorial) return;
+  const n = nivelAtras();
+  if(n < nivelHistorial){ moviendoHistorial = true; history.go(n - nivelHistorial); }
+  else while(nivelHistorial < n) history.pushState({ nivel:++nivelHistorial }, '');
+}
+if(appNativa) appNativa.addListener('backButton', () => { nivelAtras() ? irAtras() : appNativa.minimizeApp(); });
+else addEventListener('popstate', e => {
+  nivelHistorial = e.state?.nivel || 0;
+  if(moviendoHistorial) moviendoHistorial = false; // lo ha movido el juego
+  else if(nivelHistorial < nivelAtras()) irAtras();
+});
+
 async function eliminarCuenta(boton){
   boton.disabled = true;
   await nube.eliminar();
@@ -4342,7 +4596,7 @@ async function eliminarCuenta(boton){
 }
 $('btnJugar').onclick = empezar;
 $('btnPerfil').onclick = () => { sfx.boton(); abrirPanel('perfil'); equipos?.cargar(); };
-$('btnRanking').onclick = () => { sfx.boton(); abrirRanking(); };
+$('btnRanking').onclick = () => { sfx.boton(); rankingDesde = null; abrirRanking(); };
 $('btnRanking').classList.toggle('oculto', !hayNube);
 $('btnAjustes').onclick = () => { sfx.boton(); abrirPanel('ajustes'); };
 $('btnPausa').onclick = () => { if(estado === 'jugando'){ sfx.boton(); pausar(); } };
