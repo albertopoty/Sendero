@@ -617,8 +617,8 @@ import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS, SUGERIDOS } from './e
 
 // NOMBRE_VERSION es la que se enseña; VERSION, el número interno que se compara para obligar a actualizar y que nunca puede bajar
 // (la 1.16.0 ya estaba publicada cuando se empezó a llamarlas 0.26.x). Sube las dos a la vez que version.json.
-const NOMBRE_VERSION = '0.26.26';
-const VERSION = '1.26.0';
+const NOMBRE_VERSION = '0.26.27';
+const VERSION = '1.27.0';
 
 /* =========================================================
    Guardado
@@ -1056,6 +1056,65 @@ function nevar(g, umbral = 0.48){
 }
 function unir(piezas){ const g = mergeGeometries(piezas, false); g.computeVertexNormals(); g.computeBoundingSphere(); return g; }
 
+// Cocotero: tronco fino con anillos que se curva al subir y copa de hojas arqueadas con sus foliolos, cocos y alguna hoja seca
+function hojaPalmera(giro, alza, largo, cae, verde, x0, y0){
+  const pos = [], col = [], c = new THREE.Color(), PASOS = 12, paso = largo / PASOS;
+  const T = new THREE.Vector3(), S = new THREE.Vector3(-Math.sin(giro), 0, Math.cos(giro)), p = new THREE.Vector3(x0, y0, 0);
+  const haz = new THREE.Color(verde), punta = new THREE.Color(0xa9b84a), enves = haz.clone().multiplyScalar(0.78);
+  // cada cara va por los dos lados: el haz con el verde de la hoja y el envés más oscuro
+  const cara = (P, Q, R, k, brillo) => {
+    const n = Q.clone().sub(P).cross(R.clone().sub(P)), arriba = n.y >= 0;
+    for(const [v, deHaz] of [[[P, Q, R], arriba], [[P, R, Q], !arriba]]){
+      c.copy(deHaz ? haz : enves).lerp(punta, k * (deHaz ? 0.45 : 0.2)).multiplyScalar(brillo);
+      for(const q of v){ pos.push(q.x, q.y, q.z); col.push(c.r, c.g, c.b); }
+    }
+  };
+  for(let i = 0; i < PASOS; i++){
+    const t = i / PASOS, ang = alza - cae * Math.pow(t, 1.25);
+    T.set(Math.cos(giro) * Math.cos(ang), Math.sin(ang), Math.sin(giro) * Math.cos(ang));
+    const q = p.clone().addScaledVector(T, paso), g = 0.035 * (1 - t) + 0.008;
+    cara(p.clone().addScaledVector(S, -g), p.clone().addScaledVector(S, g), q, t * 0.6, 1.15); // nervio central
+    if(i > 0){
+      const l = largo * 0.36 * Math.pow(Math.sin(Math.PI * (0.16 + 0.76 * t)), 0.8);
+      for(const lado of [-1, 1]){
+        const brillo = rnd(0.88, 1.1), an = paso * 0.42;
+        const dir = S.clone().multiplyScalar(lado).addScaledVector(T, 0.45 + t * 0.7).normalize();
+        const a = p.clone().addScaledVector(T, -an), b = p.clone().addScaledVector(T, an);
+        const m = p.clone().addScaledVector(dir, l * 0.55); m.y -= l * 0.12;
+        const f = p.clone().addScaledVector(dir, l * rnd(0.92, 1.05)); f.y -= l * rnd(0.42, 0.6); // la punta cuelga
+        const ma = m.clone().addScaledVector(T, -an * 0.75), mb = m.clone().addScaledVector(T, an * 0.75);
+        cara(a, b, mb, t, brillo); cara(a, mb, ma, t, brillo); cara(ma, mb, f, t + 0.25, brillo);
+      }
+    }
+    p.copy(q);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return geo;
+}
+function crearPalmera(){
+  const ps = [], h = rnd(4.4, 5.8), curva = rnd(0.5, 1.3), N = 15, eje = t => curva * Math.pow(t, 1.8);
+  for(let i = 0; i < N; i++){
+    const t = i / N, u = (i + 1) / N, dx = eje(u) - eje(t), dy = h / N;
+    const r = 0.125 + 0.1 * Math.pow(1 - t, 5) + 0.03 * (1 - t); // ensanchado en el pie
+    ps.push(pieza(new THREE.CylinderGeometry(r * 1.035, r * 0.96, Math.hypot(dx, dy) + 0.03, 8, 1, true), i % 2 ? 0xbfa98a : 0xa38b6e,
+      { x:(eje(t) + eje(u)) / 2, y:(t + u) / 2 * h, rz:-Math.atan2(dx, dy) }, 0.07));
+  }
+  const tx = curva, ty = h;
+  ps.push(pieza(new THREE.IcosahedronGeometry(0.2, 1), 0x8a7a48, { x:tx, y:ty, sy:1.3 }, 0.1)); // cogollo
+  const giro = rnd(0, 6.28), verdes = [0x4f9a3a, 0x5aa843, 0x3f8a35, 0x68ad45];
+  // tres coronas: las hojas nuevas apuntan arriba y las viejas cuelgan
+  for(const [n, alza, cae, largo] of [[4, 1.05, 1.5, 2.0], [6, 0.55, 1.65, 2.5], [5, -0.05, 1.3, 2.3]])
+    for(let i = 0; i < n; i++)
+      ps.push(hojaPalmera(giro + n + (i + rnd(-0.18, 0.18)) / n * 6.2832, alza + rnd(-0.12, 0.12), largo * rnd(0.92, 1.08), cae + rnd(-0.15, 0.2), pick(verdes), tx, ty + 0.12));
+  ps.push(hojaPalmera(rnd(0, 6.28), -0.75, 1.7, 0.75, 0xa88a50, tx, ty)); // hoja seca
+  for(let i = 0; i < 5; i++) ps.push(pieza(new THREE.IcosahedronGeometry(0.135, 1), pick([0x7a5a2c, 0x8f9a3c, 0x6b4a24]), { x:tx + Math.cos(i * 1.26) * 0.23, y:ty - 0.12 - (i % 2) * 0.1, z:Math.sin(i * 1.26) * 0.23, sy:1.2 }));
+  return unir(ps);
+}
+
 const MADERA = 0x7a4a2b, MADERA_CLARA = 0xd7a86e;
 const NIEVE = 0xf4f8fc, NIEVE_SOMBRA = 0xdde7f1, MUSGO = [0x4f7f2a, 0x5f9a3c, 0x3f6e26, 0x6aa040];
 const GEO = {
@@ -1134,22 +1193,7 @@ const GEO = {
     pieza(abollar(new THREE.IcosahedronGeometry(0.42, 1), 0.1), 0xf4f8fc, { y:0.5, sy:0.3 }, 0.03),
   ])),
   // playa
-  palmera: [0,1,2].map(() => {
-    const ps = [], curva = rnd(0.25, 0.45), h = rnd(3.6, 4.6);
-    for(let i = 0; i < 6; i++){
-      const t = i / 6, y = t * h + h / 12;
-      ps.push(pieza(new THREE.CylinderGeometry(0.16 - t * 0.05, 0.2 - t * 0.05, h / 6 + 0.05, 8), pick([0x9b7448, 0x8a6640]), { x:curva * t * t * 2.2, y, rz:-curva * t * 0.9 }, 0.05));
-    }
-    const tx = curva * 2.2, ty = h;
-    for(let i = 0; i < 7; i++){
-      const a = i / 7 * Math.PI * 2;
-      const hoja = new THREE.ConeGeometry(0.32, 2.4, 4); hoja.scale(1, 1, 0.18);
-      hoja.translate(0, 1.2, 0); hoja.rotateZ(-1.15 - rnd(0, 0.25)); hoja.rotateY(a);
-      ps.push(pieza(hoja, pick([0x3f8f3a, 0x4fa043, 0x37803a]), { x:tx, y:ty }, 0.06));
-    }
-    for(let i = 0; i < 3; i++) ps.push(pieza(new THREE.IcosahedronGeometry(0.16, 1), 0x5a3b1c, { x:tx + Math.cos(i * 2.1) * 0.22, y:ty - 0.2, z:Math.sin(i * 2.1) * 0.22 }));
-    return unir(ps);
-  }),
+  palmera: [0,1,2,3].map(crearPalmera),
   duna: [0,1].map(() => unir([
     pieza(abollar(new THREE.IcosahedronGeometry(1.4, 1), 0.12), 0xe6cf95, { y:0.05, sy:0.32, sx:1.6 }, 0.03),
     pieza(new THREE.ConeGeometry(0.04, 0.5, 4), 0x8aa34a, { x:0.4, y:0.55 }), pieza(new THREE.ConeGeometry(0.04, 0.4, 4), 0x8aa34a, { x:0.55, y:0.5, rz:0.3 }),
@@ -1381,42 +1425,124 @@ const texCaminoBosque = texturaCamino('#6e4f35', ['#5a3e28', '#7d5c3f', '#4c3322
 const caminoBosque = new THREE.Mesh(new THREE.PlaneGeometry(8.4, LARGO_SUELO),
   new THREE.MeshStandardMaterial({ map:texCaminoBosque, roughness:0.62, transparent:true, opacity:0, depthWrite:false }));
 caminoBosque.rotation.x = -Math.PI / 2; caminoBosque.position.y = 0.011; caminoBosque.renderOrder = -1; caminoBosque.visible = false; suelo.add(caminoBosque);
-// Playa: arena mojada en el camino, mar a la izquierda y espuma en la orilla
+// Playa: arena en el camino y mar a la izquierda
 const texCaminoPlaya = texturaCamino('#c2a77a', ['#b39669', '#cfb68a', '#a88d62', '#d8c196']);
 const caminoPlaya = new THREE.Mesh(new THREE.PlaneGeometry(8.4, LARGO_SUELO),
   new THREE.MeshStandardMaterial({ map:texCaminoPlaya, roughness:0.55, transparent:true, opacity:0, depthWrite:false }));
 caminoPlaya.rotation.x = -Math.PI / 2; caminoPlaya.position.y = 0.013; caminoPlaya.renderOrder = -1; caminoPlaya.visible = false; suelo.add(caminoPlaya);
-function texturaMar(){
-  const c = document.createElement('canvas'); c.width = c.height = 128;
-  const x = c.getContext('2d'); x.fillStyle = '#2f9fd3'; x.fillRect(0, 0, 128, 128);
-  for(let i = 0; i < 260; i++){
-    x.fillStyle = pick(['#3fb2e0', '#2690c4', '#57c3ea', '#1f86ba']);
-    x.fillRect(Math.random() * 128, Math.random() * 128, 6 + Math.random() * 16, 1.5 + Math.random() * 1.5);
+// Ruido que se repite sin cortes. R: manchas suaves; G: red de celdas, como el encaje de la espuma
+function texturaAgua(){
+  const N = 256, d = new Uint8Array(N * N * 4), CEL = 16, azar = n => Array.from({ length:n * n }, Math.random);
+  const capas = [8, 16, 32].map(n => [n, azar(n)]), cx = azar(CEL), cy = azar(CEL), suave = t => t * t * (3 - 2 * t);
+  for(let y = 0; y < N; y++) for(let x = 0; x < N; x++){
+    let r = 0, amp = 0.55;
+    for(const [n, v] of capas){
+      const fx = x / N * n, fy = y / N * n, ix = fx | 0, iy = fy | 0, tx = suave(fx - ix), ty = suave(fy - iy), jx = (ix + 1) % n, jy = (iy + 1) % n;
+      r += amp * ((v[iy * n + ix] * (1 - tx) + v[iy * n + jx] * tx) * (1 - ty) + (v[jy * n + ix] * (1 - tx) + v[jy * n + jx] * tx) * ty);
+      amp *= 0.52;
+    }
+    const gx = x / N * CEL, gy = y / N * CEL, ix = gx | 0, iy = gy | 0;
+    let a = 9, b = 9; // distancias a los dos centros más cercanos
+    for(let j = -1; j <= 1; j++) for(let i = -1; i <= 1; i++){
+      const k = ((iy + j + CEL) % CEL) * CEL + (ix + i + CEL) % CEL, e = Math.hypot(ix + i + cx[k] - gx, iy + j + cy[k] - gy);
+      if(e < a){ b = a; a = e; } else if(e < b) b = e;
+    }
+    const o = (y * N + x) * 4;
+    d[o] = 255 * Math.min(1, r); d[o + 1] = 255 * Math.max(0, 1 - (b - a) * 1.6); d[o + 3] = 255;
   }
-  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.repeat.set(14, 30);
+  const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
   return t;
 }
-const texMar = texturaMar();
-const mar = new THREE.Mesh(new THREE.PlaneGeometry(120, LARGO_SUELO),
-  new THREE.MeshStandardMaterial({ map:texMar, roughness:0.25, metalness:0.15, transparent:true, opacity:0 }));
-mar.rotation.x = -Math.PI / 2; mar.position.set(-4.45 - 60, 0.02, 0); mar.visible = false; suelo.add(mar);
-function texturaEspuma(){
-  const W = 64, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d'), img = x.createImageData(W, H), d = img.data;
-  for(let y = 0; y < H; y++){
-    const borde = 30 + 10 * Math.sin(y / H * 6.2832 * 3) + 5 * Math.sin(y / H * 6.2832 * 7 + 1);
-    for(let px = 0; px < W; px++){
-      const o = (y * W + px) * 4, t = px < borde ? Math.min(1, (borde - px) / 6) : 0;
-      d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = 255 * t * (0.75 + Math.random() * 0.25);
-    }
-  }
-  x.putImageData(img, 0, 0);
-  const t = new THREE.CanvasTexture(c); t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 20); return t;
-}
-const texEspuma = texturaEspuma();
-const espuma = new THREE.Mesh(new THREE.PlaneGeometry(1.8, LARGO_SUELO),
-  new THREE.MeshBasicMaterial({ map:texEspuma, transparent:true, opacity:0, depthWrite:false }));
-espuma.rotation.x = -Math.PI / 2; espuma.position.set(-4.4, 0.03, 0); espuma.visible = false; suelo.add(espuma);
+// El mar y su orilla son un solo plano: olas que rompen y suben por la arena, agua clara en lo poco profundo y arena mojada al retirarse.
+// Todo se repite cada 64 m de camino, así que uZ no crece y no se pierde precisión en carreras largas
+const CICLO_MAR = 64, ANCHO_MAR = 120, BORDE_MAR = -2.9;
+const matMar = new THREE.ShaderMaterial({
+  transparent:true, depthWrite:false, fog:true,
+  uniforms:{ ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uRuido:{ value:texturaAgua() }, uT:{ value:0 }, uZ:{ value:0 }, uVer:{ value:0 }, uMes:{ value:[new THREE.Vector4(), new THREE.Vector4()] }, uCielo:{ value:CIELO_PLAYA },
+    uClara:{ value:new THREE.Color(0x7fdcd0) }, uMedia:{ value:new THREE.Color(0x2fb0c4) }, uHonda:{ value:new THREE.Color(0x1779a8) }, uMojada:{ value:new THREE.Color(0x8a6a42) } },
+  vertexShader:`
+    #include <fog_pars_vertex>
+    uniform float uZ; varying vec2 vP; varying float vZ; varying vec3 vV;
+    void main(){
+      vec4 w = modelMatrix * vec4(position, 1.0);
+      vP = vec2(w.x, -position.y + uZ); vZ = w.z; vV = cameraPosition - w.xyz;
+      vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+    }`,
+  fragmentShader:`
+    #include <common>
+    #include <fog_pars_fragment>
+    uniform sampler2D uRuido; uniform float uT, uVer; uniform vec3 uCielo, uClara, uMedia, uHonda, uMojada;
+    uniform vec4 uMes[2]; // mesetas que dan al mar: principio, final y largo de las dos cuestas
+    varying vec2 vP; varying float vZ; varying vec3 vV;
+    const float K = 6.2831853 / 64.0;
+    float ruido(vec2 u){ return texture2D(uRuido, u / 64.0).r; } // u.y: metros por un número entero
+    void main(){
+      float x = vP.x, z = vP.y;
+      float costa = -4.55 + 0.26 * sin(z * K * 3.0) + 0.16 * sin(z * K * 7.0 + 1.0) + 0.07 * sin(z * K * 17.0 + 2.0);
+      float fase = uT * 0.17 + 0.16 * sin(z * K * 2.0 + 0.6) + 0.07 * sin(z * K * 5.0);
+      float f = fract(fase), sube = smoothstep(0.0, 0.26, f) * (1.0 - smoothstep(0.3, 1.0, f)); // llega la ola, sube y se retira
+      float dedos = (ruido(vec2(x * 6.0, z * 6.0)) - 0.45) * 0.55;
+      float agua = costa + sube * 0.95 + dedos, tope = costa + 0.92 + dedos; // hasta dónde llega ahora y hasta dónde llegó
+      // Junto a una meseta, el agua llega hasta el pie de la ladera (mismas cuentas que alturaLadera)
+      for(int i = 0; i < 2; i++){
+        vec4 m = uMes[i];
+        float alto = vZ > m.x ? smoothstep(m.x + m.z, m.x, vZ) : clamp((vZ - m.y) / max(m.w, 1.0), 0.0, 1.0);
+        if(alto > 0.01){
+          float falda = 3.0 + 0.45 * sin(z * K * 3.0) + 0.28 * sin(z * K * 7.0 + 1.0);
+          agua = min(agua, -4.1 - falda * (1.0 - sqrt(min(1.0, 0.0077 / alto))) + 0.1);
+          tope = min(tope, agua);
+        }
+      }
+      float d = agua - x;
+
+      // Arena mojada, más oscura cuanto más cerca del agua
+      float mojada = smoothstep(-0.28, 0.12, tope - x) * (0.34 + 0.2 * smoothstep(1.2, 0.0, -d));
+      vec3 col = uMojada; float alfa = mojada;
+      vec3 v = normalize(vV); float rasante = pow(1.0 - abs(v.y), 3.0);
+      col = mix(col, uCielo, rasante * 0.3 * smoothstep(0.9, 0.0, -d));
+
+      // Agua
+      float dentro = smoothstep(-0.03, 0.05, d);
+      float r1 = ruido(vec2(x * 5.0 + uT * 1.6, z * 3.0 + uT)), r2 = ruido(vec2(x * 9.0 - uT * 2.0, z * 7.0 - uT * 2.6));
+      float rizo = r1 + r2 - 0.95;
+      float hondo = d + (r1 - 0.45) * 2.5;
+      vec3 mar = mix(mix(uClara, uMedia, smoothstep(0.3, 5.5, hondo)), uHonda, smoothstep(4.0, 24.0, hondo));
+      mar *= 1.0 + rizo * 0.5;
+      mar = mix(mar, uCielo, rasante * 0.42);
+
+      // Olas que avanzan hacia la orilla: cara oscura delante, cresta blanca y estela deshecha detrás
+      float w = d / 5.2 + fase + (r1 - 0.45) * 0.22, g = fract(w);
+      float cerca = exp(-max(d, 0.0) / 8.5) * smoothstep(0.2, 1.6, d);
+      float tramo = smoothstep(0.32, 0.55, ruido(vec2(floor(w) * 17.0, z * 2.0 + floor(w) * 9.0)) + cerca * 0.18);
+      mar *= 1.0 - 0.24 * smoothstep(0.72, 0.97, g) * exp(-max(d, 0.0) / 16.0);
+      mar += 0.1 * smoothstep(0.3, 0.0, g) * exp(-max(d, 0.0) / 14.0);
+      float red = texture2D(uRuido, vec2(x * 0.3 + r1 * 0.12, z * 16.0 / 64.0)).g;
+      float cresta = smoothstep(0.985, 1.0, g) + smoothstep(0.11, 0.02, g);
+      float estela = smoothstep(0.5, 0.05, g) * smoothstep(0.5, 0.85, red);
+      float espuma = clamp(cresta + estela * 0.75, 0.0, 1.0) * tramo * smoothstep(0.05, 0.4, cerca);
+
+      // Borde del agua: filo blanco y encaje de burbujas
+      float filo = smoothstep(0.0, 0.05, d) * smoothstep(0.24, 0.07, d);
+      float encaje = smoothstep(1.7, 0.15, d) * smoothstep(0.42, 0.8, red + 0.35 * smoothstep(0.6, 0.0, d));
+      espuma = max(espuma, max(filo, encaje * 0.85) * dentro);
+      // Destellos del sol
+      mar += smoothstep(0.42, 0.62, rizo) * 0.35 * smoothstep(2.0, 8.0, d);
+
+      float opaca = mix(0.38, 0.97, smoothstep(0.0, 4.5, d));
+      col = mix(col, mar, dentro); alfa = mix(alfa, opaca, dentro);
+      // Marca de espuma que deja la última ola en la arena
+      float marca = smoothstep(0.1, 0.0, abs(tope - x - 0.06)) * smoothstep(0.35, 0.7, red) * (1.0 - dentro) * 0.45;
+      espuma = max(espuma, marca);
+      col = mix(col, vec3(0.93, 0.97, 0.97), espuma); alfa = max(alfa, espuma);
+      gl_FragColor = vec4(col, alfa * uVer);
+      #include <colorspace_fragment>
+      #include <fog_fragment>
+    }`,
+});
+const mar = new THREE.Mesh(new THREE.PlaneGeometry(ANCHO_MAR, LARGO_SUELO), matMar);
+mar.rotation.x = -Math.PI / 2; mar.position.set(BORDE_MAR - ANCHO_MAR / 2, 0.025, 0); mar.renderOrder = -0.5; mar.visible = false; suelo.add(mar);
 function actualizarSuelo(z){
   suelo.position.z = z - 90;
   texHierba.offset.y = -texHierba.repeat.y * suelo.position.z / LARGO_SUELO;
@@ -1424,8 +1550,7 @@ function actualizarSuelo(z){
   texCaminoNieve.offset.y = texCamino.offset.y;
   texCaminoBosque.offset.y = texCamino.offset.y;
   texCaminoPlaya.offset.y = texCamino.offset.y;
-  texMar.offset.y = -texMar.repeat.y * suelo.position.z / LARGO_SUELO;
-  texEspuma.offset.y = -texEspuma.repeat.y * suelo.position.z / LARGO_SUELO;
+  matMar.uniforms.uZ.value = suelo.position.z % CICLO_MAR;
 }
 
 /* =========================================================
@@ -1881,18 +2006,41 @@ aplicarSkin(save.skin);
    ========================================================= */
 const fondoMenu = new THREE.Group(); scene.add(fondoMenu);
 const arboleda = new THREE.Group(); fondoMenu.add(arboleda);
-// La cámara del menú mira hacia +z y algo hacia -x: ahí va la arboleda (en la playa, palmeras al otro lado del mar)
+// La cámara del menú mira hacia +z y algo hacia -x: ahí va la arboleda (en la playa, islotes con palmeras)
+const matOrilla = new THREE.MeshBasicMaterial({ color:0xeaf7f5, transparent:true, opacity:0.75, depthWrite:false });
+const geoIslote = unir([pieza(abollar(new THREE.IcosahedronGeometry(1, 3), 0.05), 0xe9d49c, { sy:0.17 }, 0.03)]);
+const geoOrilla = (() => {   // cerco de espuma irregular alrededor del islote
+  const g = new THREE.RingGeometry(0.9, 1.08, 40).rotateX(-Math.PI / 2), p = g.attributes.position;
+  for(let i = 0; i < p.count; i++){ const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.03 * Math.sin(a * 5) + 0.025 * Math.sin(a * 9 + 1); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
+  return g;
+})();
+function ponerIslote(x, z, r){
+  const isla = new THREE.Mesh(geoIslote, vcMat), cerco = new THREE.Mesh(geoOrilla, matOrilla);
+  isla.position.set(x, 0, z); isla.scale.set(r * 1.25, r, r); isla.rotation.y = rnd(0, 6.28);
+  cerco.position.set(x, 0.05, z); cerco.scale.copy(isla.scale); cerco.rotation.y = isla.rotation.y;
+  arboleda.add(isla, cerco);
+  const n = 4, giro = rnd(0, 6.28);
+  for(let i = 0; i < n; i++){
+    const a = giro + i / n * 6.2832 + rnd(-0.4, 0.4), e = r * rnd(0.25, 0.6), m = new THREE.Mesh(pick(GEO.palmera), vcMat);
+    m.position.set(x + Math.cos(a) * e, r * 0.17 * Math.sqrt(1 - (e / r) ** 2) - 0.12, z + Math.sin(a) * e);
+    m.rotation.y = -a + rnd(-0.4, 0.4);   // cada una se inclina hacia fuera
+    m.scale.setScalar(rnd(0.8, 1.1)); arboleda.add(m);
+  }
+}
 function construirFondoMenu(mapa){
   arboleda.clear();
-  const tipos = { campo:['pino', 'roble', 'roble'], bosque:['pino', 'pino', 'roble'], nieve:['pinoNevado'], playa:['palmera'] }[mapa];
-  const lado = mapa === 'playa' ? -1 : 1;
+  if(mapa === 'playa'){
+    for(const [x, z, r] of [[-9, 26, 2.8], [-23, 34, 3.6]]) ponerIslote(x, z, r);
+    return;
+  }
+  const tipos = { campo:['pino', 'roble', 'roble'], bosque:['pino', 'pino', 'roble'], nieve:['pinoNevado'] }[mapa];
   let puestos = 0;
-  for(let i = 0; i < 400 && puestos < (mapa === 'playa' ? 26 : 70); i++){
+  for(let i = 0; i < 400 && puestos < 70; i++){
     const d = rnd(9, 75), ang = rnd(-0.35, 1.05);
-    const x = lado * (-Math.sin(ang) * d + 2), z = Math.cos(ang) * d - 2;
+    const x = -Math.sin(ang) * d + 2, z = Math.cos(ang) * d - 2;
     if(Math.abs(x) < 5.6 || z < 3) continue;               // fuera del sendero y las vallas
     const m = new THREE.Mesh(pick(GEO[pick(tipos)]), vcMat);
-    m.position.set(x, 0, z); m.rotation.y = mapa === 'playa' ? rnd(-0.5, 0.5) : rnd(0, 6.28);
+    m.position.set(x, 0, z); m.rotation.y = rnd(0, 6.28);
     m.scale.setScalar(rnd(0.9, 1.5) * (d > 40 ? 1.3 : 1));
     arboleda.add(m); puestos++;
   }
@@ -2009,7 +2157,7 @@ function rodaja(z){   // una franja de 6 m de decorado
   for(const lado of [-1, 1]){
     if(b === 'playa'){
       if(lado < 0){ if(Math.random() < 0.12) poner('rocaPlaya', -rnd(7, 18), z + rnd(0, 6)); continue; } // el mar
-      if(Math.random() < 0.45 * dens + 0.1) poner('palmera', rnd(6, 26), z + rnd(0, 6), rnd(-0.6, 0.6) + Math.PI, rnd(0.9, 1.2));
+      if(Math.random() < 0.45 * dens + 0.1) poner('palmera', rnd(7.5, 26), z + rnd(0, 6), rnd(-0.6, 0.6) + Math.PI, rnd(0.9, 1.2));
       if(Math.random() < 0.35) poner('duna', rnd(6, 16), z + rnd(0, 6));
       if(Math.random() < 0.1) poner('sombrilla', rnd(7, 12), z + rnd(0, 6), rnd(0, 6.28), 1);
       if(Math.random() < 0.25) poner('estrella', rnd(4.3, 7), z + rnd(0, 6));
@@ -2506,10 +2654,12 @@ const CORTE = {
   playa:  { tierra:[0xcfa871, 0xdcb981, 0xc09a64, 0xe3c592], hierba:0xead39a, roca:'rocaPlaya', matas:['duna'], pie:['estrella', 'duna'] },
 };
 // Altura de la ladera de una meseta: plana en el camino, cae suave por fuera y asoma poco a poco antes de empezar
+// En la playa, el pie de la ladera que da al mar ondula como la orilla; matMar usa la misma cuenta para dibujar ahí la espuma
+const HOMBRO_MAR = 4.1, faldaMar = z => 3 + 0.45 * Math.sin(z * 6.2832 / CICLO_MAR * 3) + 0.28 * Math.sin(z * 6.2832 / CICLO_MAR * 7 + 1);
 function alturaLadera(M, x, z){
   const d = M.lado ? x * M.lado : Math.abs(x), mar = M.bioma === 'playa' && x < 0;
   if(z < M.zFin || z > M.zIni + FALDA_ANTES || d < M.borde) return 0;
-  const hombro = mar ? 4.1 : 5.7, falda = mar ? 3 : 7.5 + Math.sin(z * 0.05) * 1.5 + Math.sin(z * 0.13 + x) * 0.6;
+  const hombro = mar ? HOMBRO_MAR : 5.7, falda = mar ? faldaMar(z) : 7.5 + Math.sin(z * 0.05) * 1.5 + Math.sin(z * 0.13 + x) * 0.6;
   let h = MESETA.alto * (1 - suaveS((d - hombro) / falda));
   if(z > M.zIni) h *= suaveS((M.zIni + FALDA_ANTES - z) / FALDA_ANTES) * suaveS((d - 3.6) / 2.1);
   else h *= Math.min(1, (z - M.zFin) / M.bajada);
@@ -2540,10 +2690,13 @@ function construirTramo(M, za, zb){
   // de izquierda a derecha siempre, para que las caras miren hacia arriba
   const orden = l => s < 0 ? l.map(d => -d).reverse() : l;
   const fuera = [5, 5.7, 6.6, 7.6, 8.8, 10.2, 11.8, 13.6, 15.6], base = Math.floor(30 * (130 - za) / 260);
+  // hacia el mar, los puntos siguen el pie de la ladera para que el agua la corte con una línea suave
+  const fueraMar = z => { const p = HOMBRO_MAR + faldaMar(z); return [4.6, 5.1, p - 0.9, p - 0.55, p - 0.3, p - 0.12, p + 0.2, p + 1, p + 2]; };
+  const haciaFuera = (t, z) => t < 0 && M.bioma === 'playa' ? fueraMar(z) : fuera;
   const vHierba = (x, z) => [(x + 80) / 10, 30 * (130 - z) / 260 - base], vSenda = (x, z) => [(x + 4.2) / 8.4, 30 * (130 - z) / 260 - base];
   const altura = (x, z) => alturaLadera(M, x, z) - 0.03, zs = cortes(za, zb, 2);
-  const ancho = (d, z) => M.lado ? orden([orilla(M, z), ...[0, 1, 2, 3, 4].map(i => { const o = orilla(M, z); return o + (d.ini - o) * (i + 1) / 5; }), ...d.resto]) : [...d.resto.map(x => -x).reverse(), -d.ini, -2, 0, 2, d.ini, ...d.resto];
-  g.add(mallaRejilla(z => ancho({ ini:4.2, resto:fuera }, z), zs, za, altura, vHierba, matLadera));
+  const ancho = (d, z) => M.lado ? orden([orilla(M, z), ...[0, 1, 2, 3, 4].map(i => { const o = orilla(M, z); return o + (d.ini - o) * (i + 1) / 5; }), ...d.resto]) : [...(d.restoIzq || d.resto).map(x => -x).reverse(), -d.ini, -2, 0, 2, d.ini, ...d.resto];
+  g.add(mallaRejilla(z => ancho({ ini:4.2, resto:haciaFuera(s, z), restoIzq:haciaFuera(-1, z) }, z), zs, za, altura, vHierba, matLadera));
   // junto al corte queda una franja de hierba: así se ve de un vistazo qué está arriba y qué abajo
   const xsSenda = z => { if(!M.lado) return ancho({ ini:3.4, resto:[4.2] }, z); const o = orilla(M, z); return orden([o, o + 0.2, o + 0.6, (o + 4) / 2, 3.4, 4.2]); };
   const tapa = (x, z) => M.lado ? THREE.MathUtils.clamp((x * s - orilla(M, z) - 0.2) / 0.4, 0, 1) : 1;
@@ -2556,8 +2709,8 @@ function construirTramo(M, za, zb){
   const piezas = [], pos = [], col = [], c = new THREE.Color();
   if(primero) for(const t of M.lado ? [M.lado] : [-1, 1]){
     // la ladera asoma a los lados del camino antes de la meseta
-    const xs = [3.6, 4.2, 4.8, ...fuera.slice(1)].map(d => d * t); if(t < 0) xs.reverse();
-    g.add(mallaRejilla(() => xs, cortes(za + FALDA_ANTES, za, 2), za, altura, vHierba, matLadera));
+    const xs = z => { const l = [3.6, 4.2, ...haciaFuera(t, z)].map(d => d * t); return t < 0 ? l.reverse() : l; };
+    g.add(mallaRejilla(xs, cortes(za + FALDA_ANTES, za, 2), za, altura, vHierba, matLadera));
   }
   // Corte de tierra y roca: cuatro bandas con bultos, y la hierba colgando por arriba
   const NIV = 5;
@@ -2578,9 +2731,9 @@ function construirTramo(M, za, zb){
       cara(s > 0 ? [q[1], q[0], q[3], q[2]] : q, f2, Math.round(zc[i]), k);
     }
   }
-  if(primero){ // frente
-    const ds = M.lado ? cortes(M.borde, 6, 0.6) : cortes(-6, 6, 0.6);
-    const fr = (d, f, j) => M.lado && !j ? pared(za, f) : [s * d, f * H - (f ? 0.03 : 0.05), (1 - f) * 0.55 + (f > 0.99 ? 0 : azar3(j, Math.round(f * NIV), 9) * 0.35)];
+  if(primero){ // frente (por los lados baja con la ladera, para que no asome sobre el mar)
+    const ds = M.lado ? [M.borde, 4.1, 4.6, 5.1, 5.6, 6] : [-6, -5.6, -5.1, -4.6, -4.1, 4.1, 5.6, 6];
+    const fr = (d, f, j) => M.lado && !j ? pared(za, f) : [s * d, f * (Math.abs(d) > 4 ? Math.min(H, alturaLadera(M, s * d, za)) : H) - (f ? 0.03 : 0.05), (1 - f) * 0.55 + (f > 0.99 ? 0 : azar3(j, Math.round(f * NIV), 9) * 0.35)];
     for(let j = 0; j < ds.length - 1; j++) for(let k = 0; k < NIV; k++){
       const f = k / NIV, f2 = (k + 1) / NIV, q = [fr(ds[j], f, j), fr(ds[j + 1], f, j + 1), fr(ds[j], f2, j), fr(ds[j + 1], f2, j + 1)];
       cara(s > 0 ? q : [q[1], q[0], q[3], q[2]], f2, j, k);
@@ -2604,6 +2757,7 @@ function construirTramo(M, za, zb){
     if(Math.random() < 0.7) planta(pie, s * (M.borde + 0.02), -0.05, z - 0.8, (chico[pie] || 1) * rnd(0.7, 1));
   }
   if(primero) for(let x = M.lado ? M.borde + 0.4 : -5.4; x < 5.6; x += rnd(0.8, 1.2)){
+    if(M.bioma === 'playa' && x * s < -4.3) continue; // ahí ya cae la ladera hacia el mar
     if(M.subo !== null && Math.abs(x * s - M.subo * CARRIL) < 1.35) continue;
     planta(C.roca, x * s, rnd(-0.1, 0.15), za + rnd(0.35, 0.7), (chico[C.roca]) * rnd(1, 1.7));
     if(Math.random() < 0.6) planta(C.roca, x * s, rnd(0.8, 1.4), za + 0.12, chico[C.roca] * rnd(0.6, 1));
@@ -3350,11 +3504,12 @@ function actualizarAmbiente(dt, deGolpe = false){
   caminoNieve.material.opacity = nieveActual;
   playaActual += ((amb.playa || 0) - playaActual) * k;
   const vePlaya = playaActual > 0.01;
-  caminoPlaya.visible = mar.visible = espuma.visible = vePlaya;
-  caminoPlaya.material.opacity = playaActual; mar.material.opacity = playaActual; espuma.material.opacity = playaActual * 0.9;
+  caminoPlaya.visible = mar.visible = vePlaya;
+  caminoPlaya.material.opacity = playaActual; matMar.uniforms.uVer.value = playaActual;
   if(vePlaya){
-    texMar.offset.x = Math.sin(tiempo * 0.25) * 0.08;
-    espuma.position.x = -4.4 + Math.sin(tiempo * 1.1) * 0.35;  // las olas van y vienen
+    matMar.uniforms.uT.value = tiempo;
+    const alMar = mesetas.filter(M => M.lado !== 1 && M.bioma === 'playa');
+    matMar.uniforms.uMes.value.forEach((v, i) => { const M = alMar[i]; M ? v.set(M.zIni, M.zFin, FALDA_ANTES, M.bajada) : v.set(0, 0, 0, 0); });
   }
   bosqueActual += ((amb.bosque || 0) - bosqueActual) * k;
   caminoBosque.visible = bosqueActual > 0.01; caminoBosque.material.opacity = bosqueActual;
