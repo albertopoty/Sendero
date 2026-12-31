@@ -42,6 +42,7 @@ Runner 3D low-poly (estilo Temple Run / Subway Surfers) hecho con Three.js en un
 ## Controles
 - Móvil: desliza ← → para cambiar de carril, ↑ para saltar, ↓ para bajar rápido.
 - Teclado: flechas o WASD, espacio para saltar, Esc/P para pausar.
+- Botón atrás del móvil: vuelve a la pantalla anterior (en la carrera, pausa; en la pausa, continúa). En Inicio deja la app en segundo plano; en la web sale de la página.
 
 ## Ajustar el juego
 Las constantes están al principio del script en `index.html`: `V0`, `VMAX`, `T_RAMPA`, `GRAV`, `SALTO`, `CARRIL`.

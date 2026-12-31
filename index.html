@@ -609,8 +609,8 @@ import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS, SUGERIDOS } from './e
 
 // NOMBRE_VERSION es la que se enseña; VERSION, el número interno que se compara para obligar a actualizar y que nunca puede bajar
 // (la 1.16.0 ya estaba publicada cuando se empezó a llamarlas 0.26.x). Sube las dos a la vez que version.json.
-const NOMBRE_VERSION = '0.26.24';
-const VERSION = '1.24.0';
+const NOMBRE_VERSION = '0.26.28';
+const VERSION = '1.28.0';
 
 /* =========================================================
    Guardado
@@ -3322,6 +3322,7 @@ function actualizarAmbiente(dt, deGolpe = false){
 
 let ultimo = performance.now();
 function bucle(ahora){
+  ajustarHistorial();
   const dt = Math.min(0.05, (ahora - ultimo) / 1000); ultimo = ahora; tiempo += dt;
   if(estado === 'jugando') actualizarJuego(dt);
   if(estado === 'choque' || estado === 'fin'){
@@ -3746,6 +3747,7 @@ async function abrirEquipo(fila){
   catch(e){ console.warn('Marcas del equipo:', e.message); v.semana = null; }
   pintar();
 }
+let rankingDesde = null; // 'equipos' si se ha abierto desde esa pestaña
 async function abrirRanking(de = rankingDe){
   rankingDe = de;
   abrirPanel('ranking');
@@ -4290,7 +4292,7 @@ panel.addEventListener('click', e => {
   else if(a === 'ver-perfil') abrirPanel('perfil');
   else if(a === 'foto'){ save.foto = b.dataset.id; guardar(); refrescarMenu(); abrirPanel('perfil'); equipos?.cargar(); } // cargar() también se la enseña al equipo
   else if(a === 'ir-menu') irAMenu(b.dataset.menu);
-  else if(a === 'ver-ranking') abrirRanking(b.dataset.id);
+  else if(a === 'ver-ranking'){ if(panelActual === 'equipos') rankingDesde = 'equipos'; abrirRanking(b.dataset.id); }
   else if(a === 'opciones'){ visto = opciones[b.dataset.i]; abrirPanel('opciones'); }
   else if(a === 'jugador'){ visto = opciones[b.dataset.i]; abrirJugador(); }
   else if(a === 'equipo') abrirEquipo(opciones[b.dataset.i]);
@@ -4335,6 +4337,55 @@ velo.addEventListener('click', e => {
   if(e.target === velo && !['pausa', 'fin'].includes(panelActual)) cerrarPanel();
 });
 
+// ---------- Botón atrás del móvil ----------
+// Panel al que se vuelve desde el que está abierto; null = al menú o a la carrera
+function panelPadre(p){
+  if(p === 'foto') return 'perfil';
+  if(p === 'eliminar') return 'ajustes';
+  if(p === 'equipo') return 'ranking';
+  if(p === 'ranking') return rankingDesde;
+  if(p === 'opciones' && visto.tipo === 'jugador') return 'jugador';
+  if(p === 'jugador' || p === 'opciones') return visto.desde;
+  return null;
+}
+const avisoObligatorio = () => ['entrar', 'actualizar'].some(id => !$(id).classList.contains('oculto'));
+// Cuántas veces se puede ir atrás antes de salir del juego
+function nivelAtras(){
+  if(avisoObligatorio()) return 0;
+  if(estado !== 'menu') return estado === 'jugando' || estado === 'choque' ? 2 : 1; // de la carrera se pasa a la pausa
+  let n = 0;
+  for(let p = panelActual; p; p = panelPadre(p)) n += p === 'equipos' && eq.vista ? (eq.hallado ? 3 : 2) : 1;
+  return n;
+}
+function irAtras(){
+  if(estado === 'choque') return; // enseguida sale el resumen
+  if(estado === 'jugando'){ sfx.boton(); pausar(); return; }
+  if(MENUS.includes(panelActual) && !(panelActual === 'equipos' && eq.vista)){ irAMenu('inicio'); return; }
+  sfx.boton();
+  if(estado === 'pausa') reanudar();
+  else if(estado === 'fin') alMenu();
+  else if(panelActual === 'equipos') accionEquipos('eq-volver', {});
+  else if(panelActual === 'jugador' || panelActual === 'opciones') accionVisto('visto-volver', {});
+  else if(panelActual === 'equipo') abrirRanking('equipos');
+  else if(panelPadre(panelActual)) abrirPanel(panelPadre(panelActual));
+  else cerrarPanel();
+}
+// En la app avisa Android. En la web se guarda en el historial una entrada por nivel, y el bucle las mantiene al día.
+const appNativa = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.App : null;
+let nivelHistorial = history.state?.nivel || 0, moviendoHistorial = false;
+function ajustarHistorial(){
+  if(appNativa || moviendoHistorial) return;
+  const n = nivelAtras();
+  if(n < nivelHistorial){ moviendoHistorial = true; history.go(n - nivelHistorial); }
+  else while(nivelHistorial < n) history.pushState({ nivel:++nivelHistorial }, '');
+}
+if(appNativa) appNativa.addListener('backButton', () => { nivelAtras() ? irAtras() : appNativa.minimizeApp(); });
+else addEventListener('popstate', e => {
+  nivelHistorial = e.state?.nivel || 0;
+  if(moviendoHistorial) moviendoHistorial = false; // lo ha movido el juego
+  else if(nivelHistorial < nivelAtras()) irAtras();
+});
+
 async function eliminarCuenta(boton){
   boton.disabled = true;
   await nube.eliminar();
@@ -4342,7 +4393,7 @@ async function eliminarCuenta(boton){
 }
 $('btnJugar').onclick = empezar;
 $('btnPerfil').onclick = () => { sfx.boton(); abrirPanel('perfil'); equipos?.cargar(); };
-$('btnRanking').onclick = () => { sfx.boton(); abrirRanking(); };
+$('btnRanking').onclick = () => { sfx.boton(); rankingDesde = null; abrirRanking(); };
 $('btnRanking').classList.toggle('oculto', !hayNube);
 $('btnAjustes').onclick = () => { sfx.boton(); abrirPanel('ajustes'); };
 $('btnPausa').onclick = () => { if(estado === 'jugando'){ sfx.boton(); pausar(); } };
