@@ -1432,14 +1432,14 @@ function texturaAgua(){
 const CICLO_MAR = 64, ANCHO_MAR = 120, BORDE_MAR = -2.9;
 const matMar = new THREE.ShaderMaterial({
   transparent:true, depthWrite:false, fog:true,
-  uniforms:{ ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uRuido:{ value:texturaAgua() }, uT:{ value:0 }, uZ:{ value:0 }, uVer:{ value:0 }, uCielo:{ value:CIELO_PLAYA },
+  uniforms:{ ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uRuido:{ value:texturaAgua() }, uT:{ value:0 }, uZ:{ value:0 }, uVer:{ value:0 }, uMes:{ value:[new THREE.Vector4(), new THREE.Vector4()] }, uCielo:{ value:CIELO_PLAYA },
     uClara:{ value:new THREE.Color(0x7fdcd0) }, uMedia:{ value:new THREE.Color(0x2fb0c4) }, uHonda:{ value:new THREE.Color(0x1779a8) }, uMojada:{ value:new THREE.Color(0x8a6a42) } },
   vertexShader:`
     #include <fog_pars_vertex>
-    uniform float uZ; varying vec2 vP; varying vec3 vV;
+    uniform float uZ; varying vec2 vP; varying float vZ; varying vec3 vV;
     void main(){
       vec4 w = modelMatrix * vec4(position, 1.0);
-      vP = vec2(w.x, -position.y + uZ); vV = cameraPosition - w.xyz;
+      vP = vec2(w.x, -position.y + uZ); vZ = w.z; vV = cameraPosition - w.xyz;
       vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
     }`,
@@ -1447,7 +1447,8 @@ const matMar = new THREE.ShaderMaterial({
     #include <common>
     #include <fog_pars_fragment>
     uniform sampler2D uRuido; uniform float uT, uVer; uniform vec3 uCielo, uClara, uMedia, uHonda, uMojada;
-    varying vec2 vP; varying vec3 vV;
+    uniform vec4 uMes[2]; // mesetas que dan al mar: principio, final y largo de las dos cuestas
+    varying vec2 vP; varying float vZ; varying vec3 vV;
     const float K = 6.2831853 / 64.0;
     float ruido(vec2 u){ return texture2D(uRuido, u / 64.0).r; } // u.y: metros por un número entero
     void main(){
@@ -1457,6 +1458,16 @@ const matMar = new THREE.ShaderMaterial({
       float f = fract(fase), sube = smoothstep(0.0, 0.26, f) * (1.0 - smoothstep(0.3, 1.0, f)); // llega la ola, sube y se retira
       float dedos = (ruido(vec2(x * 6.0, z * 6.0)) - 0.45) * 0.55;
       float agua = costa + sube * 0.95 + dedos, tope = costa + 0.92 + dedos; // hasta dónde llega ahora y hasta dónde llegó
+      // Junto a una meseta, el agua llega hasta el pie de la ladera (mismas cuentas que alturaLadera)
+      for(int i = 0; i < 2; i++){
+        vec4 m = uMes[i];
+        float alto = vZ > m.x ? smoothstep(m.x + m.z, m.x, vZ) : clamp((vZ - m.y) / max(m.w, 1.0), 0.0, 1.0);
+        if(alto > 0.01){
+          float falda = 3.0 + 0.45 * sin(z * K * 3.0) + 0.28 * sin(z * K * 7.0 + 1.0);
+          agua = min(agua, -4.1 - falda * (1.0 - sqrt(min(1.0, 0.0077 / alto))) + 0.1);
+          tope = min(tope, agua);
+        }
+      }
       float d = agua - x;
 
       // Arena mojada, más oscura cuanto más cerca del agua
@@ -2601,10 +2612,12 @@ const CORTE = {
   playa:  { tierra:[0xcfa871, 0xdcb981, 0xc09a64, 0xe3c592], hierba:0xead39a, roca:'rocaPlaya', matas:['duna'], pie:['estrella', 'duna'] },
 };
 // Altura de la ladera de una meseta: plana en el camino, cae suave por fuera y asoma poco a poco antes de empezar
+// En la playa, el pie de la ladera que da al mar ondula como la orilla; matMar usa la misma cuenta para dibujar ahí la espuma
+const HOMBRO_MAR = 4.1, faldaMar = z => 3 + 0.45 * Math.sin(z * 6.2832 / CICLO_MAR * 3) + 0.28 * Math.sin(z * 6.2832 / CICLO_MAR * 7 + 1);
 function alturaLadera(M, x, z){
   const d = M.lado ? x * M.lado : Math.abs(x), mar = M.bioma === 'playa' && x < 0;
   if(z < M.zFin || z > M.zIni + FALDA_ANTES || d < M.borde) return 0;
-  const hombro = mar ? 4.1 : 5.7, falda = mar ? 3 : 7.5 + Math.sin(z * 0.05) * 1.5 + Math.sin(z * 0.13 + x) * 0.6;
+  const hombro = mar ? HOMBRO_MAR : 5.7, falda = mar ? faldaMar(z) : 7.5 + Math.sin(z * 0.05) * 1.5 + Math.sin(z * 0.13 + x) * 0.6;
   let h = MESETA.alto * (1 - suaveS((d - hombro) / falda));
   if(z > M.zIni) h *= suaveS((M.zIni + FALDA_ANTES - z) / FALDA_ANTES) * suaveS((d - 3.6) / 2.1);
   else h *= Math.min(1, (z - M.zFin) / M.bajada);
@@ -2635,10 +2648,13 @@ function construirTramo(M, za, zb){
   // de izquierda a derecha siempre, para que las caras miren hacia arriba
   const orden = l => s < 0 ? l.map(d => -d).reverse() : l;
   const fuera = [5, 5.7, 6.6, 7.6, 8.8, 10.2, 11.8, 13.6, 15.6], base = Math.floor(30 * (130 - za) / 260);
+  // hacia el mar, los puntos siguen el pie de la ladera para que el agua la corte con una línea suave
+  const fueraMar = z => { const p = HOMBRO_MAR + faldaMar(z); return [4.6, 5.1, p - 0.9, p - 0.55, p - 0.3, p - 0.12, p + 0.2, p + 1, p + 2]; };
+  const haciaFuera = (t, z) => t < 0 && M.bioma === 'playa' ? fueraMar(z) : fuera;
   const vHierba = (x, z) => [(x + 80) / 10, 30 * (130 - z) / 260 - base], vSenda = (x, z) => [(x + 4.2) / 8.4, 30 * (130 - z) / 260 - base];
   const altura = (x, z) => alturaLadera(M, x, z) - 0.03, zs = cortes(za, zb, 2);
-  const ancho = (d, z) => M.lado ? orden([orilla(M, z), ...[0, 1, 2, 3, 4].map(i => { const o = orilla(M, z); return o + (d.ini - o) * (i + 1) / 5; }), ...d.resto]) : [...d.resto.map(x => -x).reverse(), -d.ini, -2, 0, 2, d.ini, ...d.resto];
-  g.add(mallaRejilla(z => ancho({ ini:4.2, resto:fuera }, z), zs, za, altura, vHierba, matLadera));
+  const ancho = (d, z) => M.lado ? orden([orilla(M, z), ...[0, 1, 2, 3, 4].map(i => { const o = orilla(M, z); return o + (d.ini - o) * (i + 1) / 5; }), ...d.resto]) : [...(d.restoIzq || d.resto).map(x => -x).reverse(), -d.ini, -2, 0, 2, d.ini, ...d.resto];
+  g.add(mallaRejilla(z => ancho({ ini:4.2, resto:haciaFuera(s, z), restoIzq:haciaFuera(-1, z) }, z), zs, za, altura, vHierba, matLadera));
   // junto al corte queda una franja de hierba: así se ve de un vistazo qué está arriba y qué abajo
   const xsSenda = z => { if(!M.lado) return ancho({ ini:3.4, resto:[4.2] }, z); const o = orilla(M, z); return orden([o, o + 0.2, o + 0.6, (o + 4) / 2, 3.4, 4.2]); };
   const tapa = (x, z) => M.lado ? THREE.MathUtils.clamp((x * s - orilla(M, z) - 0.2) / 0.4, 0, 1) : 1;
@@ -2651,8 +2667,8 @@ function construirTramo(M, za, zb){
   const piezas = [], pos = [], col = [], c = new THREE.Color();
   if(primero) for(const t of M.lado ? [M.lado] : [-1, 1]){
     // la ladera asoma a los lados del camino antes de la meseta
-    const xs = [3.6, 4.2, 4.8, ...fuera.slice(1)].map(d => d * t); if(t < 0) xs.reverse();
-    g.add(mallaRejilla(() => xs, cortes(za + FALDA_ANTES, za, 2), za, altura, vHierba, matLadera));
+    const xs = z => { const l = [3.6, 4.2, ...haciaFuera(t, z)].map(d => d * t); return t < 0 ? l.reverse() : l; };
+    g.add(mallaRejilla(xs, cortes(za + FALDA_ANTES, za, 2), za, altura, vHierba, matLadera));
   }
   // Corte de tierra y roca: cuatro bandas con bultos, y la hierba colgando por arriba
   const NIV = 5;
@@ -2673,9 +2689,9 @@ function construirTramo(M, za, zb){
       cara(s > 0 ? [q[1], q[0], q[3], q[2]] : q, f2, Math.round(zc[i]), k);
     }
   }
-  if(primero){ // frente
+  if(primero){ // frente (por los lados baja con la ladera, para que no asome sobre el mar)
     const ds = M.lado ? cortes(M.borde, 6, 0.6) : cortes(-6, 6, 0.6);
-    const fr = (d, f, j) => M.lado && !j ? pared(za, f) : [s * d, f * H - (f ? 0.03 : 0.05), (1 - f) * 0.55 + (f > 0.99 ? 0 : azar3(j, Math.round(f * NIV), 9) * 0.35)];
+    const fr = (d, f, j) => M.lado && !j ? pared(za, f) : [s * d, f * (Math.abs(d) > 4 ? Math.min(H, alturaLadera(M, s * d, za)) : H) - (f ? 0.03 : 0.05), (1 - f) * 0.55 + (f > 0.99 ? 0 : azar3(j, Math.round(f * NIV), 9) * 0.35)];
     for(let j = 0; j < ds.length - 1; j++) for(let k = 0; k < NIV; k++){
       const f = k / NIV, f2 = (k + 1) / NIV, q = [fr(ds[j], f, j), fr(ds[j + 1], f, j + 1), fr(ds[j], f2, j), fr(ds[j + 1], f2, j + 1)];
       cara(s > 0 ? q : [q[1], q[0], q[3], q[2]], f2, j, k);
@@ -3447,7 +3463,11 @@ function actualizarAmbiente(dt, deGolpe = false){
   const vePlaya = playaActual > 0.01;
   caminoPlaya.visible = mar.visible = vePlaya;
   caminoPlaya.material.opacity = playaActual; matMar.uniforms.uVer.value = playaActual;
-  if(vePlaya) matMar.uniforms.uT.value = tiempo;
+  if(vePlaya){
+    matMar.uniforms.uT.value = tiempo;
+    const alMar = mesetas.filter(M => M.lado !== 1 && M.bioma === 'playa');
+    matMar.uniforms.uMes.value.forEach((v, i) => { const M = alMar[i]; M ? v.set(M.zIni, M.zFin, FALDA_ANTES, M.bajada) : v.set(0, 0, 0, 0); });
+  }
   bosqueActual += ((amb.bosque || 0) - bosqueActual) * k;
   caminoBosque.visible = bosqueActual > 0.01; caminoBosque.material.opacity = bosqueActual;
   camino.material.opacity = 1 - Math.max(nieveActual, playaActual, bosqueActual);
