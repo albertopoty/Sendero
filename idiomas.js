@@ -110,7 +110,6 @@ const TABLA = [
   ['Las monedas valen por cinco durante {n} segundos.', 'Coins are worth five times as much for {n} seconds.', 'Les pièces valent cinq fois plus pendant {n} secondes.'],
   ['Las monedas valen por diez durante {n} segundos.', 'Coins are worth ten times as much for {n} seconds.', 'Les pièces valent dix fois plus pendant {n} secondes.'],
   ['Atrae las monedas de los tres carriles durante {n} segundos.', 'Attracts coins from all three lanes for {n} seconds.', 'Attire les pièces des trois voies pendant {n} secondes.'],
-  ['Atrae monedas y objetos de los tres carriles durante {n} segundos.', 'Attracts coins and items from all three lanes for {n} seconds.', 'Attire les pièces et les objets des trois voies pendant {n} secondes.'],
   ['Puedes saltar otra vez en el aire durante {n} segundos.', 'You can jump again in mid-air for {n} seconds.', 'Tu peux ressauter en l’air pendant {n} secondes.'],
   ['Te protege de un choque durante {n} segundos. Al chocar se acaba.', 'Protects you from one crash for {n} seconds. It ends when you crash.', 'Te protège d’un choc pendant {n} secondes. Il disparaît au premier choc.'],
   ['Hace aparecer {n} objetos del mapa más adelante.', 'Makes {n} map items appear further ahead.', 'Fait apparaître {n} objets de la carte plus loin.'],
