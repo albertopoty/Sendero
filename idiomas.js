@@ -132,7 +132,6 @@ const TABLA = [
 
   // Carrera
   ['Usar {x}, tienes {n}', 'Use {x}, you have {n}', 'Utiliser {x}, tu en as {n}'],
-  ['¡{x}!', '{x}!', '{x} !'],
   ['Pausa', 'Paused', 'Pause'],
   ['Distancia', 'Distance', 'Distance'],
   ['Monedas', 'Coins', 'Pièces'],
