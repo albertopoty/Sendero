@@ -609,8 +609,8 @@ import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS, SUGERIDOS } from './e
 
 // NOMBRE_VERSION es la que se enseña; VERSION, el número interno que se compara para obligar a actualizar y que nunca puede bajar
 // (la 1.16.0 ya estaba publicada cuando se empezó a llamarlas 0.26.x). Sube las dos a la vez que version.json.
-const NOMBRE_VERSION = '0.26.24';
-const VERSION = '1.24.0';
+const NOMBRE_VERSION = '0.26.26';
+const VERSION = '1.26.0';
 
 /* =========================================================
    Guardado
@@ -627,6 +627,12 @@ const mapaDe = id => MAPAS.find(m => m.id === id) || MAPAS[0];
 const mapaDeObjeto = obj => MAPAS.find(m => m.obj === obj);
 // false: eliges un mapa y toda la partida es en él. true: zonas al azar entre los mapas desbloqueados.
 const ZONAS_MEZCLADAS = false;
+// Contorno de la concha (vieira): largo desde la charnela según el ángulo, de 0 (abajo) a ±1 (los lados). Medido sobre fotos de Pecten maximus
+const RADIO_CONCHA = [1, 0.99, 0.955, 0.9, 0.815, 0.68, 0.45];
+function radioConcha(t){
+  const x = Math.min(1, Math.abs(t)) * 6, i = Math.min(5, Math.floor(x));
+  return RADIO_CONCHA[i] + (RADIO_CONCHA[i + 1] - RADIO_CONCHA[i]) * (x - i);
+}
 // Iconos SVG de los objetos (HUD, menú y paneles)
 function iconoObjeto(obj){
   const svg = c => `<svg viewBox="0 0 32 32" aria-hidden="true">${c}</svg>`;
@@ -644,10 +650,18 @@ function iconoObjeto(obj){
     return svg(p);
   }
   if(obj === 'hielo') return svg('<rect x="5" y="5" width="22" height="22" rx="4" fill="#bfe9ff" stroke="#5aa9d6" stroke-width="1.5"/><path d="M9 10 L14 9 M9 14 L11 13" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path d="M27 15 L22 27" stroke="#8fd0f2" stroke-width="1.2"/>');
-  // concha rosa
-  let p = '';
-  for(let i = -4; i <= 4; i++) p += `<path d="M16 28 L${16 + i * 3.2} 6" stroke="#d9607f" stroke-width="1"/>`;
-  return svg(`<path d="M16 28 L3 11 Q16 -1 29 11 Z" fill="#ff9db5" stroke="#d9607f" stroke-width="1.3" stroke-linejoin="round"/>${p}<path d="M12 28 h8 l-2 3 h-4z" fill="#f78aa5"/>`);
+  // concha rosa: vieira con la charnela arriba, las dos orejas y el borde ondulado
+  const N = 7, A = 1.0, punto = (a, r) => `${(16 + Math.sin(a) * r).toFixed(1)} ${(4 + Math.cos(a) * r).toFixed(1)}`;
+  const radio = a => 25.5 * radioConcha(a / A), paso = 2 * A / N;
+  let borde = `M16 3 L${punto(-A, radio(A))}`, surcos = '';
+  for(let i = 0; i < N; i++){
+    const a = -A + i * paso, m = a + paso / 2, f = a + paso;
+    borde += ` Q${punto(m, radio(m) * 1.1)} ${punto(f, radio(f))}`;
+    if(i) surcos += `M${punto(a, 5)} L${punto(a, radio(a) - 0.5)}`;
+  }
+  return svg(`<path d="M8 2.5 H24 L25.5 10 H6.5 Z" fill="#f07a9a" stroke="#c94f72" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="${borde} Z" fill="#ff9db5" stroke="#c94f72" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="${surcos}" stroke="#dd6485" stroke-width="1.3" stroke-linecap="round" fill="none"/><path d="M13.5 5.5 Q16 2.5 18.5 5.5 L16 11 Z" fill="#ffd3de"/>`);
 }
 const POR_DEFECTO = { nombre:'Zorrito', monedas:0, record:0, partidas:0, metros:0, skin:'rojo', skins:['rojo'],
   foto:'rojo', // la de perfil: id de SKINS, aunque no se tenga ese animal
@@ -2217,16 +2231,29 @@ const GEO_OBJ = {
     return unir(ps);
   })(),
   hielo: new RoundedBoxGeometry(0.62, 0.62, 0.62, 3, 0.08),
+  // Vieira: abombada, casi redonda, con costillas desde la charnela (arriba), borde ondulado y dos orejas
   concha: (() => {
-    const base = new THREE.CircleGeometry(0.46, 20, Math.PI / 2 - 1.2, 2.4);
-    const ps = [pieza(base, 0xff9db5, { y:-0.3 }, 0.03)];
-    for(let i = 0; i < 11; i++){
-      const a = -1.1 + i * 0.22, g = new THREE.CylinderGeometry(0.075, 0.02, 0.6, 6, 1, false, 0, Math.PI);
-      g.rotateY(Math.PI / 2); g.translate(0, 0.3, 0); g.rotateZ(a);
-      ps.push(pieza(g, i % 2 ? 0xf27a9c : 0xe86a8e, { y:-0.28, z:0.01 }, 0.04));
+    const N = 9, COLS = N * 6, FILAS = 8, A = 1.02, ALTO = 0.72, Y = 0.36;
+    const punto = (c, f) => {
+      const t = c / COLS * 2 - 1, a = t * A, v = f / FILAS, costilla = Math.cos(t * N * Math.PI); // 1 en lo alto de cada costilla
+      const r = ALTO * v * radioConcha(t) * (1 + 0.022 * costilla * v);
+      const z = 0.2 * Math.sin(Math.PI * Math.pow(v, 0.62)) * (1 - 0.8 * t * t) + 0.012 * costilla * Math.min(1, v * 1.6);
+      return [Math.sin(a) * r, Y - Math.cos(a) * r, z];
+    };
+    const pos = [], col = [], c = new THREE.Color(), claro = new THREE.Color(0xffd0dc), cresta = new THREE.Color(0xff9db5), surco = new THREE.Color(0xe0618a);
+    for(let f = 0; f < FILAS; f++) for(let i = 0; i < COLS; i++){
+      const p = punto(i, f), q = punto(i + 1, f), r = punto(i, f + 1), s = punto(i + 1, f + 1);
+      const alto = i % 6 > 0 && i % 6 < 5; // caras de lo alto de la costilla
+      c.copy(alto ? cresta : surco).lerp(claro, f === 0 ? 0.8 : f === 1 ? 0.35 : f === 6 ? 0.35 : 0); // punta clara y un anillo de crecimiento
+      for(const v of f ? [p, r, q, q, r, s] : [p, r, s]){ pos.push(...v); col.push(c.r, c.g, c.b); }
     }
-    ps.push(pieza(new THREE.BoxGeometry(0.28, 0.1, 0.06), 0xf07a9a, { y:-0.3 }));
-    return unir(ps);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const orejas = new THREE.Shape([[-0.23, 0.37], [0.23, 0.37], [0.28, 0.15], [0, 0.1], [-0.28, 0.15]].map(p => new THREE.Vector2(...p)));
+    const o = pieza(new THREE.ExtrudeGeometry(orejas, { depth:0.05, bevelEnabled:false }), 0xf07a9a, { z:-0.03 }, 0.04);
+    o.deleteAttribute('uv'); o.deleteAttribute('normal');
+    return unir([g, o]);
   })(),
 };
 // Objetos de forja que salen por el camino: el mismo dibujo que en la Forja, en 3D y mirando al jugador
@@ -2267,6 +2294,8 @@ const matMargarita = new THREE.MeshStandardMaterial({ vertexColors:true, flatSha
 const matUso = new THREE.MeshStandardMaterial({ vertexColors:true, flatShading:true, roughness:0.7, emissive:0xc4c4c4, side:THREE.DoubleSide });
 // van a contraluz: brillan con su propio color (una luz propia gris los dejaría apagados)
 matUso.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vColor;'); };
+// la concha también brilla con su color: a contraluz el rosa se apagaba
+const matConcha = matObjeto.clone(); matConcha.emissive.set(0xc4c4c4); matConcha.onBeforeCompile = matUso.onBeforeCompile;
 // los objetos de forja llevan un aro violeta y más grande, para distinguirlos de lejos
 const matHaloUso = new THREE.MeshBasicMaterial({ color:0xb57bff, transparent:true, opacity:0.75, depthWrite:false });
 const geoHaloUso = new THREE.RingGeometry(0.62, 0.78, 28);
@@ -2276,7 +2305,7 @@ const USO_CADA = [1000, 1600], USO_PRIMERO = [600, 1200];
 let objetosRun = {}, proxObjetoZ = -120, proxUsoZ = -500;
 function crearObjeto(obj){
   const g = new THREE.Group();
-  const m = new THREE.Mesh(GEO_OBJ[obj], obj === 'hielo' ? matHielo : obj === 'margarita' ? matMargarita : matObjeto);
+  const m = new THREE.Mesh(GEO_OBJ[obj], obj === 'hielo' ? matHielo : obj === 'margarita' ? matMargarita : obj === 'concha' ? matConcha : matObjeto);
   m.scale.setScalar(obj === 'concha' ? 1.45 : 1.2);
   if(obj === 'hielo') m.rotation.set(0.5, 0.6, 0.2);
   g.add(m);
