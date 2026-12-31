@@ -2690,7 +2690,7 @@ function construirTramo(M, za, zb){
     }
   }
   if(primero){ // frente (por los lados baja con la ladera, para que no asome sobre el mar)
-    const ds = M.lado ? cortes(M.borde, 6, 0.6) : cortes(-6, 6, 0.6);
+    const ds = M.lado ? [M.borde, 4.1, 4.6, 5.1, 5.6, 6] : [-6, -5.6, -5.1, -4.6, -4.1, 4.1, 5.6, 6];
     const fr = (d, f, j) => M.lado && !j ? pared(za, f) : [s * d, f * (Math.abs(d) > 4 ? Math.min(H, alturaLadera(M, s * d, za)) : H) - (f ? 0.03 : 0.05), (1 - f) * 0.55 + (f > 0.99 ? 0 : azar3(j, Math.round(f * NIV), 9) * 0.35)];
     for(let j = 0; j < ds.length - 1; j++) for(let k = 0; k < NIV; k++){
       const f = k / NIV, f2 = (k + 1) / NIV, q = [fr(ds[j], f, j), fr(ds[j + 1], f, j + 1), fr(ds[j], f2, j), fr(ds[j + 1], f2, j + 1)];
@@ -2715,6 +2715,7 @@ function construirTramo(M, za, zb){
     if(Math.random() < 0.7) planta(pie, s * (M.borde + 0.02), -0.05, z - 0.8, (chico[pie] || 1) * rnd(0.7, 1));
   }
   if(primero) for(let x = M.lado ? M.borde + 0.4 : -5.4; x < 5.6; x += rnd(0.8, 1.2)){
+    if(M.bioma === 'playa' && x * s < -4.3) continue; // ahí ya cae la ladera hacia el mar
     if(M.subo !== null && Math.abs(x * s - M.subo * CARRIL) < 1.35) continue;
     planta(C.roca, x * s, rnd(-0.1, 0.15), za + rnd(0.35, 0.7), (chico[C.roca]) * rnd(1, 1.7));
     if(Math.random() < 0.6) planta(C.roca, x * s, rnd(0.8, 1.4), za + 0.12, chico[C.roca] * rnd(0.6, 1));
