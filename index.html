@@ -375,6 +375,9 @@
   .segmento{display:flex;background:var(--crema2);border-radius:12px;padding:3px}
   .segmento button{padding:7px 14px;border-radius:10px;font-weight:800;background:transparent}
   .segmento button.on{background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.1)}
+  .fila.idiomas{flex-wrap:wrap;gap:8px}
+  .idiomas .segmento{flex:1 1 100%}
+  .idiomas .segmento button{flex:1;padding:7px 4px}
   /* Apariencia: el animal base ocupa la columna izquierda y sus variantes, una fila a la derecha que se desliza si no caben */
   .familia{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;padding:8px;border-radius:20px;background:var(--crema2)}
   .familia+.familia{margin-top:12px}
@@ -483,6 +486,7 @@
   .version{text-align:center;font-size:12px;opacity:.5;margin-top:14px}
   /* ---------- Entrar con Google y actualización obligatoria ---------- */
   #entrar,#actualizar{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(20,30,20,.75)}
+  #entIdiomas{width:max-content;margin:12px auto 0;font-size:14px}
   #entrar .panel,#actualizar .panel{text-align:center}
   #entrar h2,#actualizar h2{display:block;margin:4px 0 10px}
   #entrar .texto,#actualizar p{margin:0 0 6px}
@@ -585,9 +589,10 @@
   <div class="panel">
     <h2 id="entTitulo">Entra para jugar</h2>
     <p id="entTexto" class="texto"></p>
-    <button id="entBoton" class="btn google"></button>
+    <button id="entBoton" class="btn google"><span>Continuar con Google</span></button>
     <p id="entEstado" class="cuenta-txt" role="status"></p>
-    <p class="legal">Al continuar aceptas las <a href="https://albertopoty.github.io/Sendero/condiciones.html" target="_blank" rel="noopener">condiciones de uso</a> y la <a href="https://albertopoty.github.io/Sendero/privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</p>
+    <div id="entIdiomas" class="segmento" role="group" aria-label="Idioma"></div>
+    <p class="legal">Al continuar aceptas las <a data-legal="condiciones" href="https://albertopoty.github.io/Sendero/condiciones.html" target="_blank" rel="noopener">condiciones de uso</a> y la <a data-legal="privacidad" href="https://albertopoty.github.io/Sendero/privacidad.html" target="_blank" rel="noopener">política de privacidad</a>.</p>
   </div>
 </div>
 <div id="actualizar" class="oculto" role="alertdialog" aria-modal="true" aria-labelledby="actTitulo" aria-describedby="actTexto">
@@ -600,17 +605,20 @@
 </div>
 <div id="cargando">Cargando el sendero…</div>
 
+<!-- Va antes que el juego para que la pantalla de carga ya salga traducida -->
+<script type="module" src="./idiomas.js"></script>
 <script type="module">
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { IDIOMAS, tr, idioma, ponerIdioma, traducibles, ordinal, paginaLegal } from './idiomas.js';
 import { crearNube, hayNube, semanaDe, finDeSemana, PREMIOS } from './nube.js';
 import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS, SUGERIDOS } from './equipos.js';
 
 // NOMBRE_VERSION es la que se enseña; VERSION, el número interno que se compara para obligar a actualizar y que nunca puede bajar
 // (la 1.16.0 ya estaba publicada cuando se empezó a llamarlas 0.26.x). Sube las dos a la vez que version.json.
-const NOMBRE_VERSION = '0.26.24';
-const VERSION = '1.24.0';
+const NOMBRE_VERSION = '0.26.25';
+const VERSION = '1.25.0';
 
 /* =========================================================
    Guardado
@@ -623,6 +631,7 @@ const MAPAS = [
   { id:'nieve',  nombre:'Nieve',  obj:'hielo',     objNombre:'Bloque de hielo', objPlural:'bloques de hielo', requiere:{ obj:'pina', n:10 } },
   { id:'playa',  nombre:'Playa',  obj:'concha',    objNombre:'Concha rosa',     objPlural:'conchas rosas',    requiere:{ obj:'hielo', n:10 } },
 ];
+traducibles(MAPAS, 'nombre', 'objNombre', 'objPlural');
 const mapaDe = id => MAPAS.find(m => m.id === id) || MAPAS[0];
 const mapaDeObjeto = obj => MAPAS.find(m => m.obj === obj);
 // false: eliges un mapa y toda la partida es en él. true: zonas al azar entre los mapas desbloqueados.
@@ -729,6 +738,7 @@ let nube = null; // cuenta y copia en la nube (nube.js); se crea al arrancar
 // Progreso que se copia a la nube: los ajustes son de cada dispositivo y `rev` solo sirve aquí
 const contenido = ({ rev, enCurso, ajustes, ...progreso }) => JSON.stringify(progreso);
 let save = cargar(masNueva(leerLocal(), await leerNativo()));
+ponerIdioma(save.ajustes.idioma); // sin elegir, el del dispositivo
 // La app se cerró en mitad de una carrera: se cobra lo que llevaba (se guarda al final del arranque)
 if(save.enCurso){ sumarCarrera(save.enCurso); save.enCurso = null; }
 // En la web, pide al navegador que no borre los datos si le falta espacio
@@ -770,6 +780,7 @@ const SKINS = [
 // Aviso «¡nuevo!» de la barra: sale cuando una actualización añade algo a SKINS y se quita al entrar en Apariencia.
 // Se guarda cuántas había la última vez, en los ajustes porque es de cada dispositivo. Quien empieza de cero no tiene novedades;
 // las partidas anteriores a este aviso parten de las 26 que ya había.
+traducibles(SKINS, 'nombre', 'variante');
 POR_DEFECTO.ajustes.skinsVistas = SKINS.length;
 save.ajustes.skinsVistas ??= save.rev ? 26 : SKINS.length;
 // Apariencia que gana cada puesto del ranking semanal: los tres primeros jugadores y cada miembro del mejor equipo
@@ -783,20 +794,21 @@ const CONSUMIBLES = [
   { id:'hucha', nombre:'Hucha', recetas:[{ margarita:3, pina:2 }, { margarita:1, pina:2, hielo:3 }, { pina:2, hielo:2, concha:1 }],
     precios:[100, 250, 1000], segundos:[45, 60, 90], sumaMejor:15, // una del camino con otra mejor en marcha solo la alarga 15 s: el x10 vale mucho más
     mult:[3, 5, 10],
-    desc: r => `Las monedas valen ${['el triple', 'por cinco', 'por diez'][r]} durante ${[45, 60, 90][r]} segundos.` },
+    desc: r => [tr('Las monedas valen el triple durante {n} segundos.', { n:45 }), tr('Las monedas valen por cinco durante {n} segundos.', { n:60 }), tr('Las monedas valen por diez durante {n} segundos.', { n:90 })][r] },
   { id:'iman', nombre:'Imán', recetas:[{ margarita:2, pina:3 }, { margarita:2, pina:1, hielo:3 }, { pina:1, hielo:2, concha:2 }],
     precios:[50, 100, 200], segundos:[30, 60, 90], radio:[5.2, 5.2, 5.2],
-    desc: r => ['Atrae las monedas de los tres carriles durante 30 segundos.', 'Atrae monedas y objetos de los tres carriles durante 60 segundos.', 'Atrae monedas y objetos de los tres carriles durante 90 segundos.'][r] },
+    desc: r => r ? tr('Atrae monedas y objetos de los tres carriles durante {n} segundos.', { n:[30, 60, 90][r] }) : tr('Atrae las monedas de los tres carriles durante {n} segundos.', { n:30 }) },
   { id:'doble', nombre:'Pluma', recetas:[{ margarita:1, pina:4 }, { margarita:1, pina:3, hielo:2 }, { margarita:1, hielo:2, concha:2 }],
     precios:[50, 100, 200], segundos:[20, 50, 120],
-    desc: r => `Puedes saltar otra vez en el aire durante ${[20, 50, 120][r]} segundos.` },
+    desc: r => tr('Puedes saltar otra vez en el aire durante {n} segundos.', { n:[20, 50, 120][r] }) },
   { id:'escudo', nombre:'Escudo', recetas:[{ margarita:4, pina:1 }, { margarita:2, pina:2, hielo:2 }, { pina:1, hielo:3, concha:1 }],
     precios:[100, 200, 400], segundos:[30, 60, 120],
-    desc: r => `Te protege de un choque durante ${[30, 60, 120][r]} segundos. Al chocar se acaba.` },
+    desc: r => tr('Te protege de un choque durante {n} segundos. Al chocar se acaba.', { n:[30, 60, 120][r] }) },
   { id:'buscador', nombre:'Lupa', recetas:[{ margarita:3, pina:3 }, { margarita:3, pina:1, hielo:2 }, { margarita:2, hielo:1, concha:2 }],
     precios:[100, 200, 400], hallazgos:[10, 18, 30],
-    desc: r => `Hace aparecer ${[10, 18, 30][r]} objetos del mapa más adelante.` },
+    desc: r => tr('Hace aparecer {n} objetos del mapa más adelante.', { n:[10, 18, 30][r] }) },
 ];
+traducibles(CONSUMIBLES, 'nombre');
 const cuantosObjetos = receta => Object.values(receta).reduce((a, b) => a + b, 0);
 const consumible = id => CONSUMIBLES.find(c => c.id === id);
 function iconoConsumible(id){
@@ -833,6 +845,7 @@ const ESPECIES = [{ id:'zorro', nombre:'Zorro' }, { id:'gato', nombre:'Gato' }, 
   { id:'cerdo', nombre:'Cerdo' }, { id:'ardilla', nombre:'Ardilla' }, { id:'oso', nombre:'Oso' },
   { id:'oveja', nombre:'Oveja' }, { id:'vaca', nombre:'Vaca' }, { id:'caballo', nombre:'Caballo' },
   { id:'tigre', nombre:'Tigre' }];
+traducibles(ESPECIES, 'nombre');
 // Cabezas en SVG de los animales nuevos (contenido del <svg> de 64x64)
 const CABEZAS = {
   perro: (M, L, D, N, b) => `
@@ -3385,13 +3398,13 @@ function refrescarMapa(){
   if(abierto) $('mapaDetalle').innerHTML = `<i class="ico-obj">${iconoObjeto(m.obj)}</i>${save.objetos[m.obj] || 0} ${m.objPlural}`;
   else {
     const r = m.requiere, req = mapaDeObjeto(r.obj);
-    $('mapaDetalle').innerHTML = `Tienes ${save.objetos[r.obj] || 0} de ${r.n} <i class="ico-obj">${iconoObjeto(r.obj)}</i> ${req.objPlural}`;
+    $('mapaDetalle').innerHTML = `${tr('Tienes {q} de {n}', { q:save.objetos[r.obj] || 0, n:r.n })} <i class="ico-obj">${iconoObjeto(r.obj)}</i> ${req.objPlural}`;
   }
   // en un mapa cerrado, el botón grande sirve para abrirlo pagando los objetos
   $('btnJugar').classList.toggle('bloqueado', !abierto && !mapaPagable(m));
   $('btnJugar').classList.toggle('abrir', !abierto);
-  $('btnJugar').innerHTML = abierto ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span>JUGAR</span>'
-    : `<span class="precio">${m.requiere.n}<i class="ico-obj">${iconoObjeto(m.requiere.obj)}</i></span><span>ABRIR</span>`;
+  $('btnJugar').innerHTML = abierto ? `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg><span>${tr('JUGAR')}</span>`
+    : `<span class="precio">${m.requiere.n}<i class="ico-obj">${iconoObjeto(m.requiere.obj)}</i></span><span>${tr('ABRIR')}</span>`;
 }
 function cambiarMapa(paso){
   sfx.boton();
@@ -3411,7 +3424,7 @@ function refrescarElegidos(){
   const { elegidos } = save;
   $('btnElegir').innerHTML = Array.from({ length:MAX_ELEGIDOS }, (_, i) => elegidos[i]
     ? `<span class="${unidades(elegidos[i]) ? '' : 'gastado'}"><i>${iconoConsumible(elegidos[i])}</i><em>${unidades(elegidos[i])}</em></span>` : '<span class="libre">+</span>').join('');
-  $('btnElegir').setAttribute('aria-label', `Elegir objetos para la carrera. ${elegidos.length ? 'Llevas ' + elegidos.map(id => `${consumible(id).nombre} (${unidades(id)})`).join(', ') : 'No llevas ninguno'}`);
+  $('btnElegir').setAttribute('aria-label', `${tr('Elegir objetos para la carrera.')} ${elegidos.length ? tr('Llevas {lista}', { lista:elegidos.map(id => `${consumible(id).nombre} (${unidades(id)})`).join(', ') }) : tr('No llevas ninguno')}`);
 }
 $('btnElegir').onclick = () => { sfx.boton(); abrirPanel('elegir'); };
 function alternarElegido(id){
@@ -3476,10 +3489,10 @@ async function esperarVersion(){
   if(estado === 'menu' && !panelActual) empezar();
 }
 function exigirActualizar(){
-  $('actTexto').textContent = PLAY ? 'Para seguir jugando, instala la nueva versión de Google Play. Tu partida se conserva.'
-    : APK ? 'Para seguir jugando, descarga la nueva versión e instálala encima de esta. Tu partida se conserva.'
-    : 'Para seguir jugando, carga la nueva versión. Tu partida se conserva.';
-  $('actVersion').textContent = `Tienes la v${NOMBRE_VERSION}${PLAY || !nombrePublicada ? '' : ` · Nueva: v${nombrePublicada}`}`;
+  $('actTexto').textContent = PLAY ? tr('Para seguir jugando, instala la nueva versión de Google Play. Tu partida se conserva.')
+    : APK ? tr('Para seguir jugando, descarga la nueva versión e instálala encima de esta. Tu partida se conserva.')
+    : tr('Para seguir jugando, carga la nueva versión. Tu partida se conserva.');
+  $('actVersion').textContent = tr('Tienes la v{v}', { v:NOMBRE_VERSION }) + (PLAY || !nombrePublicada ? '' : ` · ${tr('Nueva: v{v}', { v:nombrePublicada })}`);
   $('actBoton').href = APK && !PLAY ? URL_APK : location.href;
   $('actualizar').classList.remove('oculto');
   bloquearFondo();
@@ -3500,15 +3513,27 @@ function pintarEntrada(){
   if(!nube?.lista || estado !== 'menu') return; // si la sesión caduca en plena carrera, se pide al volver al menú
   const pedir = !nube.uid || nube.trayendo, capa = $('entrar'), nueva = pedir && capa.classList.contains('oculto');
   if(pedir){
-    $('entTexto').textContent = 'Necesitas una cuenta de Google. En ella se guarda tu partida, y la puedes seguir en otro dispositivo.'
-      + (hayProgreso() && !nube.uid ? ' Lo que ya has conseguido aquí se conserva.' : '');
-    $('entEstado').textContent = nube.trayendo ? 'Buscando tu partida…' : nube.estado;
+    $('entTexto').textContent = tr('Necesitas una cuenta de Google. En ella se guarda tu partida, y la puedes seguir en otro dispositivo.')
+      + (hayProgreso() && !nube.uid ? ` ${tr('Lo que ya has conseguido aquí se conserva.')}` : '');
+    $('entEstado').textContent = nube.trayendo ? tr('Buscando tu partida…') : nube.estado;
     $('entBoton').disabled = nube.trayendo;
   }
   capa.classList.toggle('oculto', !pedir);
   bloquearFondo();
   if(nueva){ nube.preparar(); $('entBoton').focus(); }
 }
+// Idioma: se cambia sin recargar. Los textos fijos los traduce ponerIdioma; lo demás se vuelve a pintar.
+function cambiarIdioma(id){
+  save.ajustes.idioma = id; guardar();
+  ponerIdioma(id); refrescarMenu(); pintarEntrada(); pintarIdiomasEntrada();
+  if(panelActual) repintarPanel();
+}
+function pintarIdiomasEntrada(){
+  $('entIdiomas').innerHTML = Object.entries(IDIOMAS).map(([id, nombre]) =>
+    `<button class="${idioma() === id ? 'on' : ''}" data-id="${id}" lang="${id}" aria-pressed="${idioma() === id}">${nombre}</button>`).join('');
+}
+$('entIdiomas').onclick = e => { const b = e.target.closest('button'); if(b){ sfx.boton(); cambiarIdioma(b.dataset.id); } };
+pintarIdiomasEntrada();
 $('entBoton').onclick = () => { sfx.boton(); nube.entrar(); };
 addEventListener('online', () => { if(!$('entrar').classList.contains('oculto')) nube.preparar(); });
 function empezar(){
@@ -3534,7 +3559,7 @@ function pintarUsos(){
   hUsos.innerHTML = orden.map(c => {
     const n = elegidos.includes(c.id) ? save.consumibles[c.id] : [0, 0, 0], total = n[0] + n[1] + n[2], rango = n.findLastIndex(Boolean);
     if(!total && !usoActivo(c.id)) return '';
-    return `<button class="uso ${total ? '' : 'agotado'}" data-id="${c.id}" aria-label="Usar ${c.nombre}${rango > 0 ? ' ' + RANGOS[rango] : ''}, tienes ${total}"><i>${iconoConsumible(c.id)}</i>${rango > 0 ? `<em class="rango">${RANGOS[rango]}</em>` : ''}<em class="cuantos">${total}</em></button>`;
+    return `<button class="uso ${total ? '' : 'agotado'}" data-id="${c.id}" aria-label="${tr('Usar {x}, tienes {n}', { x:c.nombre + (rango > 0 ? ' ' + RANGOS[rango] : ''), n:total })}"><i>${iconoConsumible(c.id)}</i>${rango > 0 ? `<em class="rango">${RANGOS[rango]}</em>` : ''}<em class="cuantos">${total}</em></button>`;
   }).join('');
   pintarEfectos();
 }
@@ -3571,7 +3596,7 @@ function usarConsumible(id){
 const hAviso = $('hAviso');
 function cogerUso(id){
   activarConsumible(id, 0);
-  hAviso.textContent = `¡${consumible(id).nombre}!`;
+  hAviso.textContent = tr('¡{x}!', { x:consumible(id).nombre });
   hAviso.classList.remove('ver'); void hAviso.offsetWidth; hAviso.classList.add('ver');
 }
 hUsos.addEventListener('click', e => {
@@ -3617,28 +3642,28 @@ function alMenu(){
    ========================================================= */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const hex = n => '#' + n.toString(16).padStart(6, '0');
-const titulo = (t, cerrable = true) => `<h2>${t}${cerrable ? '<button class="cerrar" data-accion="cerrar" aria-label="Cerrar">×</button>' : ''}</h2>`;
+const titulo = (t, cerrable = true) => `<h2>${t}${cerrable ? `<button class="cerrar" data-accion="cerrar" aria-label="${tr('Cerrar')}">×</button>` : ''}</h2>`;
 let panelActual = null, confirmarBorrado = false;
 // Pestaña aún sin hacer: el icono es el mismo de la barra
 const proximamente = (menu, nombre, texto) => `<div class="t-cab"><h2>${nombre}</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
-    <div class="proximo">${nav.querySelector(`[data-menu="${menu}"] svg`).outerHTML}<span class="pronto">Próximamente</span><p>${texto}</p></div>`;
+    <div class="proximo">${nav.querySelector(`[data-menu="${menu}"] svg`).outerHTML}<span class="pronto">${tr('Próximamente')}</span><p>${texto}</p></div>`;
 
 const LOGO_GOOGLE = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
-$('entBoton').innerHTML = `${LOGO_GOOGLE}Continuar con Google`;
+$('entBoton').insertAdjacentHTML('afterbegin', LOGO_GOOGLE); // el texto está en el HTML, donde lo traduce idiomas.js
 function cuentaHTML(){
   if(!nube?.cuenta) return '';
   const { cuenta, estado:aviso, conflicto } = nube;
   return `<div class="cuenta">${LOGO_GOOGLE}<div><b>${esc(cuenta.nombre || cuenta.correo)}</b><small role="status">${esc(aviso)}</small></div>
-    <button data-accion="${conflicto ? 'ver-conflicto' : 'salir'}">${conflicto ? 'Elegir partida' : 'Cambiar de cuenta'}</button></div>`;
+    <button data-accion="${conflicto ? 'ver-conflicto' : 'salir'}">${conflicto ? tr('Elegir partida') : tr('Cambiar de cuenta')}</button></div>`;
 }
 const opcionPartida = (cual, nombre, d) => `<button class="opcion" data-accion="partida" data-id="${cual}"><b>${nombre}</b>
-    <span>Récord ${Number(d.record) || 0} m · ${Number(d.monedas) || 0} monedas · ${Number(d.partidas) || 0} partidas</span></button>`;
+    <span>${tr('Récord {m} m · {n} monedas · {p} partidas', { m:Number(d.record) || 0, n:Number(d.monedas) || 0, p:Number(d.partidas) || 0 })}</span></button>`;
 
 // ---------- Ranking semanal ----------
 const marcaSemana = () => save.semana?.n === semanaDe(Date.now()) ? save.semana.metros : 0;
 function plazoRanking(){
   const horas = Math.ceil((finDeSemana(semanaDe(Date.now())) - Date.now()) / 36e5), dias = Math.floor(horas / 24);
-  return dias > 1 ? `Quedan ${dias} días.` : dias ? 'Queda 1 día.' : horas > 1 ? `Quedan ${horas} horas.` : 'Queda menos de 1 hora.';
+  return dias > 1 ? tr('Quedan {n} días.', { n:dias }) : dias ? tr('Queda 1 día.') : horas > 1 ? tr('Quedan {n} horas.', { n:horas }) : tr('Queda menos de 1 hora.');
 }
 let rankingDe = 'jugadores'; // o 'equipos': la pestaña abierta
 const premioHTML = (de, i) => { const s = skinPremio(de, i);
@@ -3646,32 +3671,32 @@ const premioHTML = (de, i) => { const s = skinPremio(de, i);
 function rankingEquiposHTML({ filas, mio }){
   const lista = filas.length ? `<ol class="r-lista">${filas.map((f, i) => `<li class="${f.yo ? 'yo' : ''}"><span class="r-puesto">${i + 1}</span>
       ${escudoHTML(f.escudo)}<span class="r-nombre">${esc(f.nombre)}</span><span class="r-metros">${f.metros} m${premioHTML('equipos', i)}</span>${!nube.uid ? ''
-        : `<button class="ver" data-accion="equipo" data-i="${opciones.push({ ...f, puesto:i + 1 }) - 1}" aria-label="Ver el equipo ${esc(f.nombre)}"></button>`}</li>`).join('')}</ol>`
-    : '<p class="r-vacio">Esta semana aún no puntúa ningún equipo. Hacen falta dos jugadores con marca.</p>';
-  const tuyo = filas.some(f => f.yo) ? '' : !mio ? 'Entra en un equipo para participar.'
+        : `<button class="ver" data-accion="equipo" data-i="${opciones.push({ ...f, puesto:i + 1 }) - 1}" aria-label="${tr('Ver el equipo {x}', { x:esc(f.nombre) })}"></button>`}</li>`).join('')}</ol>`
+    : `<p class="r-vacio">${tr('Esta semana aún no puntúa ningún equipo. Hacen falta dos jugadores con marca.')}</p>`;
+  const tuyo = filas.some(f => f.yo) ? '' : !mio ? tr('Entra en un equipo para participar.')
     : mio.puntuan > 1 ? `${mio.nombre}: ${mio.metros} m.`
-    : `A ${mio.nombre} le ${mio.puntuan ? 'falta otro jugador' : 'faltan dos jugadores'} con marca para puntuar.`;
+    : mio.puntuan ? tr('A {x} le falta otro jugador con marca para puntuar.', { x:mio.nombre }) : tr('A {x} le faltan dos jugadores con marca para puntuar.', { x:mio.nombre });
   return lista + (tuyo && `<p class="r-tuya">${esc(tuyo)}</p>`);
 }
 function rankingHTML(filas){
   const mia = marcaSemana();
   const lista = filas.length ? `<ol class="r-lista">${filas.map((f, i) => `<li class="${f.yo ? 'yo' : ''}"><span class="r-puesto">${i + 1}</span>
-      <i class="cabeza">${cabezaDe(f.skin)}</i><span class="r-nombre">${esc(nombreDe(f))}${f.yo ? ' (tú)' : ''}</span><span class="r-metros">${f.metros} m${premioHTML('jugadores', i)}</span>${verHTML(f, 'ranking')}</li>`).join('')}</ol>`
-    : '<p class="r-vacio">Esta semana aún no hay marcas. ¡Estrena tú el ranking!</p>';
-  const tuya = mia ? `Tu mejor carrera de esta semana: ${mia} m.` : '';
-  return lista + (filas.some(f => f.yo) ? '' : `<p class="r-tuya">${nube.probadora ? 'Esta cuenta es de prueba y no entra en el ranking.' : tuya || 'Esta semana aún no has corrido.'}</p>`);
+      <i class="cabeza">${cabezaDe(f.skin)}</i><span class="r-nombre">${esc(nombreDe(f))}${f.yo ? ` (${tr('tú')})` : ''}</span><span class="r-metros">${f.metros} m${premioHTML('jugadores', i)}</span>${verHTML(f, 'ranking')}</li>`).join('')}</ol>`
+    : `<p class="r-vacio">${tr('Esta semana aún no hay marcas. ¡Estrena tú el ranking!')}</p>`;
+  const tuya = mia ? tr('Tu mejor carrera de esta semana: {m} m.', { m:mia }) : '';
+  return lista + (filas.some(f => f.yo) ? '' : `<p class="r-tuya">${nube.probadora ? tr('Esta cuenta es de prueba y no entra en el ranking.') : tuya || tr('Esta semana aún no has corrido.')}</p>`);
 }
 // ---------- Denunciar y ocultar ----------
 // Los nombres de jugadores y equipos los escribe cualquiera: se pueden denunciar, y ocultar en este dispositivo.
 const OCULTOS_KEY = 'sendero3d.ocultos';
 let ocultos = new Set();
 try{ ocultos = new Set(JSON.parse(localStorage.getItem(OCULTOS_KEY)) || []); }catch(e){}
-const nombreDe = j => !j.yo && ocultos.has(j.uid) ? 'Jugador oculto' : j.nombre;
+const nombreDe = j => !j.yo && ocultos.has(j.uid) ? tr('Jugador oculto') : j.nombre;
 // visto: de quién se abre el perfil o las opciones, { id, tipo:'jugador' | 'equipo', texto, desde (panel al que se vuelve), aviso, enviada }.
 // Los jugadores llevan además skin, yo, total ({ record, metros }; undefined = cargando, null = aún no lo ha subido, false = no se sabe), metros y puesto (undefined = cargando, 0 = fuera de los 10 primeros, -1 = no se sabe)
 let visto = null, opciones = [];
-const verHTML = (j, desde) => `<button class="ver" data-accion="jugador" data-i="${opciones.push({ id:j.uid, tipo:'jugador', texto:j.nombre, skin:j.skin, yo:j.yo, desde }) - 1}" aria-label="Ver el perfil de ${esc(nombreDe(j))}"></button>`;
-const denunciaEquipoHTML = (e, desde = 'equipos') => `<button class="btn suave" data-accion="opciones" data-i="${opciones.push({ id:e.codigo, tipo:'equipo', texto:[e.nombre, e.descripcion].filter(Boolean).join(' · '), desde }) - 1}">Denunciar equipo</button>`;
+const verHTML = (j, desde) => `<button class="ver" data-accion="jugador" data-i="${opciones.push({ id:j.uid, tipo:'jugador', texto:j.nombre, skin:j.skin, yo:j.yo, desde }) - 1}" aria-label="${tr('Ver el perfil de {x}', { x:esc(nombreDe(j)) })}"></button>`;
+const denunciaEquipoHTML = (e, desde = 'equipos') => `<button class="btn suave" data-accion="opciones" data-i="${opciones.push({ id:e.codigo, tipo:'equipo', texto:[e.nombre, e.descripcion].filter(Boolean).join(' · '), desde }) - 1}">${tr('Denunciar equipo')}</button>`;
 async function accionVisto(a, d){
   const v = visto;
   if(a === 'visto-expulsar'){
@@ -3720,13 +3745,13 @@ async function abrirJugador(){
 function expulsarHTML(v){
   const e = equipos.equipo;
   if(v.yo || !nube.uid || e?.jefe !== nube.uid || !e.miembros.some(m => m.uid === v.id)) return '';
-  return `${equipos.error ? `<p class="eq-error" role="alert">${esc(equipos.error)}</p>` : ''}${v.confirmar ? '<p class="j-nota">El código del equipo cambiará, y sin él no podrá volver hasta pasadas 48 horas.</p>' : ''}<button class="btn ${v.confirmar ? 'peligro' : 'suave'}" data-accion="visto-expulsar" ${equipos.ocupado ? 'disabled' : ''}>${v.confirmar ? 'Toca otra vez para expulsar' : 'Expulsar del equipo'}</button>`;
+  return `${equipos.error ? `<p class="eq-error" role="alert">${esc(equipos.error)}</p>` : ''}${v.confirmar ? `<p class="j-nota">${tr('El código del equipo cambiará, y sin él no podrá volver hasta pasadas 48 horas.')}</p>` : ''}<button class="btn ${v.confirmar ? 'peligro' : 'suave'}" data-accion="visto-expulsar" ${equipos.ocupado ? 'disabled' : ''}>${v.confirmar ? tr('Toca otra vez para expulsar') : tr('Expulsar del equipo')}</button>`;
 }
 function equipoDeHTML(uid){
   for(const e of [equipos.equipo, visto.desde === 'equipo' ? equipoVisto.equipo : eq.hallado]){
     const m = e?.miembros.find(x => x.uid === uid);
-    if(m) return `<div class="p-equipo">${escudoHTML(e.escudo)}<span><small>${m.jefe ? 'Jefe del equipo' : 'Equipo'}</small><b>${esc(e.nombre)}</b>
-      Desde el ${new Date(m.desde).toLocaleDateString('es', { day:'numeric', month:'short', year:'numeric' })}</span></div>`;
+    if(m) return `<div class="p-equipo">${escudoHTML(e.escudo)}<span><small>${m.jefe ? tr('Jefe del equipo') : tr('Equipo')}</small><b>${esc(e.nombre)}</b>
+      ${tr('Desde el {f}', { f:new Date(m.desde).toLocaleDateString(idioma(), { day:'numeric', month:'short', year:'numeric' }) })}</span></div>`;
   }
   return '';
 }
@@ -3753,138 +3778,142 @@ async function abrirRanking(de = rankingDe){
   try{ hueco.innerHTML = de === 'equipos' ? rankingEquiposHTML(await nube.rankingEquipos()) : rankingHTML(await nube.ranking()); }
   catch(e){
     console.warn('Ranking:', e.message);
-    hueco.innerHTML = `<p class="r-vacio">${e.estado ? 'El ranking no responde ahora mismo.' : 'Sin conexión no se puede ver el ranking.'}</p>
-      <button class="btn" data-accion="ver-ranking">Reintentar</button>`;
+    hueco.innerHTML = `<p class="r-vacio">${e.estado ? tr('El ranking no responde ahora mismo.') : tr('Sin conexión no se puede ver el ranking.')}</p>
+      <button class="btn" data-accion="ver-ranking">${tr('Reintentar')}</button>`;
   }
 }
 
 // ---------- Perfil ----------
-const enKm = (metros, decimales) => `${(metros / 1000).toLocaleString('es', { minimumFractionDigits:decimales, maximumFractionDigits:decimales })} km`;
+const enKm = (metros, decimales) => `${(metros / 1000).toLocaleString(idioma(), { minimumFractionDigits:decimales, maximumFractionDigits:decimales })} km`;
 const marcaHTML = metros => metros < 1000 ? `${metros} m` : enKm(Math.floor(metros / 10) * 10, 2); // sin redondear hacia arriba
 function equipoPerfilHTML(){
   const equipo = equipos?.equipo;
-  return equipo ? `<button class="p-equipo" data-accion="ir-menu" data-menu="equipos">${escudoHTML(equipo.escudo)}<span><small>Equipo</small><b>${esc(equipo.nombre)}</b></span></button>` : '';
+  return equipo ? `<button class="p-equipo" data-accion="ir-menu" data-menu="equipos">${escudoHTML(equipo.escudo)}<span><small>${tr('Equipo')}</small><b>${esc(equipo.nombre)}</b></span></button>` : '';
 }
 
 // ---------- Apariencia: cada animal base a la izquierda y sus variantes a la derecha ----------
 const CANDADO = '<svg class="candado" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="10.5" width="16" height="11" rx="3" fill="currentColor"/></svg>';
 const skinHTML = (s, nombre) => { const suya = esSuya(s), puesta = save.skin === s.id;
   return `<button class="skin ${suya ? 'suya' : ''} ${puesta ? 'equipada' : ''}" data-accion="probar" data-id="${s.id}" aria-pressed="${s === skinPuesta}">
-    <i class="cabeza">${cabezaSVG(s)}</i>${suya ? '' : CANDADO}<b>${nombre}</b>${puesta ? '<small>Equipado</small>' : suya ? '<small>Lo tienes</small>' : costeHTML(s.coste)}</button>`; };
+    <i class="cabeza">${cabezaSVG(s)}</i>${suya ? '' : CANDADO}<b>${nombre}</b>${puesta ? `<small>${tr('Equipado')}</small>` : suya ? `<small>${tr('Lo tienes')}</small>` : costeHTML(s.coste)}</button>`; };
 // Lo que se puede hacer con el animal del escenario
 function accionSkinHTML(){
   const s = skinPuesta, base = baseDe(s);
-  if(save.skin === s.id) return '<button class="accion ya" disabled>Equipado</button>';
-  if(esSuya(s)) return `<button class="accion equipar" data-accion="equipar" data-id="${s.id}">Equipar</button>`;
-  if(s !== base && !esSuya(base)) return `<p>Antes tienes que desbloquear: ${base.nombre}</p><button class="accion ya" data-accion="probar" data-id="${base.id}">Ver</button>`;
-  return `${costeHTML(s.coste)}<button class="accion" data-accion="comprar" data-id="${s.id}" ${desbloqueable(s) ? '' : 'disabled'}>Desbloquear</button>`;
+  if(save.skin === s.id) return `<button class="accion ya" disabled>${tr('Equipado')}</button>`;
+  if(esSuya(s)) return `<button class="accion equipar" data-accion="equipar" data-id="${s.id}">${tr('Equipar')}</button>`;
+  if(s !== base && !esSuya(base)) return `<p>${tr('Antes tienes que desbloquear: {x}', { x:base.nombre })}</p><button class="accion ya" data-accion="probar" data-id="${base.id}">${tr('Ver')}</button>`;
+  return `${costeHTML(s.coste)}<button class="accion" data-accion="comprar" data-id="${s.id}" ${desbloqueable(s) ? '' : 'disabled'}>${tr('Desbloquear')}</button>`;
 }
 
+const diaDe = premio => new Date(finDeSemana(premio.semana - 1)).toLocaleDateString(idioma(), { day:'numeric', month:'long', timeZone:'UTC' });
 const PANELES = {
-  elegir: () => { const { elegidos } = save, lleno = elegidos.length >= MAX_ELEGIDOS; return `${titulo(`Elige ${MAX_ELEGIDOS} objetos`)}
-    <p class="texto e-texto" aria-live="polite"><b>${elegidos.length} de ${MAX_ELEGIDOS}</b> ${lleno ? 'Para cambiar, quita uno.' : CONSUMIBLES.some(c => unidades(c.id)) ? 'Toca los que quieras llevar.' : 'Aún no tienes ninguno: hazlos en la Forja.'}</p>
+  elegir: () => { const { elegidos } = save, lleno = elegidos.length >= MAX_ELEGIDOS; return `${titulo(tr('Elige {n} objetos', { n:MAX_ELEGIDOS }))}
+    <p class="texto e-texto" aria-live="polite"><b>${tr('{q} de {n}', { q:elegidos.length, n:MAX_ELEGIDOS })}</b> ${lleno ? tr('Para cambiar, quita uno.') : CONSUMIBLES.some(c => unidades(c.id)) ? tr('Toca los que quieras llevar.') : tr('Aún no tienes ninguno: hazlos en la Forja.')}</p>
     <div class="e-lista">${CONSUMIBLES.map(c => { const n = save.consumibles[c.id], puesto = elegidos.includes(c.id), hay = unidades(c.id);
       return `<button class="e-obj" data-accion="elegir" data-id="${c.id}" aria-pressed="${puesto}" ${puesto || (hay && !lleno) ? '' : 'disabled'}><i>${iconoConsumible(c.id)}</i>
-        <span><b>${c.nombre}</b><small>${hay ? c.desc(n.findLastIndex(Boolean)) : 'No te queda ninguno.'}</small>${hay ? `<span class="e-niveles">${n.map((q, r) => q ? `<em>${RANGOS[r]} × ${q}</em>` : '').join('')}</span>` : ''}</span>
+        <span><b>${c.nombre}</b><small>${hay ? c.desc(n.findLastIndex(Boolean)) : tr('No te queda ninguno.')}</small>${hay ? `<span class="e-niveles">${n.map((q, r) => q ? `<em>${RANGOS[r]} × ${q}</em>` : '').join('')}</span>` : ''}</span>
         <u aria-hidden="true">${puesto ? '✓' : ''}</u></button>`; }).join('')}</div>
-    <button class="btn" data-accion="cerrar">Listo</button>
-    <button class="btn suave" data-accion="ir-menu" data-menu="taller">Ir a la Forja</button>`; },
+    <button class="btn" data-accion="cerrar">${tr('Listo')}</button>
+    <button class="btn suave" data-accion="ir-menu" data-menu="taller">${tr('Ir a la Forja')}</button>`; },
 
-  perfil: () => `${titulo('Perfil')}
-    <div class="p-cab"><button class="p-foto cabeza" data-accion="ver-fotos" aria-label="Cambiar foto de perfil">${cabezaDe(save.foto)}<em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></em></button>
-      <label class="campo">Nombre<input id="inNombre" maxlength="14" value="${esc(save.nombre)}" autocomplete="off"></label></div>
+  perfil: () => `${titulo(tr('Perfil'))}
+    <div class="p-cab"><button class="p-foto cabeza" data-accion="ver-fotos" aria-label="${tr('Cambiar foto de perfil')}">${cabezaDe(save.foto)}<em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg></em></button>
+      <label class="campo">${tr('Nombre')}<input id="inNombre" maxlength="14" value="${esc(save.nombre)}" autocomplete="off"></label></div>
     <div id="perfilEquipo">${equipoPerfilHTML()}</div>
     <div class="stats">
-      <div class="stat"><b>${marcaHTML(save.record)}</b><span>Récord</span></div>
-      <div class="stat"><b>${enKm(save.metros, 1)}</b><span>Distancia total</span></div>
+      <div class="stat"><b>${marcaHTML(save.record)}</b><span>${tr('Récord')}</span></div>
+      <div class="stat"><b>${enKm(save.metros, 1)}</b><span>${tr('Distancia total')}</span></div>
     </div>
     <div class="coleccion">${MAPAS.map(m => `<div><i class="ico-obj">${iconoObjeto(m.obj)}</i>${save.objetos[m.obj] || 0}<small>${m.objNombre}</small></div>`).join('')}</div>
-    <button class="btn" data-accion="cerrar">Listo</button>`,
+    <button class="btn" data-accion="cerrar">${tr('Listo')}</button>`,
 
-  foto: () => `${titulo('Foto de perfil', false)}
+  foto: () => `${titulo(tr('Foto de perfil'), false)}
     <div class="p-fotos">${SKINS.filter(s => aLaVista(s) || s.id === save.foto).map(s => `<button class="cabeza" data-accion="foto" data-id="${s.id}" aria-label="${s.nombre}" aria-pressed="${s.id === save.foto}">${cabezaSVG(s)}</button>`).join('')}</div>
-    <button class="btn suave" data-accion="ver-perfil">Volver</button>`,
+    <button class="btn suave" data-accion="ver-perfil">${tr('Volver')}</button>`,
 
-  jugador: () => { const v = visto; return `${titulo('Perfil')}
-    <div class="p-cab"><i class="p-foto cabeza">${cabezaDe(v.skin)}</i><div class="j-nombre">${esc(nombreDe({ uid:v.id, nombre:v.texto, yo:v.yo }))}${v.yo ? '<small>Así te ven los demás</small>' : ''}</div></div>
+  jugador: () => { const v = visto; return `${titulo(tr('Perfil'))}
+    <div class="p-cab"><i class="p-foto cabeza">${cabezaDe(v.skin)}</i><div class="j-nombre">${esc(nombreDe({ uid:v.id, nombre:v.texto, yo:v.yo }))}${v.yo ? `<small>${tr('Así te ven los demás')}</small>` : ''}</div></div>
     ${equipoDeHTML(v.id)}
     <div role="status">${v.total ? `<div class="stats">
-      <div class="stat"><b>${marcaHTML(v.total.record)}</b><span>Récord</span></div>
-      <div class="stat"><b>${enKm(v.total.metros, 1)}</b><span>Distancia total</span></div></div>`
-    : `<p class="j-nota">${v.total === undefined ? 'Cargando…' : v.total === null ? 'Todavía no hay récord.' : 'Ahora mismo no se puede ver su récord.'}</p>`}
+      <div class="stat"><b>${marcaHTML(v.total.record)}</b><span>${tr('Récord')}</span></div>
+      <div class="stat"><b>${enKm(v.total.metros, 1)}</b><span>${tr('Distancia total')}</span></div></div>`
+    : `<p class="j-nota">${v.total === undefined ? tr('Cargando…') : v.total === null ? tr('Todavía no hay récord.') : tr('Ahora mismo no se puede ver su récord.')}</p>`}
     ${v.puesto > 0 ? `<div class="stats">
-      <div class="stat"><b>${v.metros} m</b><span>Esta semana</span></div>
-      <div class="stat"><b>${v.puesto}.º</b><span>Ranking semanal</span></div></div>`
-    : v.puesto === undefined ? '' : `<p class="j-nota">${v.puesto ? `Ahora mismo no se puede ver ${v.yo ? 'tu' : 'su'} marca semanal.` : `Esta semana no ${v.yo ? 'estás' : 'está'} entre los 10 primeros.`}</p>`}</div>
-    <button class="btn" data-accion="visto-volver">Volver</button>
+      <div class="stat"><b>${v.metros} m</b><span>${tr('Esta semana')}</span></div>
+      <div class="stat"><b>${ordinal(v.puesto)}</b><span>${tr('Ranking semanal')}</span></div></div>`
+    : v.puesto === undefined ? '' : `<p class="j-nota">${v.puesto ? v.yo ? tr('Ahora mismo no se puede ver tu marca semanal.') : tr('Ahora mismo no se puede ver su marca semanal.')
+      : v.yo ? tr('Esta semana no estás entre los 10 primeros.') : tr('Esta semana no está entre los 10 primeros.')}</p>`}</div>
+    <button class="btn" data-accion="visto-volver">${tr('Volver')}</button>
     ${expulsarHTML(v)}
-    ${v.yo || !nube.uid ? '' : '<button class="btn suave" data-accion="visto-opciones">Ocultar o denunciar</button>'}`; },
+    ${v.yo || !nube.uid ? '' : `<button class="btn suave" data-accion="visto-opciones">${tr('Ocultar o denunciar')}</button>`}`; },
 
-  equipo: () => { const v = equipoVisto, e = v.equipo, cabe = e && equipos.equipo === null && e.miembros.length < MAX_MIEMBROS, veto = cabe && equipos.vetoHasta(e); return `${titulo('Equipo')}
-    <div class="p-cab">${escudoHTML(e?.escudo || v.escudo)}<div class="j-nombre">${esc(e?.nombre || v.nombre)}${v.yo ? '<small>Tu equipo</small>' : ''}</div></div>
+  equipo: () => { const v = equipoVisto, e = v.equipo, cabe = e && equipos.equipo === null && e.miembros.length < MAX_MIEMBROS, veto = cabe && equipos.vetoHasta(e); return `${titulo(tr('Equipo'))}
+    <div class="p-cab">${escudoHTML(e?.escudo || v.escudo)}<div class="j-nombre">${esc(e?.nombre || v.nombre)}${v.yo ? `<small>${tr('Tu equipo')}</small>` : ''}</div></div>
     ${e?.descripcion ? `<p class="e-desc">${esc(e.descripcion)}</p>` : ''}
     <div class="stats">
-      <div class="stat"><b>${v.puesto}.º</b><span>Ranking semanal</span></div>
-      <div class="stat"><b>${enMetros(v.metros)}</b><span>Puntuación</span></div></div>
+      <div class="stat"><b>${ordinal(v.puesto)}</b><span>${tr('Ranking semanal')}</span></div>
+      <div class="stat"><b>${enMetros(v.metros)}</b><span>${tr('Puntuación')}</span></div></div>
     <div role="status">${e ? eqJugadoresHTML(e, v.semana, 'equipo')
-      : `<p class="j-nota">${e === undefined ? 'Cargando…' : e === null ? 'Este equipo ya no existe.' : 'Ahora mismo no se pueden ver sus jugadores.'}</p>`}</div>
-    ${veto ? `<p class="j-nota">Te expulsaron de este equipo. Puedes volver con su código o a partir del ${new Date(veto).toLocaleString('es', { day:'numeric', month:'long', hour:'numeric', minute:'2-digit' })}.</p>`
-      : cabe ? '<button class="btn naranja" data-accion="equipo-unirse">Unirme</button>' : ''}
-    <button class="btn" data-accion="ver-ranking" data-id="equipos">Volver</button>
+      : `<p class="j-nota">${e === undefined ? tr('Cargando…') : e === null ? tr('Este equipo ya no existe.') : tr('Ahora mismo no se pueden ver sus jugadores.')}</p>`}</div>
+    ${veto ? `<p class="j-nota">${tr('Te expulsaron de este equipo. Puedes volver con su código o a partir del {f}.', { f:new Date(veto).toLocaleString(idioma(), { day:'numeric', month:'long', hour:'numeric', minute:'2-digit' }) })}</p>`
+      : cabe ? `<button class="btn naranja" data-accion="equipo-unirse">${tr('Unirme')}</button>` : ''}
+    <button class="btn" data-accion="ver-ranking" data-id="equipos">${tr('Volver')}</button>
     ${v.yo ? '' : denunciaEquipoHTML(e || { codigo:v.id, nombre:v.nombre }, 'equipo')}`; },
 
-  opciones: () => { const v = visto, oculto = ocultos.has(v.id), quieto = v.enviada || v.aviso === 'Enviando…' ? 'disabled' : ''; return `${titulo(v.tipo === 'equipo' ? 'Denunciar equipo' : oculto ? 'Jugador oculto' : esc(v.texto))}
-    <p class="texto">${v.tipo === 'equipo' ? 'Avísanos si el nombre o la descripción del equipo son ofensivos.' : 'Si lo ocultas, dejarás de ver su nombre en este dispositivo.'}</p>
-    ${v.tipo === 'jugador' ? `<button class="btn" data-accion="visto-ocultar">${oculto ? 'Mostrar jugador' : 'Ocultar jugador'}</button>` : ''}
-    <button class="btn peligro" data-accion="visto-denunciar" data-motivo="ofensivo" ${quieto}>Denunciar ${v.tipo === 'equipo' ? 'contenido' : 'nombre'} ofensivo</button>
-    ${v.tipo === 'jugador' && ['ranking', 'equipo'].includes(v.desde) ? `<button class="btn peligro" data-accion="visto-denunciar" data-motivo="trampas" ${quieto}>Denunciar trampas</button>` : ''}
-    <p class="cuenta-txt" role="status">${v.aviso || ''}</p>
-    <button class="btn suave" data-accion="visto-volver">Volver</button>`; },
+  opciones: () => { const v = visto, oculto = ocultos.has(v.id), quieto = v.enviada || v.aviso === 'Enviando…' ? 'disabled' : ''; return `${titulo(v.tipo === 'equipo' ? tr('Denunciar equipo') : oculto ? tr('Jugador oculto') : esc(v.texto))}
+    <p class="texto">${v.tipo === 'equipo' ? tr('Avísanos si el nombre o la descripción del equipo son ofensivos.') : tr('Si lo ocultas, dejarás de ver su nombre en este dispositivo.')}</p>
+    ${v.tipo === 'jugador' ? `<button class="btn" data-accion="visto-ocultar">${oculto ? tr('Mostrar jugador') : tr('Ocultar jugador')}</button>` : ''}
+    <button class="btn peligro" data-accion="visto-denunciar" data-motivo="ofensivo" ${quieto}>${v.tipo === 'equipo' ? tr('Denunciar contenido ofensivo') : tr('Denunciar nombre ofensivo')}</button>
+    ${v.tipo === 'jugador' && ['ranking', 'equipo'].includes(v.desde) ? `<button class="btn peligro" data-accion="visto-denunciar" data-motivo="trampas" ${quieto}>${tr('Denunciar trampas')}</button>` : ''}
+    <p class="cuenta-txt" role="status">${v.aviso ? tr(v.aviso) : ''}</p>
+    <button class="btn suave" data-accion="visto-volver">${tr('Volver')}</button>`; },
 
-  eliminar: () => `${titulo('Eliminar cuenta')}
-    <p class="texto">Se borrarán para siempre tu cuenta de Sendero, tu partida, tus marcas del ranking y tu sitio en el equipo. Tu cuenta de Google no cambia.</p>
-    <p class="texto">Para confirmarlo, entra otra vez con la misma cuenta.</p>
-    <button class="btn peligro" data-accion="eliminar-si">Confirmar con Google y eliminar</button>
+  eliminar: () => `${titulo(tr('Eliminar cuenta'))}
+    <p class="texto">${tr('Se borrarán para siempre tu cuenta de Sendero, tu partida, tus marcas del ranking y tu sitio en el equipo. Tu cuenta de Google no cambia.')}</p>
+    <p class="texto">${tr('Para confirmarlo, entra otra vez con la misma cuenta.')}</p>
+    <button class="btn peligro" data-accion="eliminar-si">${tr('Confirmar con Google y eliminar')}</button>
     <p id="eliEstado" class="cuenta-txt" role="status"></p>
-    <button class="btn suave" data-accion="eliminar-no">Cancelar</button>`,
+    <button class="btn suave" data-accion="eliminar-no">${tr('Cancelar')}</button>`,
 
-  conflicto: () => `${titulo('¿Con qué partida sigues?')}
-    <p class="cuenta-txt">Tu cuenta ya tiene otra partida. La que no elijas se pierde.</p>
-    ${opcionPartida('nube', 'La de tu cuenta', nube.conflicto)}
-    ${opcionPartida('local', 'La de este dispositivo', save)}`,
+  conflicto: () => `${titulo(tr('¿Con qué partida sigues?'))}
+    <p class="cuenta-txt">${tr('Tu cuenta ya tiene otra partida. La que no elijas se pierde.')}</p>
+    ${opcionPartida('nube', tr('La de tu cuenta'), nube.conflicto)}
+    ${opcionPartida('local', tr('La de este dispositivo'), save)}`,
 
-  ranking: () => `${titulo('Ranking semanal')}
-    <div class="segmento r-tipos">${[['jugadores', 'Jugadores'], ['equipos', 'Equipos']].map(([id, nombre]) =>
+  ranking: () => `${titulo(tr('Ranking semanal'))}
+    <div class="segmento r-tipos">${[['jugadores', tr('Jugadores')], ['equipos', tr('Equipos')]].map(([id, nombre]) =>
       `<button class="${rankingDe === id ? 'on' : ''}" data-accion="ver-ranking" data-id="${id}" aria-pressed="${rankingDe === id}">${nombre}</button>`).join('')}</div>
-    <p class="r-plazo">${rankingDe === 'equipos' ? 'Cuenta la segunda mejor marca del equipo, y el premio es para cada jugador.' : 'Las 10 carreras más largas.'} ${plazoRanking()}</p>
-    <div id="ranking" role="status"><p class="r-vacio">Cargando…</p></div>`,
+    <p class="r-plazo">${rankingDe === 'equipos' ? tr('Cuenta la segunda mejor marca del equipo, y el premio es para cada jugador.') : tr('Las 10 carreras más largas.')} ${plazoRanking()}</p>
+    <div id="ranking" role="status"><p class="r-vacio">${tr('Cargando…')}</p></div>`,
 
-  premio: premios => `${titulo(premios.length > 1 ? '¡Premios semanales!' : '¡Premio semanal!', false)}
-    <p class="texto">Así quedaste en el ranking. Las monedas ya son tuyas.</p>
-    ${premios.map(p => `<div class="premio"><span style="background:${['#ffc83d', '#cfd6de', '#e0a070'][p.puesto]}">${p.puesto + 1}.º</span>
-      <div>${p.equipo ? esc(p.equipo) : 'Jugadores'}<small>${p.equipo ? 'Con tu equipo, s' : 'S'}emana del ${new Date(finDeSemana(p.semana - 1)).toLocaleDateString('es', { day:'numeric', month:'long', timeZone:'UTC' })}</small></div>
+  premio: premios => `${titulo(premios.length > 1 ? tr('¡Premios semanales!') : tr('¡Premio semanal!'), false)}
+    <p class="texto">${tr('Así quedaste en el ranking. Las monedas ya son tuyas.')}</p>
+    ${premios.map(p => `<div class="premio"><span style="background:${['#ffc83d', '#cfd6de', '#e0a070'][p.puesto]}">${ordinal(p.puesto + 1)}</span>
+      <div>${p.equipo ? esc(p.equipo) : tr('Jugadores')}<small>${p.equipo ? tr('Con tu equipo, semana del {f}', { f:diaDe(p) }) : tr('Semana del {f}', { f:diaDe(p) })}</small></div>
       <b><i class="moneda"></i>+${p.monedas}</b></div>`).join('')}
-    ${premios.nuevas.map(s => `<div class="premio"><i class="cabeza">${cabezaSVG(s)}</i><div>${s.nombre}<small>Apariencia nueva, solo para ganadores</small></div></div>`).join('')}
-    ${premios.nuevas.length ? '<button class="btn" data-accion="ir-menu" data-menu="apariencia">Ver en Apariencia</button>' : ''}
-    <button class="btn ${premios.nuevas.length ? 'suave' : ''}" data-accion="cerrar">Genial</button>`,
+    ${premios.nuevas.map(s => `<div class="premio"><i class="cabeza">${cabezaSVG(s)}</i><div>${s.nombre}<small>${tr('Apariencia nueva, solo para ganadores')}</small></div></div>`).join('')}
+    ${premios.nuevas.length ? `<button class="btn" data-accion="ir-menu" data-menu="apariencia">${tr('Ver en Apariencia')}</button>` : ''}
+    <button class="btn ${premios.nuevas.length ? 'suave' : ''}" data-accion="cerrar">${tr('Genial')}</button>`,
 
-  ajustes: () => `${titulo('Ajustes')}
-    <div class="fila">Sonido<button class="toggle ${save.ajustes.sonido ? 'on' : ''}" data-accion="toggle" data-clave="sonido" aria-label="Sonido"></button></div>
-    <div class="fila">Música<button class="toggle ${save.ajustes.musica ? 'on' : ''}" data-accion="toggle" data-clave="musica" aria-label="Música"></button></div>
-    <div class="fila">Vibración<button class="toggle ${save.ajustes.vibracion ? 'on' : ''}" data-accion="toggle" data-clave="vibracion" aria-label="Vibración"></button></div>
-    <div class="fila">Gráficos<div class="segmento">
-      <button class="${save.ajustes.calidad === 'alta' ? 'on' : ''}" data-accion="calidad" data-valor="alta">Alta</button>
-      <button class="${save.ajustes.calidad === 'baja' ? 'on' : ''}" data-accion="calidad" data-valor="baja">Baja</button>
+  ajustes: () => `${titulo(tr('Ajustes'))}
+    <div class="fila">${tr('Sonido')}<button class="toggle ${save.ajustes.sonido ? 'on' : ''}" data-accion="toggle" data-clave="sonido" aria-label="${tr('Sonido')}"></button></div>
+    <div class="fila">${tr('Música')}<button class="toggle ${save.ajustes.musica ? 'on' : ''}" data-accion="toggle" data-clave="musica" aria-label="${tr('Música')}"></button></div>
+    <div class="fila">${tr('Vibración')}<button class="toggle ${save.ajustes.vibracion ? 'on' : ''}" data-accion="toggle" data-clave="vibracion" aria-label="${tr('Vibración')}"></button></div>
+    <div class="fila">${tr('Gráficos')}<div class="segmento">
+      <button class="${save.ajustes.calidad === 'alta' ? 'on' : ''}" data-accion="calidad" data-valor="alta">${tr('Alta')}</button>
+      <button class="${save.ajustes.calidad === 'baja' ? 'on' : ''}" data-accion="calidad" data-valor="baja">${tr('Baja')}</button>
     </div></div>
+    <div class="fila idiomas">${tr('Idioma')}<div class="segmento">${Object.entries(IDIOMAS).map(([id, nombre]) =>
+      `<button class="${idioma() === id ? 'on' : ''}" data-accion="idioma" data-id="${id}" lang="${id}" aria-pressed="${idioma() === id}">${nombre}</button>`).join('')}</div></div>
     <div id="cuenta">${cuentaHTML()}</div>
-    ${confirmarBorrado ? '<p class="texto" role="alert">También se quitará tu marca de las clasificaciones de esta semana y saldrás de tu equipo.</p>' : ''}
-    <button class="btn peligro" data-accion="borrar">${confirmarBorrado ? 'Toca otra vez para borrarlo todo' : 'Borrar progreso'}</button>
-    ${nube?.uid ? '<button class="btn peligro" data-accion="eliminar">Eliminar cuenta</button>' : ''}
-    <button class="btn suave" data-accion="cerrar">Volver</button>
-    <p class="legal"><a href="https://albertopoty.github.io/Sendero/privacidad.html" target="_blank" rel="noopener">Privacidad</a> · <a href="https://albertopoty.github.io/Sendero/condiciones.html" target="_blank" rel="noopener">Condiciones de uso</a></p>
+    ${confirmarBorrado ? `<p class="texto" role="alert">${tr('También se quitará tu marca de las clasificaciones de esta semana y saldrás de tu equipo.')}</p>` : ''}
+    <button class="btn peligro" data-accion="borrar">${confirmarBorrado ? tr('Toca otra vez para borrarlo todo') : tr('Borrar progreso')}</button>
+    ${nube?.uid ? `<button class="btn peligro" data-accion="eliminar">${tr('Eliminar cuenta')}</button>` : ''}
+    <button class="btn suave" data-accion="cerrar">${tr('Volver')}</button>
+    <p class="legal"><a href="${paginaLegal('privacidad')}" target="_blank" rel="noopener">${tr('Privacidad')}</a> · <a href="${paginaLegal('condiciones')}" target="_blank" rel="noopener">${tr('Condiciones de uso')}</a></p>
     <div class="version">Sendero v${NOMBRE_VERSION}</div>`,
 
-  apariencia: () => `<div class="vitrina"><div class="t-cab"><h2>Apariencia</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
+  apariencia: () => `<div class="vitrina"><div class="t-cab"><h2>${tr('Apariencia')}</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
       <div class="escenario"><canvas id="escenario" aria-hidden="true"></canvas><b id="skinVista" aria-live="polite">${skinPuesta.nombre}</b></div>
       <div class="v-accion" id="skinAccion">${accionSkinHTML()}</div></div>
     <div class="armario">${ESPECIES.map(e => { const [base, ...variantes] = deEspecie(e.id).filter(aLaVista);
@@ -3892,29 +3921,29 @@ const PANELES = {
 
   taller: () => tallerHTML(),
 
-  tienda: () => proximamente('tienda', 'Tienda', 'Aquí podrás gastar tus monedas.'),
+  tienda: () => proximamente('tienda', tr('Tienda'), tr('Aquí podrás gastar tus monedas.')),
 
   equipos: () => equiposHTML(),
 
-  pausa: () => `${titulo('Pausa', false)}
-    <div class="resumen"><div class="stat"><b>${Math.floor(distancia)} m</b><span>Distancia</span></div><div class="stat"><b>${monedasRun}</b><span>Monedas</span></div></div>
-    <button class="btn naranja" data-accion="reanudar">Continuar</button>
-    <button class="btn suave" data-accion="menu">Salir al menú</button>`,
+  pausa: () => `${titulo(tr('Pausa'), false)}
+    <div class="resumen"><div class="stat"><b>${Math.floor(distancia)} m</b><span>${tr('Distancia')}</span></div><div class="stat"><b>${monedasRun}</b><span>${tr('Monedas')}</span></div></div>
+    <button class="btn naranja" data-accion="reanudar">${tr('Continuar')}</button>
+    <button class="btn suave" data-accion="menu">${tr('Salir al menú')}</button>`,
 
   fin: ({ metros, recordAntes, nuevoRecord, abribles = [], objetos = {} }) => `<div class="f-marca">
-      <h2>Chocaste</h2>
+      <h2>${tr('Chocaste')}</h2>
       <div class="f-metros">${metros}<small>m</small></div>
       <div class="f-barra" aria-hidden="true"><i style="width:${nuevoRecord ? 100 : Math.min(100, metros / Math.max(1, recordAntes) * 100).toFixed(1)}%"></i></div>
-      <p class="f-record ${nuevoRecord ? 'nuevo' : ''}">${nuevoRecord ? '¡Nuevo récord!' : `Récord ${recordAntes} m`}</p>
+      <p class="f-record ${nuevoRecord ? 'nuevo' : ''}">${nuevoRecord ? tr('¡Nuevo récord!') : tr('Récord {m} m', { m:recordAntes })}</p>
       <div class="f-botin">
-        <span aria-label="${monedasRun} monedas"><i class="moneda"></i>+${monedasRun}</span>
+        <span aria-label="${tr('{n} monedas', { n:monedasRun })}"><i class="moneda"></i>+${monedasRun}</span>
         ${Object.entries(objetos).filter(([, n]) => n).map(([k, n]) => `<span aria-label="${n} ${n === 1 ? mapaDeObjeto(k).objNombre.toLowerCase() : mapaDeObjeto(k).objPlural}"><i class="ico-obj">${iconoObjeto(k)}</i>+${n}</span>`).join('')}
       </div>
-      ${abribles.length ? `<p class="f-aviso">Ya puedes abrir ${abribles.map(m => m.nombre).join(' y ')} en el menú</p>` : ''}
+      ${abribles.length ? `<p class="f-aviso">${tr('Ya puedes abrir {x} en el menú', { x:abribles.map(m => m.nombre).join(` ${tr('y')} `) })}</p>` : ''}
     </div>
     <div class="f-botones">
-      <button class="f-otra" data-accion="otra">Otra vez</button>
-      <button class="f-menu" data-accion="menu">Menú</button>
+      <button class="f-otra" data-accion="otra">${tr('Otra vez')}</button>
+      <button class="f-menu" data-accion="menu">${tr('Menú')}</button>
     </div>`,
 };
 
@@ -3959,7 +3988,7 @@ function recetaMesa(){
   return { c, rango, receta, huecos, base, lista:sePuedeForjar(c, rango) };
 }
 const nombreRango = (c, rango) => c.nombre + (rango ? ' ' + RANGOS[rango] : '');
-const listaObjetos = lista => Object.entries(lista).map(([k, n]) => { const m = mapaDeObjeto(k); return `${n} ${n === 1 ? m.objNombre.toLowerCase() : m.objPlural}`; }).join(', ').replace(/, ([^,]*)$/, ' y $1');
+const listaObjetos = lista => Object.entries(lista).map(([k, n]) => { const m = mapaDeObjeto(k); return `${n} ${n === 1 ? m.objNombre.toLowerCase() : m.objPlural}`; }).join(', ').replace(/, ([^,]*)$/, ` ${tr('y')} $1`);
 function tallerHTML(){
   const res = recetaMesa(), rango = res ? res.rango : 0, hecho = mesa.hecho, lista = !!res && res.lista;
   const huecos = res ? res.huecos : Array(HUECOS).fill(null);
@@ -3976,14 +4005,14 @@ function tallerHTML(){
   // en el centro: lo recién hecho o el consumible que vas a mejorar (en gris si no lo tienes)
   const centro = hecho || (res && { c:res.c, rango:Math.max(0, rango - 1) });
   const chispas = Array.from({ length:16 }, (_, i) => { const a = i * 22.5 * Math.PI / 180, d = 90 + (i * 37 % 60); return `<b class="chispa" style="--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d).toFixed(0)}px"></b>`; }).join('');
-  let tit = 'Elige qué forjar', txt = 'La mesa te enseña lo que necesitas.';
-  if(hecho){ tit = `¡${nombreRango(hecho.c, hecho.rango)} forjad${hecho.c.nombre.endsWith('a') ? 'a' : 'o'}!`; txt = save.elegidos.includes(hecho.c.id) ? 'Tócalo durante la carrera para usarlo.' : `Ya llevas ${MAX_ELEGIDOS} objetos: elige en Inicio si quieres cambiar uno por este.`; }
+  let tit = tr('Elige qué forjar'), txt = tr('La mesa te enseña lo que necesitas.');
+  if(hecho){ const x = nombreRango(hecho.c, hecho.rango); tit = ['iman', 'escudo'].includes(hecho.c.id) ? tr('¡{x} forjado!', { x }) : tr('¡{x} forjada!', { x }); txt = save.elegidos.includes(hecho.c.id) ? tr('Tócalo durante la carrera para usarlo.') : tr('Ya llevas {n} objetos: elige en Inicio si quieres cambiar uno por este.', { n:MAX_ELEGIDOS }); }
   else if(res){ tit = `${res.c.nombre} ${RANGOS[rango]}`; txt = res.c.desc(rango); }
   const fichas = MAPAS.map(m => { const q = save.objetos[m.obj] || 0;
     return `<span class="ficha ${q ? '' : 'vacia'}" role="img" aria-label="${q} ${q === 1 ? m.objNombre.toLowerCase() : m.objPlural}"><i>${iconoObjeto(m.obj)}</i>${q}</span>`; }).join('');
   const niveles = RANGOS.map((r, i) => CONSUMIBLES.map(c => { const n = save.consumibles[c.id][i], elegido = !!res && res.c === c && rango === i, puede = sePuedeForjar(c, i);
-    return `<button class="nivel ${elegido ? 'elegido' : ''} ${puede ? 'puede' : ''}" data-accion="mesa-receta" data-id="${c.id}" data-rango="${i}" aria-pressed="${elegido}" aria-label="${c.nombre} ${r}: ${i ? `${c.nombre} ${RANGOS[i - 1]}, ` : ''}${listaObjetos(c.recetas[i])}, ${c.precios[i]} monedas${puede ? '. Ya puedes forjarlo' : ''}${n ? `. Tienes ${n}` : ''}"><i>${iconoConsumible(c.id)}</i><b>${r}</b>${n ? `<em class="tengo">${n}</em>` : ''}</button>`; }).join('')).join('');
-  return `<div class="t-cab"><h2>Forja</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
+    return `<button class="nivel ${elegido ? 'elegido' : ''} ${puede ? 'puede' : ''}" data-accion="mesa-receta" data-id="${c.id}" data-rango="${i}" aria-pressed="${elegido}" aria-label="${c.nombre} ${r}: ${i ? `${c.nombre} ${RANGOS[i - 1]}, ` : ''}${listaObjetos(c.recetas[i])}, ${tr('{n} monedas', { n:c.precios[i] })}${puede ? `. ${tr('Ya puedes forjarlo')}` : ''}${n ? `. ${tr('Tienes {n}', { n })}` : ''}"><i>${iconoConsumible(c.id)}</i><b>${r}</b>${n ? `<em class="tengo">${n}</em>` : ''}</button>`; }).join('')).join('');
+  return `<div class="t-cab"><h2>${tr('Forja')}</h2><div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div></div>
     <div class="fichas">${fichas}</div>
     <div class="mesa ${lista ? 'lista' : ''} ${rango ? 'mejora' : ''} ${mesa.nueva ? 'nueva' : ''}" id="mesa">
       <svg viewBox="0 0 360 360" aria-hidden="true">${LOSA}${ANILLO_RUNAS}</svg><div class="halo"></div>
@@ -3994,7 +4023,7 @@ function tallerHTML(){
     </div>
     <div class="bandeja"><div class="poderes">${niveles}</div>
       <div class="t-info" aria-live="polite"><b>${tit}</b><span>${txt}</span></div>
-      <button class="btn naranja t-btn" data-accion="mesa-crear" ${lista ? '' : 'disabled'}>Forjar ${res ? `<span class="precio ${save.monedas < res.c.precios[rango] ? 'falta' : ''}"><i class="moneda"></i>${res.c.precios[rango]}</span>` : ''}</button></div>`;
+      <button class="btn naranja t-btn" data-accion="mesa-crear" ${lista ? '' : 'disabled'}>${tr('Forjar')} ${res ? `<span class="precio ${save.monedas < res.c.precios[rango] ? 'falta' : ''}"><i class="moneda"></i>${res.c.precios[rango]}</span>` : ''}</button></div>`;
 }
 function accionMesa(a, d){
   if(mesa.forjando) return;
@@ -4035,13 +4064,15 @@ const FORMAS = {
   redondo:{ nombre:'Redondo', todo:'M50 6A50 50 0 0 1 50 106 50 50 0 0 1 50 6Z', mitad:'M50 6A50 50 0 0 1 50 106Z' },
   estandarte:{ nombre:'Estandarte', todo:'M8 6H92V106L50 88 8 106Z', mitad:'M50 6H92V106L50 88Z' },
 };
-const COLORES = { rojo:['Rojo', '#d8483b'], naranja:['Naranja', '#f07a2a'], amarillo:['Amarillo', '#f2bd35'], verde:['Verde', '#4c9a48'],
-  turquesa:['Turquesa', '#2fa39a'], azul:['Azul', '#2f7fc0'], morado:['Morado', '#7d56b8'], negro:['Negro', '#3a3d47'] };
+traducibles(Object.values(FORMAS), 'nombre');
+const COLORES = { rojo:{ nombre:'Rojo|color', tono:'#d8483b' }, naranja:{ nombre:'Naranja|color', tono:'#f07a2a' }, amarillo:{ nombre:'Amarillo|color', tono:'#f2bd35' }, verde:{ nombre:'Verde|color', tono:'#4c9a48' },
+  turquesa:{ nombre:'Turquesa|color', tono:'#2fa39a' }, azul:{ nombre:'Azul|color', tono:'#2f7fc0' }, morado:{ nombre:'Morado|color', tono:'#7d56b8' }, negro:{ nombre:'Negro|color', tono:'#3a3d47' } };
+traducibles(Object.values(COLORES), 'nombre');
 const EMBLEMAS = Object.fromEntries([
-  ...ESPECIES.map(e => [e.id, { nombre:e.nombre, svg:cabezaSVG(SKINS.find(k => (k.especie || 'zorro') === e.id)) }]),
-  ...MAPAS.map(m => [m.obj, { nombre:m.objNombre, svg:iconoObjeto(m.obj) }])]);
+  ...ESPECIES.map(e => [e.id, { get nombre(){ return e.nombre; }, svg:cabezaSVG(SKINS.find(k => (k.especie || 'zorro') === e.id)) }]),
+  ...MAPAS.map(m => [m.obj, { get nombre(){ return m.objNombre; }, svg:iconoObjeto(m.obj) }])]);
 function escudoHTML(texto){
-  const [f, c, e] = texto.split('-'), forma = FORMAS[f] || FORMAS.clasico, color = (COLORES[c] || COLORES.verde)[1];
+  const [f, c, e] = texto.split('-'), forma = FORMAS[f] || FORMAS.clasico, color = (COLORES[c] || COLORES.verde).tono;
   return `<i class="escudo"><svg viewBox="0 0 100 112" aria-hidden="true"><path d="${forma.todo}" fill="${color}"/><path d="${forma.mitad}" fill="#000" opacity=".16"/>
     <path d="${forma.todo}" fill="none" stroke="#fff7e6" stroke-width="6" stroke-linejoin="round"/>
     ${(EMBLEMAS[e] || EMBLEMAS.zorro).svg.replace('<svg', '<svg x="23" y="27" width="54" height="54"')}</svg></i>`;
@@ -4055,43 +4086,43 @@ const eq = { vista:null, borrador:borradorNuevo(), codigo:'', lista:null, hallad
 const escudoBorrador = () => [eq.borrador.forma, eq.borrador.color, eq.borrador.emblema].join('-');
 function verEquipos(vista){ Object.assign(eq, { vista, codigo:'', lista:null, hallado:null, aviso:'', confirmar:false, copiado:false }); equipos.olvidarError(); }
 
-const eqBarra = (nombre, volver) => `<div class="t-cab">${volver ? '<button class="eq-volver" data-accion="eq-volver" aria-label="Volver">‹</button>' : ''}<h2>${nombre}</h2>
+const eqBarra = (nombre, volver) => `<div class="t-cab">${volver ? `<button class="eq-volver" data-accion="eq-volver" aria-label="${tr('Volver')}">‹</button>` : ''}<h2>${nombre}</h2>
     ${volver ? '' : `<div class="pill-monedas"><i class="moneda"></i>${save.monedas}</div>`}</div>`;
 const eqFicha = e => `${escudoHTML(e.escudo)}<h3>${esc(e.nombre)}</h3>${e.descripcion ? `<p>${esc(e.descripcion)}</p>` : ''}`;
 // Los de un equipo al que aún no se ha entrado
-const eqMiembros = e => `<div class="eq-sub"><span>Jugadores</span><span>${e.miembros.length} de ${MAX_MIEMBROS}</span></div>
+const eqMiembros = e => `<div class="eq-sub"><span>${tr('Jugadores')}</span><span>${tr('{q} de {n}', { q:e.miembros.length, n:MAX_MIEMBROS })}</span></div>
     <ul class="eq-lista">${e.miembros.map(m => `<li><i class="cabeza">${cabezaDe(m.skin)}</i><span>${esc(nombreDe(m))}</span>
-      ${m.yo ? '<em>Tú</em>' : ''}${m.jefe ? '<em class="jefe">Jefe</em>' : ''}${verHTML(m, 'equipos')}</li>`).join('')}</ul>`;
+      ${m.yo ? `<em>${tr('Tú')}</em>` : ''}${m.jefe ? `<em class="jefe">${tr('Jefe')}</em>` : ''}${verHTML(m, 'equipos')}</li>`).join('')}</ul>`;
 const eqPiezas = (clave, titulo, lista, dibujo) => `<div class="eq-sub">${titulo}</div><div class="eq-piezas">${Object.keys(lista).map(id =>
-    `<button class="${clave}" data-accion="eq-pieza" data-clave="${clave}" data-id="${id}" aria-pressed="${eq.borrador[clave] === id}" aria-label="${lista[id].nombre || lista[id][0]}"><i>${dibujo(id)}</i></button>`).join('')}</div>`;
+    `<button class="${clave}" data-accion="eq-pieza" data-clave="${clave}" data-id="${id}" aria-pressed="${eq.borrador[clave] === id}" aria-label="${lista[id].nombre}"><i>${dibujo(id)}</i></button>`).join('')}</div>`;
 
 // ---------- Mi equipo: su semana y sus jugadores ----------
 // eq.semana: lo que da nube.semanaEquipo; undefined mientras se lee y null si no se ha podido
-const enMetros = n => `${n.toLocaleString('es', { useGrouping:'always' })} m`;
+const enMetros = n => `${n.toLocaleString(idioma(), { useGrouping:'always' })} m`;
 const MEDALLAS = ['oro', 'plata', 'bronce'];
 function eqPuestoHTML({ semana:s }){
-  const [puesto, nota] = s === undefined ? ['…', 'Buscando el puesto…'] : !s ? ['–', 'No se ha podido ver el puesto']
-    : s.puesto ? [`${s.puesto}.º`, 'en la clasificación'] : s.metros ? ['+10', 'Fuera de los 10 primeros'] : ['–', 'Aún sin puesto'];
+  const [puesto, nota] = s === undefined ? ['…', tr('Buscando el puesto…')] : !s ? ['–', tr('No se ha podido ver el puesto')]
+    : s.puesto ? [ordinal(s.puesto), tr('en la clasificación')] : s.metros ? ['+10', tr('Fuera de los 10 primeros')] : ['–', tr('Aún sin puesto')];
   return `<button class="eq-puesto" data-accion="ver-ranking" data-id="equipos"><b class="${MEDALLAS[s?.puesto - 1] || ''}">${puesto}</b>
-    <span>${nota}<small>${s?.metros ? `Puntúa ${enMetros(s.metros)}, su segunda mejor marca` : 'Ver la clasificación'}</small></span></button>`;
+    <span>${nota}<small>${s?.metros ? tr('Puntúa {m}, su segunda mejor marca', { m:enMetros(s.metros) }) : tr('Ver la clasificación')}</small></span></button>`;
 }
 function eqJugadoresHTML(e, semana, desde){
   const marcaDe = m => semana?.marcas[m.uid], lista = [...e.miembros].sort((a, b) => (marcaDe(b) || 0) - (marcaDe(a) || 0));
   const puntua = semana?.metros && lista.findLast(m => marcaDe(m) === semana.metros);
   const libres = MAX_MIEMBROS - e.miembros.length;
-  return `<div class="eq-sub"><span>Marcas de la semana</span><span>${e.miembros.length} de ${MAX_MIEMBROS}</span></div>
-    <ul class="eq-lista eq-marcas">${lista.map(m => { const x = marcaDe(m); return `<li><i class="cabeza">${cabezaDe(m.skin)}</i><div><span class="eq-quien">${esc(nombreDe(m))}</span>${m.yo ? '<em>Tú</em>' : ''}${m.jefe ? '<em class="jefe">Jefe</em>' : ''}
-        <b class="${x ? '' : 'sin'}">${x ? enMetros(x) : semana === undefined ? '…' : semana ? 'Sin marca' : 'Marca no disponible'}</b></div>
-        ${m === puntua ? '<em class="puntua">Puntúa</em>' : ''}${verHTML(m, desde)}</li>`; }).join('')}
-      ${libres > 0 ? `<li class="libre"><i>+${libres}</i><div>${libres === 1 ? 'Queda 1 sitio libre' : `Quedan ${libres} sitios libres`}</div></li>` : ''}</ul>`;
+  return `<div class="eq-sub"><span>${tr('Marcas de la semana')}</span><span>${tr('{q} de {n}', { q:e.miembros.length, n:MAX_MIEMBROS })}</span></div>
+    <ul class="eq-lista eq-marcas">${lista.map(m => { const x = marcaDe(m); return `<li><i class="cabeza">${cabezaDe(m.skin)}</i><div><span class="eq-quien">${esc(nombreDe(m))}</span>${m.yo ? `<em>${tr('Tú')}</em>` : ''}${m.jefe ? `<em class="jefe">${tr('Jefe')}</em>` : ''}
+        <b class="${x ? '' : 'sin'}">${x ? enMetros(x) : semana === undefined ? '…' : semana ? tr('Sin marca') : tr('Marca no disponible')}</b></div>
+        ${m === puntua ? `<em class="puntua">${tr('Puntúa')}</em>` : ''}${verHTML(m, desde)}</li>`; }).join('')}
+      ${libres > 0 ? `<li class="libre"><i>+${libres}</i><div>${libres === 1 ? tr('Queda 1 sitio libre') : tr('Quedan {n} sitios libres', { n:libres })}</div></li>` : ''}</ul>`;
 }
-const miEquipoHTML = (e, error, quieto) => `<div class="eq-cab eq-mio">${eqBarra('Equipos')}
+const miEquipoHTML = (e, error, quieto) => `<div class="eq-cab eq-mio">${eqBarra(tr('Equipos'))}
     <div class="eq-id">${escudoHTML(e.escudo)}<div><h3>${esc(e.nombre)}</h3>${e.descripcion ? `<p>${esc(e.descripcion)}</p>` : ''}</div></div>${eqPuestoHTML(eq)}</div>
   <div class="eq">${eqJugadoresHTML(e, eq.semana, 'equipos')}
-    <div class="eq-codigo"><div><small>Código para unirse</small><b>${e.invitacion}</b></div>
-      <button class="btn" data-accion="eq-compartir">${eq.copiado ? 'Copiado' : navigator.share ? 'Compartir' : 'Copiar'}</button></div>${error}
-    <div class="eq-botones">${e.jefe === nube.uid ? `<button class="btn suave" data-accion="eq-editar" ${quieto}>Editar</button>` : denunciaEquipoHTML(e)}
-      <button class="btn ${eq.confirmar ? 'peligro' : 'suave'}" data-accion="eq-salir" ${quieto}>${!eq.confirmar ? 'Salir del equipo' : e.miembros.length === 1 ? 'Toca otra vez: el equipo se borrará' : 'Toca otra vez para salir'}</button></div></div>`;
+    <div class="eq-codigo"><div><small>${tr('Código para unirse')}</small><b>${e.invitacion}</b></div>
+      <button class="btn" data-accion="eq-compartir">${eq.copiado ? tr('Copiado') : navigator.share ? tr('Compartir') : tr('Copiar')}</button></div>${error}
+    <div class="eq-botones">${e.jefe === nube.uid ? `<button class="btn suave" data-accion="eq-editar" ${quieto}>${tr('Editar')}</button>` : denunciaEquipoHTML(e)}
+      <button class="btn ${eq.confirmar ? 'peligro' : 'suave'}" data-accion="eq-salir" ${quieto}>${!eq.confirmar ? tr('Salir del equipo') : e.miembros.length === 1 ? tr('Toca otra vez: el equipo se borrará') : tr('Toca otra vez para salir')}</button></div></div>`;
 let turnoSemana = 0;
 async function cargarSemana(){
   const e = equipos.equipo, turno = ++turnoSemana;
@@ -4106,42 +4137,42 @@ async function cargarSemana(){
 
 function equiposHTML(){
   const trio = `<div class="eq-trio">${escudoHTML('clasico-azul-oso')}${escudoHTML('hexagono-verde-zorro')}${escudoHTML('redondo-morado-gato')}</div>`;
-  if(!nube?.uid) return `<div class="eq-cab">${eqBarra('Equipos')}${trio}<p>Juega en un equipo de hasta ${MAX_MIEMBROS} jugadores.</p></div>
-    <div class="eq"><p class="eq-nota">Para crear un equipo o unirte a uno hace falta una cuenta.</p></div>`;
+  if(!nube?.uid) return `<div class="eq-cab">${eqBarra(tr('Equipos'))}${trio}<p>${tr('Juega en un equipo de hasta {n} jugadores.', { n:MAX_MIEMBROS })}</p></div>
+    <div class="eq"><p class="eq-nota">${tr('Para crear un equipo o unirte a uno hace falta una cuenta.')}</p></div>`;
   const { equipo, ocupado } = equipos, aviso = eq.aviso || equipos.error;
   const error = `<div role="alert">${aviso ? `<p class="eq-error">${esc(aviso)}</p>` : ''}</div>`, quieto = ocupado ? 'disabled' : '';
   if(eq.vista === 'crear' || eq.vista === 'editar'){
     const b = eq.borrador, crea = eq.vista === 'crear';
-    return `<div class="eq-cab">${eqBarra(crea ? 'Crear equipo' : 'Editar equipo', true)}${escudoHTML(escudoBorrador())}</div>
-      <div class="eq"><label class="campo">Nombre de equipo<input id="eqNombre" maxlength="${LARGO.nombre}" value="${esc(b.nombre)}" autocomplete="off" enterkeyhint="done"></label>
-      <label class="campo">Descripción<span id="eqCuenta">${b.descripcion.length}/${LARGO.descripcion}</span><textarea id="eqDescripcion" maxlength="${LARGO.descripcion}">${esc(b.descripcion)}</textarea></label>
-      ${eqPiezas('emblema', 'Emblema', EMBLEMAS, id => EMBLEMAS[id].svg)}
-      ${eqPiezas('color', 'Color', COLORES, id => `<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="${COLORES[id][1]}"/></svg>`)}
-      ${eqPiezas('forma', 'Forma', FORMAS, id => `<svg viewBox="0 0 100 112"><path d="${FORMAS[id].todo}" fill="${COLORES[b.color][1]}"/></svg>`)}
-      ${crea ? '<p class="eq-nota">Mientras haya sitio, cualquier jugador puede encontrarlo y unirse.</p>' : ''}
-      ${error}<button class="btn naranja" data-accion="eq-guardar" ${quieto}>${ocupado ? 'Guardando…' : crea ? 'Crear equipo' : 'Guardar cambios'}</button></div>`;
+    return `<div class="eq-cab">${eqBarra(crea ? tr('Crear equipo') : tr('Editar equipo'), true)}${escudoHTML(escudoBorrador())}</div>
+      <div class="eq"><label class="campo">${tr('Nombre de equipo')}<input id="eqNombre" maxlength="${LARGO.nombre}" value="${esc(b.nombre)}" autocomplete="off" enterkeyhint="done"></label>
+      <label class="campo">${tr('Descripción')}<span id="eqCuenta">${b.descripcion.length}/${LARGO.descripcion}</span><textarea id="eqDescripcion" maxlength="${LARGO.descripcion}">${esc(b.descripcion)}</textarea></label>
+      ${eqPiezas('emblema', tr('Emblema'), EMBLEMAS, id => EMBLEMAS[id].svg)}
+      ${eqPiezas('color', tr('Color'), COLORES, id => `<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="${COLORES[id].tono}"/></svg>`)}
+      ${eqPiezas('forma', tr('Forma'), FORMAS, id => `<svg viewBox="0 0 100 112"><path d="${FORMAS[id].todo}" fill="${COLORES[b.color].tono}"/></svg>`)}
+      ${crea ? `<p class="eq-nota">${tr('Mientras haya sitio, cualquier jugador puede encontrarlo y unirse.')}</p>` : ''}
+      ${error}<button class="btn naranja" data-accion="eq-guardar" ${quieto}>${ocupado ? tr('Guardando…') : crea ? tr('Crear equipo') : tr('Guardar cambios')}</button></div>`;
   }
   if(eq.vista === 'buscar' || eq.vista === 'unirse'){
     const e = eq.hallado, lleno = e?.miembros.length >= MAX_MIEMBROS;
-    if(e) return `<div class="eq-cab">${eqBarra('Unirse a un equipo', true)}${eqFicha(e)}</div>
-      <div class="eq">${eqMiembros(e)}${error}<button class="btn naranja" data-accion="eq-entrar" ${lleno ? 'disabled' : quieto}>${lleno ? 'Equipo completo' : ocupado ? 'Entrando…' : 'Unirme'}</button>${denunciaEquipoHTML(e)}</div>`;
-    if(eq.vista === 'buscar') return `<div class="eq-cab">${eqBarra('Buscar equipo', true)}</div>
+    if(e) return `<div class="eq-cab">${eqBarra(tr('Unirse a un equipo'), true)}${eqFicha(e)}</div>
+      <div class="eq">${eqMiembros(e)}${error}<button class="btn naranja" data-accion="eq-entrar" ${lleno ? 'disabled' : quieto}>${lleno ? tr('Equipo completo') : ocupado ? tr('Entrando…') : tr('Unirme')}</button>${denunciaEquipoHTML(e)}</div>`;
+    if(eq.vista === 'buscar') return `<div class="eq-cab">${eqBarra(tr('Buscar equipo'), true)}</div>
       <div class="eq">${error}${eq.lista?.length ? `<ul class="eq-lista eq-hallados">${eq.lista.map((x, i) => `<li>${escudoHTML(x.escudo)}<div><span>${esc(x.nombre)}</span>${x.descripcion ? `<small>${esc(x.descripcion)}</small>` : ''}</div>
-          <em>${x.miembros.length} de ${MAX_MIEMBROS}</em><button class="ver" data-accion="eq-ver" data-i="${i}" ${quieto} aria-label="Ver el equipo ${esc(x.nombre)}, ${x.miembros.length} de ${MAX_MIEMBROS} jugadores"></button></li>`).join('')}</ul>`
-        : ocupado ? '' : eq.lista ? '<p class="eq-nota">Ahora no hay equipos con sitio. Puedes crear el tuyo.</p>' : ''}
-      ${ocupado ? '<p class="eq-nota" role="status">Buscando equipos con sitio…</p>'
-        : !eq.lista ? '<button class="btn suave" data-accion="eq-sugerir">Reintentar</button>'
-        : eq.lista.length === SUGERIDOS ? '<button class="btn suave" data-accion="eq-sugerir">Ver otros equipos</button>' : ''}</div>`;
-    return `<div class="eq-cab">${eqBarra('Unirse con código', true)}</div>
-      <div class="eq"><label class="campo">Código del equipo<input id="eqCodigo" class="codigo" value="${esc(eq.codigo)}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search"></label>
-      ${error}<button class="btn naranja" data-accion="eq-buscar" ${quieto}>${ocupado ? 'Buscando…' : 'Ver equipo'}</button>
-      <p class="eq-nota">Pídeselo a alguien del equipo: lo tiene en su pestaña Equipos.</p></div>`;
+          <em>${tr('{q} de {n}', { q:x.miembros.length, n:MAX_MIEMBROS })}</em><button class="ver" data-accion="eq-ver" data-i="${i}" ${quieto} aria-label="${tr('Ver el equipo {x}, {q} de {n} jugadores', { x:esc(x.nombre), q:x.miembros.length, n:MAX_MIEMBROS })}"></button></li>`).join('')}</ul>`
+        : ocupado ? '' : eq.lista ? `<p class="eq-nota">${tr('Ahora no hay equipos con sitio. Puedes crear el tuyo.')}</p>` : ''}
+      ${ocupado ? `<p class="eq-nota" role="status">${tr('Buscando equipos con sitio…')}</p>`
+        : !eq.lista ? `<button class="btn suave" data-accion="eq-sugerir">${tr('Reintentar')}</button>`
+        : eq.lista.length === SUGERIDOS ? `<button class="btn suave" data-accion="eq-sugerir">${tr('Ver otros equipos')}</button>` : ''}</div>`;
+    return `<div class="eq-cab">${eqBarra(tr('Unirse con código'), true)}</div>
+      <div class="eq"><label class="campo">${tr('Código del equipo')}<input id="eqCodigo" class="codigo" value="${esc(eq.codigo)}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="search"></label>
+      ${error}<button class="btn naranja" data-accion="eq-buscar" ${quieto}>${ocupado ? tr('Buscando…') : tr('Ver equipo')}</button>
+      <p class="eq-nota">${tr('Pídeselo a alguien del equipo: lo tiene en su pestaña Equipos.')}</p></div>`;
   }
   if(equipo) return miEquipoHTML(equipo, error, quieto);
-  return `<div class="eq-cab">${eqBarra('Equipos')}${trio}<p>Juega en un equipo de hasta ${MAX_MIEMBROS} jugadores.</p></div>
-    <div class="eq">${equipo === null ? `${error}<button class="btn naranja" data-accion="eq-crear" ${quieto}>Crear equipo</button><button class="btn" data-accion="eq-sugerir" ${quieto}>Buscar equipo</button><button class="btn suave" data-accion="eq-unirse" ${quieto}>Unirse con código</button>
-      <p class="eq-nota">En el equipo te verán como <b>${esc(save.nombre)}</b>. Puedes cambiarlo en tu perfil.</p>`
-    : aviso ? `${error}<button class="btn suave" data-accion="eq-cargar">Reintentar</button>` : '<p class="eq-nota" role="status">Buscando tu equipo…</p>'}</div>`;
+  return `<div class="eq-cab">${eqBarra(tr('Equipos'))}${trio}<p>${tr('Juega en un equipo de hasta {n} jugadores.', { n:MAX_MIEMBROS })}</p></div>
+    <div class="eq">${equipo === null ? `${error}<button class="btn naranja" data-accion="eq-crear" ${quieto}>${tr('Crear equipo')}</button><button class="btn" data-accion="eq-sugerir" ${quieto}>${tr('Buscar equipo')}</button><button class="btn suave" data-accion="eq-unirse" ${quieto}>${tr('Unirse con código')}</button>
+      <p class="eq-nota">${tr('En el equipo te verán como {x}. Puedes cambiarlo en tu perfil.', { x:`<b>${esc(save.nombre)}</b>` })}</p>`
+    : aviso ? `${error}<button class="btn suave" data-accion="eq-cargar">${tr('Reintentar')}</button>` : `<p class="eq-nota" role="status">${tr('Buscando tu equipo…')}</p>`}</div>`;
 }
 async function accionEquipos(a, d){
   if(equipos.ocupado) return;
@@ -4159,7 +4190,7 @@ async function accionEquipos(a, d){
   else if(a === 'eq-pieza') eq.borrador[d.clave] = d.id;
   else if(a === 'eq-guardar'){
     const junto = t => t.replace(/\s+/g, ' ').trim(), nombre = junto(eq.borrador.nombre), descripcion = junto(eq.borrador.descripcion);
-    if(nombre.length < LARGO.nombreMin) eq.aviso = `El nombre necesita al menos ${LARGO.nombreMin} letras.`;
+    if(nombre.length < LARGO.nombreMin) eq.aviso = tr('El nombre necesita al menos {n} letras.', { n:LARGO.nombreMin });
     else if(await equipos[eq.vista]({ nombre, descripcion, escudo:escudoBorrador() })){
       if(eq.vista === 'crear') sfx.fabricar();
       verEquipos(null); cargarSemana(); eq.borrador = borradorNuevo();
@@ -4175,9 +4206,9 @@ async function accionEquipos(a, d){
   else if(a === 'eq-entrar'){ if(await equipos.unirse(eq.hallado.codigo)){ sfx.fabricar(); verEquipos(null); cargarSemana(); } }
   else if(a === 'eq-salir'){ if(confirmado) await equipos.salir(); else eq.confirmar = true; }
   else if(a === 'eq-compartir'){
-    const { nombre, invitacion:codigo } = equipos.equipo, text = `Únete a mi equipo «${nombre}» en Sendero con el código ${codigo}`;
+    const { nombre, invitacion:codigo } = equipos.equipo, text = tr('Únete a mi equipo «{x}» en Sendero con el código {codigo}', { x:nombre, codigo });
     try{ if(navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(codigo); eq.copiado = true; } }
-    catch(e){ if(e.name !== 'AbortError') eq.aviso = 'No se ha podido copiar. Apunta el código.'; }
+    catch(e){ if(e.name !== 'AbortError') eq.aviso = tr('No se ha podido copiar. Apunta el código.'); }
   }
   if(panelActual === 'equipos') repintarPanel();
   if(['eq-crear', 'eq-unirse', 'eq-editar', 'eq-volver', 'eq-guardar', 'eq-sugerir', 'eq-ver', 'eq-buscar', 'eq-entrar'].includes(a) && !eq.aviso && !equipos.error) panel.scrollTop = 0;
@@ -4306,10 +4337,13 @@ panel.addEventListener('click', e => {
   else if(a === 'partida'){ nube.resolver(b.dataset.id); cerrarPanel(); }
   else if(a === 'toggle'){ save.ajustes[b.dataset.clave] = !save.ajustes[b.dataset.clave]; guardar(); repintarPanel(); }
   else if(a === 'calidad'){ save.ajustes.calidad = b.dataset.valor; guardar(); aplicarCalidad(); repintarPanel(); }
+  else if(a === 'idioma') cambiarIdioma(b.dataset.id);
   else if(a === 'borrar'){
     if(!confirmarBorrado){ confirmarBorrado = true; panel.innerHTML = PANELES.ajustes(); return; }
+    const { idioma:elegido } = save.ajustes; // el idioma no es progreso
     save = { ...structuredClone(POR_DEFECTO), rev:save.rev, ...(save.premiada && { premiada:save.premiada }), // los premios ya cobrados no se cobran otra vez
       borrado:save.borrado ?? semanaDe(Date.now()) }; // la nube lo quita también de las clasificaciones y del equipo, aunque ahora no haya conexión
+    if(elegido) save.ajustes.idioma = elegido;
     guardar();
     aplicarSkin(save.skin); aplicarCalidad(); confirmarBorrado = false; repintarPanel(); refrescarMenu();
   }

@@ -1,6 +1,7 @@
 // Equipos de hasta 5 jugadores, guardados en Firestore a través de la sesión de nube.js.
 // Cada equipo es un solo documento con sus miembros dentro, así que verlo entero cuesta una lectura.
 // El tope de miembros y que nadie esté en dos equipos lo garantizan las reglas (firestore.rules), no este archivo.
+import { tr } from './idiomas.js';
 export const MAX_MIEMBROS = 5;
 export const SUGERIDOS = 5; // equipos que enseña el buscador
 const VETO = 48 * 36e5; // lo que tarda un expulsado en poder volver sin código
@@ -57,7 +58,7 @@ export function crearEquipos(nube, { ficha, alCambiar }){
     try{ await tarea(uid); }
     catch(e){
       if(!(e instanceof Aviso)) console.warn('Equipos:', e.message);
-      error = e instanceof Aviso ? e.message : e.estado ? 'La nube no responde bien. Inténtalo más tarde.' : 'Sin conexión. Inténtalo otra vez.';
+      error = e instanceof Aviso ? e.message : e.estado ? tr('La nube no responde bien. Inténtalo más tarde.') : tr('Sin conexión. Inténtalo otra vez.');
     }
     ocupado = false;
     if(uid !== nube.uid){ dueno = null; equipo = undefined; error = ''; } // la cuenta ha cambiado mientras tanto
@@ -96,7 +97,7 @@ export function crearEquipos(nube, { ficha, alCambiar }){
         if(sinPermiso(e)) throw e;
       }
     }
-    throw new Aviso('No se ha podido crear. Inténtalo otra vez.');
+    throw new Aviso(tr('No se ha podido crear. Inténtalo otra vez.'));
   });
 
   // Enseña el equipo antes de entrar
@@ -104,12 +105,12 @@ export function crearEquipos(nube, { ficha, alCambiar }){
     let hallado = null;
     await hacer(async () => {
       const codigo = limpiarCodigo(texto);
-      if(codigo.length < LARGO.codigo) throw new Aviso(`El código tiene ${LARGO.codigo} letras y números.`);
+      if(codigo.length < LARGO.codigo) throw new Aviso(tr('El código tiene {n} letras y números.', { n:LARGO.codigo }));
       const [d] = await nube.consultar({ from:[{ collectionId:'equipos' }], limit:1,
         where:{ fieldFilter:{ field:{ fieldPath:'invitacion' }, op:'EQUAL', value:{ stringValue:codigo } } } });
       hallado = d ? deDocumento(d) : await leerEquipo(codigo);
       if(hallado?.invitacion !== codigo) hallado = null; // el primer código, que ya se cambió
-      if(!hallado) throw new Aviso('No hay ningún equipo con ese código.');
+      if(!hallado) throw new Aviso(tr('No hay ningún equipo con ese código.'));
     });
     return hallado;
   }
@@ -157,8 +158,8 @@ export function crearEquipos(nube, { ficha, alCambiar }){
       if(!e.estado) throw e;
       if(await yaTiene(uid)) return;
       const actual = await leerEquipo(codigo);
-      if(!actual) throw new Aviso('Ese equipo ya no existe.');
-      if(actual.miembros.length >= MAX_MIEMBROS) throw new Aviso('El equipo se ha llenado.');
+      if(!actual) throw new Aviso(tr('Ese equipo ya no existe.'));
+      if(actual.miembros.length >= MAX_MIEMBROS) throw new Aviso(tr('El equipo se ha llenado.'));
       throw e;
     }
     equipo = await leerEquipo(codigo);
