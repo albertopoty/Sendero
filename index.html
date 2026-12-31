@@ -234,6 +234,12 @@
   .hud-der{display:flex;gap:8px;align-items:center}
   .salta{animation:salta .25s}
   @keyframes salta{50%{transform:scale(1.18)}}
+  /* Cuenta atrás al volver de la pausa: no tapa los toques. La opacidad va en el conjunto para que la sombra no manche el número */
+  #cuentaAtras{position:fixed;inset:0 0 14vh;z-index:2;display:grid;place-items:center;pointer-events:none;opacity:.65;
+    font-weight:900;font-size:min(60vw,45vh);line-height:1;color:#fff;text-shadow:0 0 .12em rgba(20,30,20,.55)}
+  #cuentaAtras span{animation:cuenta-atras 1s ease-out}
+  @keyframes cuenta-atras{0%{transform:scale(1.35);opacity:0}20%{transform:none;opacity:1}75%{opacity:1}100%{transform:scale(.85);opacity:.15}}
+  @media (prefers-reduced-motion:reduce){#cuentaAtras span{animation:none}}
 
   /* ---------- Paneles ---------- */
   #velo{position:fixed;inset:0;background:rgba(20,30,20,.55);display:flex;align-items:center;justify-content:center;padding:20px;
@@ -578,6 +584,7 @@
   </div>
   <div id="hUsos"></div>
 </div>
+<div id="cuentaAtras" class="oculto" aria-hidden="true"></div>
 
 <div id="velo" class="oculto"><div class="panel" id="panel"></div></div>
 <div id="entrar" class="oculto" role="dialog" aria-modal="true" aria-labelledby="entTitulo" aria-describedby="entTexto">
@@ -612,8 +619,8 @@ import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS, SUGERIDOS } from './e
 
 // NOMBRE_VERSION es la que se enseña; VERSION, el número interno que se compara para obligar a actualizar y que nunca puede bajar
 // (la 1.16.0 ya estaba publicada cuando se empezó a llamarlas 0.26.x). Sube las dos a la vez que version.json.
-const NOMBRE_VERSION = '0.26.30';
-const VERSION = '1.30.0';
+const NOMBRE_VERSION = '0.26.31';
+const VERSION = '1.31.0';
 
 /* =========================================================
    Guardado
@@ -2074,6 +2081,8 @@ function actualizarFondoMenu(){
    ========================================================= */
 const P = { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, sobre:null, cuesta:0, hundido:false, efectos:{}, buscar:0, lupaZ:0, lupa:0, lupaTotal:0, rangos:{} };
 let estado = 'menu';          // menu | jugando | pausa | choque | fin
+let finCuenta = 0;            // cuándo acaba la cuenta atrás al volver de la pausa (0 = no hay)
+const enCamino = () => estado === 'jugando' || finCuenta > 0; // corriendo o a punto de seguir, sin panel delante
 let vel = V0, velMult = 1, tJuego = 0, distancia = 0, monedasRun = 0;
 let filaZ = 0, decorZ = 0, fase = 0, tiempo = 0, mezclaCam = 0, tChoque = 0;
 let altCam = 0;               // cuánto ha subido la cámara al correr por una meseta
@@ -3205,7 +3214,7 @@ addEventListener('keydown', e => {
   else if(k === 'arrowright' || k === 'd') derecha();
   else if(k === 'arrowup' || k === 'w' || k === ' ') { saltar(); e.preventDefault(); }
   else if(k === 'arrowdown' || k === 's') bajar();
-  else if(k === 'escape' || k === 'p') { if(estado === 'jugando') pausar(); else if(estado === 'pausa') reanudar(); }
+  else if(k === 'escape' || k === 'p') { if(enCamino()) pausar(); else if(estado === 'pausa') reanudar(); }
   else if(estado === 'jugando' && k >= '1' && k <= String(MAX_ELEGIDOS)) usarConsumible(save.elegidos[k - 1]);
   else if(k === 'enter' && estado === 'menu' && document.getElementById('velo').classList.contains('oculto')) empezar();
 });
@@ -3224,7 +3233,7 @@ addEventListener('touchmove', e => {
   else (dy < 0 ? saltar : bajar)();
 }, { passive:false });
 addEventListener('touchend', () => { toque = null; });
-document.addEventListener('visibilitychange', () => { if(!document.hidden) return; if(estado === 'jugando') pausar(); else if(estado === 'choque') guardar(); });
+document.addEventListener('visibilitychange', () => { if(!document.hidden) return; if(enCamino()) pausar(); else if(estado === 'choque') guardar(); });
 
 /* =========================================================
    Bucle de juego
@@ -3354,7 +3363,7 @@ function actualizarJuego(dt){
 function actualizarZorro(dt){
   const z = zorro;
   z.raiz.position.set(P.x, P.y, P.z);
-  const sueloSombra = estado === 'jugando' ? (P.suelo || 0) : 0;
+  const sueloSombra = enCamino() ? (P.suelo || 0) : 0;
   sombra.position.set(P.x, sueloSombra + 0.03, P.z);
   const s = 1 - Math.min(Math.max(0, P.y - sueloSombra), 2) * 0.25; sombra.scale.setScalar(s);
   sombra.visible = !P.hundido;
@@ -3511,6 +3520,7 @@ let ultimo = performance.now();
 function bucle(ahora){
   ajustarHistorial();
   const dt = Math.min(0.05, (ahora - ultimo) / 1000); ultimo = ahora; tiempo += dt;
+  if(finCuenta) actualizarCuenta(ahora);
   if(estado === 'jugando') actualizarJuego(dt);
   if(estado === 'choque' || estado === 'fin'){
     tChoque += dt;
@@ -3537,7 +3547,7 @@ function bucle(ahora){
     ob.g.children[1].scale.setScalar(1 + Math.sin(tiempo * 5) * 0.08);
   }
   actualizarZorro(dt);
-  burbuja.visible = estado === 'jugando' && (P.efectos.escudo || P.tInvul > 0);
+  burbuja.visible = enCamino() && (P.efectos.escudo || P.tInvul > 0);
   if(burbuja.visible){
     burbuja.position.set(P.x, P.y + 0.75, P.z);
     burbuja.rotation.y = tiempo; burbuja.scale.setScalar(1 + Math.sin(tiempo * 4) * 0.04 + Math.max(0, P.tInvul) * 0.6);
@@ -3775,8 +3785,18 @@ hUsos.addEventListener('click', e => {
 });
 const carreraActual = () => ({ metros:Math.floor(distancia), monedas:monedasRun, objetos:{ ...objetosRun }, semana:semanaDe(Date.now()) });
 setInterval(() => { if(estado === 'jugando') guardar(); }, 5000);
-function pausar(){ estado = 'pausa'; guardar(); abrirPanel('pausa'); }
-function reanudar(){ cerrarPanel(); estado = 'jugando'; ultimo = performance.now(); }
+function pausar(){ pararCuenta(); estado = 'pausa'; guardar(); abrirPanel('pausa'); }
+// Al volver de la pausa hay una cuenta atrás; mientras dura, el estado sigue siendo 'pausa' y nada se mueve
+const SEGUNDOS_CUENTA = 3, cuentaEl = $('cuentaAtras');
+function reanudar(){ cerrarPanel(); finCuenta = performance.now() + SEGUNDOS_CUENTA * 1000; actualizarCuenta(performance.now()); }
+function pararCuenta(){ finCuenta = 0; cuentaEl.classList.add('oculto'); cuentaEl.textContent = ''; }
+function actualizarCuenta(ahora){
+  const n = Math.min(SEGUNDOS_CUENTA, Math.ceil((finCuenta - ahora) / 1000));
+  if(n <= 0){ pararCuenta(); estado = 'jugando'; return; }
+  if(cuentaEl.textContent === String(n)) return;
+  cuentaEl.innerHTML = `<span>${n}</span>`; // un elemento nuevo por número, para que la animación empiece de cero
+  cuentaEl.classList.remove('oculto');
+}
 function hundirse(){
   estado = 'choque'; tChoque = 0; P.hundido = true;
   sfx.hundir(); vibrar([40, 60, 40, 60, 160]);
@@ -4555,14 +4575,14 @@ const avisoObligatorio = () => ['entrar', 'actualizar'].some(id => !$(id).classL
 // Cuántas veces se puede ir atrás antes de salir del juego
 function nivelAtras(){
   if(avisoObligatorio()) return 0;
-  if(estado !== 'menu') return estado === 'jugando' || estado === 'choque' ? 2 : 1; // de la carrera se pasa a la pausa
+  if(estado !== 'menu') return enCamino() || estado === 'choque' ? 2 : 1; // de la carrera se pasa a la pausa
   let n = 0;
   for(let p = panelActual; p; p = panelPadre(p)) n += p === 'equipos' && eq.vista ? (eq.hallado ? 3 : 2) : 1;
   return n;
 }
 function irAtras(){
   if(estado === 'choque') return; // enseguida sale el resumen
-  if(estado === 'jugando'){ sfx.boton(); pausar(); return; }
+  if(enCamino()){ sfx.boton(); pausar(); return; }
   if(MENUS.includes(panelActual) && !(panelActual === 'equipos' && eq.vista)){ irAMenu('inicio'); return; }
   sfx.boton();
   if(estado === 'pausa') reanudar();
@@ -4599,7 +4619,7 @@ $('btnPerfil').onclick = () => { sfx.boton(); abrirPanel('perfil'); equipos?.car
 $('btnRanking').onclick = () => { sfx.boton(); rankingDesde = null; abrirRanking(); };
 $('btnRanking').classList.toggle('oculto', !hayNube);
 $('btnAjustes').onclick = () => { sfx.boton(); abrirPanel('ajustes'); };
-$('btnPausa').onclick = () => { if(estado === 'jugando'){ sfx.boton(); pausar(); } };
+$('btnPausa').onclick = () => { if(enCamino()){ sfx.boton(); pausar(); } };
 
 /* =========================================================
    Arranque
