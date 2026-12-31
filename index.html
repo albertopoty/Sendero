@@ -609,8 +609,8 @@ import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS, SUGERIDOS } from './e
 
 // NOMBRE_VERSION es la que se enseña; VERSION, el número interno que se compara para obligar a actualizar y que nunca puede bajar
 // (la 1.16.0 ya estaba publicada cuando se empezó a llamarlas 0.26.x). Sube las dos a la vez que version.json.
-const NOMBRE_VERSION = '0.26.24';
-const VERSION = '1.24.0';
+const NOMBRE_VERSION = '0.26.30';
+const VERSION = '1.30.0';
 
 /* =========================================================
    Guardado
@@ -786,7 +786,7 @@ const CONSUMIBLES = [
     desc: r => `Las monedas valen ${['el triple', 'por cinco', 'por diez'][r]} durante ${[45, 60, 90][r]} segundos.` },
   { id:'iman', nombre:'Imán', recetas:[{ margarita:2, pina:3 }, { margarita:2, pina:1, hielo:3 }, { pina:1, hielo:2, concha:2 }],
     precios:[50, 100, 200], segundos:[30, 60, 90], radio:[5.2, 5.2, 5.2],
-    desc: r => ['Atrae las monedas de los tres carriles durante 30 segundos.', 'Atrae monedas y objetos de los tres carriles durante 60 segundos.', 'Atrae monedas y objetos de los tres carriles durante 90 segundos.'][r] },
+    desc: r => `Atrae las monedas de los tres carriles durante ${[30, 60, 90][r]} segundos.` },
   { id:'doble', nombre:'Pluma', recetas:[{ margarita:1, pina:4 }, { margarita:1, pina:3, hielo:2 }, { margarita:1, hielo:2, concha:2 }],
     precios:[50, 100, 200], segundos:[20, 50, 120],
     desc: r => `Puedes saltar otra vez en el aire durante ${[20, 50, 120][r]} segundos.` },
@@ -3145,14 +3145,9 @@ function actualizarJuego(dt){
       hMonPill.classList.remove('salta'); void hMonPill.offsetWidth; hMonPill.classList.add('salta');
     }
   }
-  // objetos únicos
+  // objetos: hay que pasar por ellos, el imán solo atrae monedas
   for(let i = objetosMapa.length - 1; i >= 0; i--){
     const ob = objetosMapa[i], p = ob.g.position;
-    // el imán de rango II y III también atrae los objetos
-    if(ob.atraido || (P.efectos.iman?.rango >= 1 && p.z - P.z < 1 && p.z - P.z > -9)){
-      ob.atraido = true; const k = Math.min(1, dt * 14); p.z -= avance; p.x += (P.x - p.x) * k; p.z += (P.z - p.z) * k;
-      ob.base += (P.y - 0.45 - ob.base) * k; p.y = 1.15 + ob.base; // sube o baja hasta el jugador
-    }
     if(Math.abs(p.z - P.z) < 1.0 && Math.abs(p.x - P.x) < 0.95 && Math.abs(p.y - cy) < 1.25){
       quitarObjeto(i);
       if(ob.uso){ cogerUso(ob.uso); continue; }
