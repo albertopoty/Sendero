@@ -218,10 +218,6 @@
   .uso .cuantos{position:absolute;top:-4px;right:-4px;min-width:22px;padding:1px 5px;border-radius:999px;background:var(--verde);color:#fff;font-size:13px;font-weight:900;font-style:normal;line-height:1.5}
   .uso.agotado .cuantos{display:none}
   .uso .rango{right:auto;left:-4px}
-  /* nombre del objeto de forja recién cogido del camino */
-  #hAviso{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 92px);text-align:center;font-size:24px;font-weight:900;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35),0 0 12px rgba(0,0,0,.35);opacity:0;pointer-events:none}
-  #hAviso.ver{animation:aviso 1.6s}
-  @keyframes aviso{0%{opacity:0;transform:translateY(10px)}12%,75%{opacity:1;transform:none}100%{opacity:0}}
   @media (prefers-reduced-motion:reduce){
     .mesa.lista .halo,.mesa.nueva .hueco i,.btn.t-btn:not(:disabled),.mesa.forjando .rayos,.mesa.forjando .chispa,.mesa.forjando .canal.on .flujo{animation:none}
     .mesa.forjando .destello{animation-name:nada}
@@ -576,7 +572,6 @@
       <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
     </button>
   </div>
-  <div id="hAviso" role="status"></div>
   <div id="hUsos"></div>
 </div>
 
@@ -609,8 +604,8 @@ import { crearEquipos, limpiarCodigo, LARGO, MAX_MIEMBROS, SUGERIDOS } from './e
 
 // NOMBRE_VERSION es la que se enseña; VERSION, el número interno que se compara para obligar a actualizar y que nunca puede bajar
 // (la 1.16.0 ya estaba publicada cuando se empezó a llamarlas 0.26.x). Sube las dos a la vez que version.json.
-const NOMBRE_VERSION = '0.26.24';
-const VERSION = '1.24.0';
+const NOMBRE_VERSION = '0.26.29';
+const VERSION = '1.29.0';
 
 /* =========================================================
    Guardado
@@ -3568,12 +3563,7 @@ function usarConsumible(id){
   activarConsumible(id, rango);
 }
 // Los del camino son de rango I, se activan al cogerlos y no pasan por el inventario
-const hAviso = $('hAviso');
-function cogerUso(id){
-  activarConsumible(id, 0);
-  hAviso.textContent = `¡${consumible(id).nombre}!`;
-  hAviso.classList.remove('ver'); void hAviso.offsetWidth; hAviso.classList.add('ver');
-}
+const cogerUso = id => activarConsumible(id, 0);
 hUsos.addEventListener('click', e => {
   const b = e.target.closest('.uso');
   if(b && performance.now() - tDesliz > 300) usarConsumible(b.dataset.id);
