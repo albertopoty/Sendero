@@ -794,8 +794,8 @@ const CONSUMIBLES = [
     precios:[100, 200, 400], segundos:[30, 60, 120],
     desc: r => `Te protege de un choque durante ${[30, 60, 120][r]} segundos. Al chocar se acaba.` },
   { id:'buscador', nombre:'Lupa', recetas:[{ margarita:3, pina:3 }, { margarita:3, pina:1, hielo:2 }, { margarita:2, hielo:1, concha:2 }],
-    precios:[100, 200, 400], hallazgos:[8, 12, 15],
-    desc: r => `Hace aparecer ${[8, 12, 15][r]} objetos del mapa más adelante.` },
+    precios:[100, 200, 400], hallazgos:[6, 13, 20],
+    desc: r => `Hace aparecer ${[6, 13, 20][r]} objetos del mapa más adelante.` },
 ];
 const cuantosObjetos = receta => Object.values(receta).reduce((a, b) => a + b, 0);
 const consumible = id => CONSUMIBLES.find(c => c.id === id);
