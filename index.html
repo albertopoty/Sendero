@@ -769,6 +769,7 @@ const SKINS = [
   { id:'gatogris', nombre:'Gato gris', variante:'Gris', coste:{ monedas:600 }, main:0x8c919b, light:0xeef0f3, dark:0x4c5059, especie:'gato' },
   { id:'perro', nombre:'Perro canela', variante:'Canela', coste:{ monedas:400 }, main:0xc98a4b, light:0xf6e6cc, dark:0x6b4123, especie:'perro' },
   { id:'collie', nombre:'Perro pastor', variante:'Pastor', coste:{ pina:30 }, main:0x2b2a2e, light:0xf4f1ea, dark:0x17161a, especie:'perro' },
+  { id:'lobo', nombre:'Lobo gris', variante:'Lobo', coste:{ pina:45 }, main:0x868b94, light:0xefebe2, dark:0x3d4049, especie:'perro', modelo:'lobo' },
   { id:'cerdo', nombre:'Cerdo rosa', variante:'Rosa', coste:{ monedas:500 }, main:0xf4abb3, light:0xffd3d8, dark:0xd77d89, especie:'cerdo' },
   { id:'iberico', nombre:'Cerdo ibérico', variante:'Ibérico', coste:{ pina:35 }, main:0x4e4042, light:0x7d6a6c, dark:0x2a2123, especie:'cerdo' },
   { id:'ardilla', nombre:'Ardilla roja', variante:'Roja', coste:{ pina:25 }, main:0xc85a22, light:0xf8e4c6, dark:0x7a3212, especie:'ardilla' },
@@ -777,10 +778,12 @@ const SKINS = [
   { id:'musgo', nombre:'Oso musgo', variante:'Musgo', coste:{ pina:40 }, main:0x5f7a3a, light:0xbccb8c, dark:0x33401f, especie:'oso' },
   { id:'polar', nombre:'Oso polar', variante:'Polar', coste:{ hielo:40 }, main:0xf2f1ea, light:0xfdfcf7, dark:0xc9cdc6, especie:'oso' },
   { id:'coral', nombre:'Oso coral', variante:'Coral', coste:{ concha:40 }, main:0xf29ab0, light:0xffe1e9, dark:0xa94a66, especie:'oso' },
+  { id:'pinguino', nombre:'Pingüino emperador', variante:'Emperador', coste:{ hielo:30 }, main:0x2b3446, light:0xf9f7f0, dark:0xf08a24, especie:'pinguino' },
   { id:'oveja', nombre:'Oveja blanca', variante:'Blanca', coste:{ margarita:30 }, main:0xf6f3ea, light:0xf1dcc4, dark:0x3a302a, especie:'oveja' },
   { id:'ovejanegra', nombre:'Oveja negra', variante:'Negra', coste:{ monedas:800 }, main:0x3d3735, light:0x2a2422, dark:0x161210, especie:'oveja' },
   { id:'vaca', nombre:'Vaca lechera', variante:'Lechera', coste:{ margarita:40 }, main:0xf5f3ee, light:0xf2b8b6, dark:0x1f1c1c, especie:'vaca' },
   { id:'vacaparda', nombre:'Vaca parda', variante:'Parda', coste:{ monedas:900 }, main:0x9a6438, light:0xead0b0, dark:0x5a3519, especie:'vaca' },
+  { id:'escocesa', nombre:'Vaca escocesa', variante:'Escocesa', coste:{ monedas:1200 }, main:0xc06a2a, light:0xe3b394, dark:0x8d4519, especie:'vaca', modelo:'escocesa' },
   { id:'caballo', nombre:'Caballo alazán', variante:'Alazán', coste:{ monedas:1000 }, main:0xa8582b, light:0xf6ead8, dark:0x3a2214, especie:'caballo' },
   { id:'tordo', nombre:'Caballo tordo', variante:'Tordo', coste:{ concha:50 }, main:0xcdd0d6, light:0xf7f8fa, dark:0x585c64, especie:'caballo' },
   { id:'tigre', nombre:'Tigre de Bengala', variante:'Bengala', coste:{ monedas:1500 }, main:0xee8a2c, light:0xfff3e0, dark:0x2a1c16, especie:'tigre' },
@@ -851,11 +854,11 @@ const desbloqueable = s => !esSuya(s) && (s === baseDe(s) || esSuya(baseDe(s))) 
 const aLaVista = s => !s.premio || save.skins.includes(s.id); // los premios no se enseñan hasta ganarlos
 // Animales en el orden en que salen en Apariencia
 const ESPECIES = [{ id:'zorro', nombre:'Zorro' }, { id:'gato', nombre:'Gato' }, { id:'perro', nombre:'Perro' },
-  { id:'cerdo', nombre:'Cerdo' }, { id:'ardilla', nombre:'Ardilla' }, { id:'oso', nombre:'Oso' },
+  { id:'cerdo', nombre:'Cerdo' }, { id:'ardilla', nombre:'Ardilla' }, { id:'oso', nombre:'Oso' }, { id:'pinguino', nombre:'Pingüino' },
   { id:'oveja', nombre:'Oveja' }, { id:'vaca', nombre:'Vaca' }, { id:'caballo', nombre:'Caballo' },
   { id:'tigre', nombre:'Tigre' }];
 traducibles(ESPECIES, 'nombre');
-// Cabezas en SVG de los animales nuevos (contenido del <svg> de 64x64)
+// Cabezas en SVG de los animales nuevos (contenido del <svg> de 64x64), por especie o por `modelo` si la variante tiene el suyo
 const CABEZAS = {
   perro: (M, L, D, N, b) => `
     <circle cx="32" cy="32" r="20" fill="${M}" ${b}/>
@@ -864,6 +867,15 @@ const CABEZAS = {
     <ellipse cx="32" cy="38" rx="5" ry="3.6" fill="${N}"/>
     <path d="M29 48 Q32 55 35 48 Z" fill="#e0565b"/>
     <circle cx="24" cy="29" r="2.8" fill="${N}"/><circle cx="40" cy="29" r="2.8" fill="${N}"/>`,
+  lobo: (M, L, D, N, b) => `
+    <polygon points="9,30 11,3 29,16" fill="${M}" ${b}/><polygon points="55,30 53,3 35,16" fill="${M}" ${b}/>
+    <polygon points="14,23 15,10 24,17" fill="${D}"/><polygon points="50,23 49,10 40,17" fill="${D}"/>
+    <path d="M32 12 Q48 13 53 27 L60 38 L53 39 L55 47 L46 47 L32 60 L18 47 L9 47 L11 39 L4 38 L11 27 Q16 13 32 12 Z" fill="${M}" ${b}/>
+    <path d="M4 38 L14 34 Q22 33 26 40 L32 36 L38 40 Q42 33 50 34 L60 38 L53 39 L55 47 L46 47 L32 60 L18 47 L9 47 L11 39 Z" fill="${L}"/>
+    <path d="M32 13 L37 15 L34 34 L30 34 L27 15 Z" fill="${D}"/>
+    <path d="M14 25 L27 30 L26 32 L15 28 Z M50 25 L37 30 L38 32 L49 28 Z" fill="${D}"/>
+    <path d="M17 29 L27 32 Q22 37 18 33 Z M47 29 L37 32 Q42 37 46 33 Z" fill="#f2b632"/><circle cx="22.6" cy="32" r="1.7" fill="${N}"/><circle cx="41.4" cy="32" r="1.7" fill="${N}"/>
+    <path d="M27 46 Q32 43 37 46 L33.500 50.500 Q32 51.500 30.500 50.500 Z" fill="${N}"/><path d="M32 51 V54 M27 55 Q30 56 32 54 Q34 56 37 55" stroke="${N}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`,
   gato: (M, L, D, N, b) => `
     <polygon points="10,30 12,6 28,18" fill="${M}" ${b}/><polygon points="54,30 52,6 36,18" fill="${M}" ${b}/>
     <polygon points="15,24 15,13 23,19" fill="${D}"/><polygon points="49,24 49,13 41,19" fill="${D}"/>
@@ -893,6 +905,20 @@ const CABEZAS = {
     <rect x="14" y="38" width="36" height="20" rx="10" fill="${L}" ${b}/>
     <ellipse cx="25" cy="48" rx="2.6" ry="3.4" fill="${N}"/><ellipse cx="39" cy="48" rx="2.6" ry="3.4" fill="${N}"/>
     <circle cx="24" cy="29" r="2.7" fill="${N}"/><circle cx="40" cy="29" r="2.7" fill="${N}"/>`,
+  escocesa: (M, L, D, N, b) => `
+    <path d="M20 20 Q9 21 5 14 Q1 8 3 1 Q7 11 21 12 Z M44 20 Q55 21 59 14 Q63 8 61 1 Q57 11 43 12 Z" fill="#efe0bd" ${b}/><path d="M4 11.500 Q1 7 3 1 Q4 6 7.500 8.500 Z M60 11.500 Q63 7 61 1 Q60 6 56.500 8.500 Z" fill="#54402f"/>
+    <path d="M18 24 Q6 22 3 28 L7 29 L5 34 L10 32 L10 37 Q18 35 20 30 Z M46 24 Q58 22 61 28 L57 29 L59 34 L54 32 L54 37 Q46 35 44 30 Z" fill="${D}" ${b}/>
+    <path d="M16 20 Q18 11 32 11 Q46 11 48 20 L50 42 L46 50 L18 50 L14 42 Z" fill="${M}" ${b}/>
+    <rect x="17" y="42" width="30" height="18" rx="9" fill="${L}" ${b}/><ellipse cx="26" cy="51" rx="2.300" ry="3" fill="${N}"/><ellipse cx="38" cy="51" rx="2.300" ry="3" fill="${N}"/>
+    <circle cx="21" cy="35" r="2.600" fill="${N}"/><circle cx="43" cy="35" r="2.600" fill="${N}"/>
+    <path d="M32 8 Q14 9 15 31 L19 28 L20 36 L24 31 L26 42 L30 34 L32 44 L35 34 L38 42 L40 31 L44 36 L45 28 L49 31 Q50 9 32 8 Z" fill="${M}" ${b}/>
+    <path d="M30 11 Q22 16 22 29 M33 11 Q31 22 32 37 M35 11 Q43 16 42 29" stroke="${D}" stroke-width="1.800" fill="none" stroke-linecap="round"/>`,
+  pinguino: (M, L, D, N, b) => `
+    <path d="M32 5 Q54 6 54 32 Q54 59 32 59 Q10 59 10 32 Q10 6 32 5 Z" fill="${M}" ${b}/>
+    <path d="M17 50 Q20 42 32 42 Q44 42 47 50 Q41 59 32 59 Q23 59 17 50 Z" fill="${L}"/>
+    <path d="M11 30 Q17 27 19 35 Q20 44 17 50 Q11 43 11 30 Z M53 30 Q47 27 45 35 Q44 44 47 50 Q53 43 53 30 Z" fill="#ffc42e"/>
+    <circle cx="23" cy="25" r="4.200" fill="${L}"/><circle cx="41" cy="25" r="4.200" fill="${L}"/><circle cx="23.500" cy="25.300" r="2.700" fill="${N}"/><circle cx="40.500" cy="25.300" r="2.700" fill="${N}"/>
+    <path d="M25 33 Q32 28 39 33 L32 43 Z" fill="${N}"/><path d="M26.500 35.500 Q32 37 37.500 35.500 L32 43 Z" fill="${D}"/>`,
   caballo: (M, L, D, N, b) => `
     <polygon points="20,18 22,2 29,14" fill="${M}" ${b}/><polygon points="44,18 42,2 35,14" fill="${M}" ${b}/>
     <path d="M18 22 Q18 10 32 10 Q46 10 46 22 L44 50 Q32 62 20 50 Z" fill="${M}" ${b}/>
@@ -932,7 +958,8 @@ function cabezaSVG(s){
   const c = n => '#' + n.toString(16).padStart(6, '0');
   const M = c(s.main), L = c(s.light), D = c(s.dark), N = '#15110d', borde = 'stroke="rgba(0,0,0,.18)" stroke-width="1.2" stroke-linejoin="round"';
   const esp = s.especie || 'zorro';
-  if(CABEZAS[esp]) return `<svg viewBox="0 0 64 64" aria-hidden="true">${CABEZAS[esp](M, L, D, N, borde, s)}</svg>`;
+  const pintar = CABEZAS[s.modelo] || CABEZAS[esp];
+  if(pintar) return `<svg viewBox="0 0 64 64" aria-hidden="true">${pintar(M, L, D, N, borde, s)}</svg>`;
   if(esp === 'oso') return `<svg viewBox="0 0 64 64" aria-hidden="true">
     <circle cx="15" cy="17" r="9" fill="${M}" ${borde}/><circle cx="49" cy="17" r="9" fill="${M}" ${borde}/>
     <circle cx="15" cy="17" r="4.5" fill="${D}"/><circle cx="49" cy="17" r="4.5" fill="${D}"/>
@@ -1682,7 +1709,12 @@ function baseAnimal(extra = {}){
     }
     raiz.visible = false; scene.add(raiz); return { raiz, cuerpo, cabeza, patas, cola, mats };
   };
-  return { mats, bola, huevo, cuerpo, cabeza, cola, par, ojos, lados, fin };
+  return { mats, bola, huevo, cuerpo, cabeza, cola, patas, par, ojos, lados, fin };
+}
+// Mechón de pelo de largo `l` que cae desde (x, y, z); `giro` es hacia dónde mira (0 hacia atrás, π/2 hacia +x) y `abre` cuánto se separa
+function mechon(donde, mat, [x, y, z], l, w, giro, abre = 0, gordo = .035){
+  const m = tubo([[-.03, .06, w * .35, gordo * .3], [.008, 0, w * .85, gordo * .8], [.022, -l * .35, w, gordo], [.004, -l * .7, w * .62, gordo * .75], [.016, -l, .004, .004]], mat, 6, 7);
+  m.position.set(x, y, z); m.rotation.set(-abre, giro, 0, 'YXZ'); donde.add(m);
 }
 function crearOso(){
   const A = baseAnimal(), { mats, huevo, cuerpo, cabeza, cola } = A;
@@ -1718,6 +1750,43 @@ function crearPerro(){
   A.par(.14, .62, .38, [[0, .1, .1, .17], [-.01, -.1, .095, .15], [.05, -.28, .058, .075], [.05, -.38, .048, .055], [0, -.52, .05, .055], [0, -.58, .055, .06]], mats.main, pie, mats.light);
   cola.position.set(0, .94, .48);
   cola.add(tubo([[0, 0, .055, .055], [.14, .06, .065, .065], [.26, .2, .07, .07], [.3, .36, .055, .055]], mats.main, 10), tubo([[.29, .3, .055, .055], [.3, .38, .06, .06], [.27, .5, .015, .015]], mats.light, 10));
+  return A.fin();
+}
+// Lobo: variante del perro con modelo propio, más alto, con melena en el cuello, orejas de punta y cola espesa caída
+function crearLobo(){
+  const A = baseAnimal({ ojo:0xf2b632 }), { mats, huevo, cuerpo, cabeza, cola } = A;
+  const C = [[.6, .93, .06, .08], [.52, .93, .19, .2], [.22, .9, .2, .215], [-.1, .89, .25, .29], [-.36, .95, .26, .31], [-.54, 1.08, .21, .24], [-.68, 1.22, .15, .17]];
+  cuerpo.add(tubo(C, mats.main, 16), mancha(C, mats.dark, .46, 0, .42, .8, .1), mancha(C, mats.light, .5, Math.PI, .42, .7), mancha(C, mats.light, .86, Math.PI, .2, 1.2));
+  // melena: mechones oscuros en la cruz, grises a los lados y claros en el pecho
+  const f = superficie(C);
+  for(const [t, largo] of [[.93, .26], [.83, .34], [.72, .36]]) for(let i = -5; i <= 6; i++){
+    const a = (i - (t === .83 ? .5 : 0)) * .52;
+    const q = Math.abs(a), [x, y, z] = f(t, a, -.015);
+    mechon(cuerpo, q < .8 ? mats.dark : q < 1.9 ? mats.main : mats.light, [x, y, z], largo, .085, q > 2.4 ? Math.PI : Math.sign(a) * Math.min(q * .8, 1.7), q < .8 ? 1.35 - q * .3 : q < 1.9 ? .5 : .12, .04);
+  }
+  cabeza.position.set(0, 1.31, -.72);
+  const K = [[.2, 0, .12, .13], [.1, .03, .235, .2], [-.05, .03, .23, .19], [-.16, 0, .165, .145], [-.23, -.03, .12, .1]];
+  cabeza.add(tubo(K, mats.main, 16), mancha(K, mats.dark, .5, 0, .24, .5, .1));
+  cabeza.add(tubo([[-.12, -.07, .11, .08], [-.22, -.065, .135, .1], [-.34, -.08, .11, .085], [-.44, -.085, .075, .06]], mats.light, 12), tubo([[-.15, .07, .06, .025], [-.25, .03, .075, .03], [-.36, -.005, .055, .028], [-.44, -.035, .03, .02]], mats.main, 8));
+  huevo(cabeza, mats.negro, [0, -.05, -.45], [.054, .042, .04]);
+  for(const s of [-1, 1]){
+    // mejillas claras en punta hacia atrás
+    for(const [y, l] of [[-.02, .2], [-.1, .2], [-.16, .15]]){
+      const m = tubo([[-.14, y, .008, .02], [-.04, y, .035, .055], [.06, y - .02, .035, .045], [-.02 + l, y - .07, .004, .006]], mats.light, 7);
+      m.position.x = s * (.19 + y * .3); m.rotation.y = s * .35; cabeza.add(m);
+    }
+    const ojo = huevo(cabeza, mats.ojo, [s * .115, .06, -.178], [.045, .03, .028]); ojo.rotation.set(0, -s * .5, s * .35);
+    huevo(cabeza, mats.negro, [s * .117, .06, -.2], [.017, .024, .014]);
+    const ceja = huevo(cabeza, mats.dark, [s * .115, .096, -.175], [.065, .018, .032]); ceja.rotation.set(0, -s * .5, s * .4);
+  }
+  const oreja = k => [[0, 0, .088 * k, .045 * k], [0, .09 * k, .07 * k, .034 * k], [0, .2 * k, .008, .008]];
+  A.lados(cabeza, oreja(1), mats.main, [.14, .17, .04], [0, .15, .2]); A.lados(cabeza, oreja(.68), mats.dark, [.142, .183, .008], [0, .15, .2]);
+  const pie = [[0, -.55, .062, .064], [-.02, -.605, .08, .1], [-.03, -.665, .08, .115]];
+  A.par(.145, .66, -.36, [[0, .08, .1, .15], [0, -.14, .09, .11], [.01, -.34, .062, .07], [0, -.53, .056, .06], [0, -.61, .058, .062]], mats.main, pie, mats.light);
+  A.par(.145, .66, .4, [[0, .12, .11, .19], [-.01, -.1, .105, .165], [.06, -.3, .062, .08], [.055, -.41, .05, .058], [0, -.55, .053, .058], [0, -.61, .058, .062]], mats.main, pie, mats.light);
+  cola.position.set(0, .98, .54);
+  const T = [[0, 0, .06, .06], [.13, -.03, .1, .1], [.27, -.16, .135, .13], [.35, -.36, .125, .12], [.39, -.52, .07, .07], [.41, -.6, .01, .01]];
+  cola.add(tubo(T, mats.main, 12), mancha(T, mats.dark, .42, 0, .3, .8, .1), tubo([[.33, -.38, .1, .1], [.372, -.45, .112, .11], [.4, -.56, .065, .065], [.42, -.65, .006, .006]], mats.dark, 12));
   return A.fin();
 }
 function crearGato(){
@@ -1767,6 +1836,68 @@ function crearVaca(){
   cola.position.set(0, 1.2, .7);
   cola.add(tubo([[0, 0, .04, .04], [.06, -.08, .035, .035], [.08, -.35, .022, .022], [.07, -.58, .022, .022]], mats.main, 8), tubo([[.07, -.52, .02, .02], [.07, -.62, .055, .055], [.07, -.78, .01, .01]], mats.dark, 8));
   return A.fin();
+}
+// Vaca escocesa: cuernos largos que se abren y suben, flequillo sobre los ojos y pelo largo a mechones por todo el cuerpo
+function crearEscocesa(){
+  const A = baseAnimal({ cuerno:0xefe0bd, punta:0x54402f, claro:0xdc8a42 }), { mats, huevo, cuerpo, cabeza, cola } = A;
+  const C = [[.72, .99, .03, .04], [.64, .98, .28, .3], [.32, .93, .36, .36], [-.06, .91, .38, .38], [-.4, .97, .35, .37], [-.62, 1.08, .25, .3], [-.8, 1.2, .17, .21]];
+  cuerpo.add(tubo(C, mats.main, 18));
+  const f = superficie(C), tonos = [mats.main, mats.claro, mats.main, mats.dark, mats.main, mats.claro, mats.main];
+  for(const s of [-1, 1]) [[.16, 9, .36], [.7, 10, .42], [1.2, 11, .44], [1.7, 12, .4]].forEach(([a, n, largo], fila) => {
+    for(let i = 0; i < n; i++){
+      const v = Math.sin(i * 12.9 + fila * 7.3 + s), t = .08 + (i + .5 + v * .3) / n * .86, p = f(t, s * (a + v * .09), -.025);
+      mechon(cuerpo, tonos[(i * 3 + fila * 2 + (s > 0 ? 1 : 0)) % 7], p, largo * (1 + v * .2), .07 + v * .012, s * (Math.PI / 2 + v * .25), [1.05, .55, .2, .04][fila]);
+    }
+  });
+  for(let i = -2; i <= 2; i++){ mechon(cuerpo, tonos[i + 2], [i * .075, 1.02 - Math.abs(i) * .02, -.84], .42 - Math.abs(i) * .05, .05, Math.PI + i * .25, .05); // papada
+    mechon(cuerpo, tonos[i + 3], [i * .11, 1.1 - Math.abs(i) * .04, .68], .34, .065, i * .35, .15); } // grupa
+  cabeza.position.set(0, 1.3, -.84);
+  const K = [[.16, .02, .1, .11], [.06, .05, .2, .18], [-.08, .01, .205, .175], [-.21, -.09, .16, .14], [-.31, -.16, .135, .115]];
+  cabeza.add(tubo(K, mats.main, 16));
+  cabeza.add(tubo([[-.23, -.12, .125, .1], [-.32, -.17, .155, .122], [-.41, -.22, .148, .112], [-.465, -.24, .09, .07]], mats.light, 14));
+  for(const s of [-1, 1]) huevo(cabeza, mats.negro, [s * .065, -.18, -.462], [.024, .02, .018]);
+  A.ojos(.165, .0, -.165, .042);
+  const cuerno = [[.04, 0, .06, .06], [-.1, -.01, .056, .056], [-.28, -.03, .05, .05], [-.44, .01, .042, .042], [-.55, .11, .031, .031], [-.61, .24, .02, .02]];
+  A.lados(cabeza, cuerno, mats.cuerno, [.12, .19, .04], [0, Math.PI / 2 - .12, 0]);
+  A.lados(cabeza, [[-.57, .145, .03, .03], [-.61, .24, .021, .021], [-.63, .34, .003, .003]], mats.punta, [.12, .19, .04], [0, Math.PI / 2 - .12, 0]);
+  A.lados(cabeza, [[0, 0, .04, .03], [-.1, -.01, .07, .034], [-.2, -.05, .055, .026], [-.28, -.1, .008, .008]], mats.dark, [.17, .07, .07], [0, Math.PI / 2, 0]);
+  for(const s of [-1, 1]) for(let i = 0; i < 4; i++) mechon(cabeza, i % 2 ? mats.main : mats.dark, [s * (.22 + i * .055), .06 - i * .018, .07], .17 - i * .015, .035, Math.PI, 0, .022);
+  // flequillo: dos capas desde la nuca hasta los ojos, más largo en el centro
+  huevo(cabeza, mats.main, [0, .19, .0], [.17, .085, .15]);
+  for(let i = -3; i <= 3; i++) mechon(cabeza, tonos[i + 3], [i * .056, .19 - Math.abs(i) * .012, -.1 + Math.abs(i) * .012], .38 - Math.abs(i) * .012, .05, Math.PI - i * .2, .98 - Math.abs(i) * .2, .03);
+  for(let i = -2; i <= 2; i++) mechon(cabeza, i % 2 ? mats.main : mats.claro, [i * .06, .245 - Math.abs(i) * .012, -.09], .33 - Math.abs(i) * .02, .05, Math.PI - i * .25, 1.02 - Math.abs(i) * .12, .03);
+  const pie = [[0, -.5, .075, .08], [-.015, -.55, .092, .104], [-.02, -.62, .096, .114]];
+  const del = [[0, .08, .14, .19], [0, -.14, .12, .14], [-.005, -.32, .09, .1], [0, -.56, .078, .084]], tras = [[0, .12, .15, .22], [0, -.1, .125, .18], [.04, -.3, .085, .105], [0, -.56, .078, .084]];
+  A.par(.21, .62, -.42, del, mats.main, pie, mats.negro); A.par(.21, .62, .44, tras, mats.main, pie, mats.negro);
+  for(const [n, p] of cuerpo.children.slice(-4).entries()) for(let i = 0; i < 7; i++){ // pelo largo sobre las pezuñas
+    const u = i / 7 * Math.PI * 2; mechon(p, tonos[(i + n) % 7], [Math.sin(u) * .065, -.3, Math.cos(u) * .075], .26, .045, u, .12, .025);
+  }
+  cola.position.set(0, 1.14, .68);
+  cola.add(tubo([[0, 0, .045, .045], [.07, -.08, .04, .04], [.1, -.32, .03, .03], [.09, -.5, .03, .03]], mats.main, 8), tubo([[.09, -.4, .03, .03], [.1, -.56, .075, .075], [.1, -.74, .06, .06], [.09, -.88, .006, .006]], mats.dark, 8));
+  return A.fin();
+}
+// Pingüino: va de pie, así que las patas delanteras son las aletas y las traseras los pies. `bipedo` cambia sus andares
+function crearPinguino(){
+  const A = baseAnimal({ oro:0xffc42e }), { mats, huevo, cuerpo, cabeza, cola, patas } = A;
+  const C = [[.06, .1, .1, .1], [.04, .16, .25, .23], [0, .36, .355, .33], [-.01, .62, .36, .33], [0, .86, .3, .27], [0, 1.04, .22, .205], [0, 1.14, .17, .165]];
+  cuerpo.add(tubo(C, mats.main, 20), tubo([[-.04, .13, .08, .08], [-.06, .18, .22, .2], [-.07, .36, .325, .28], [-.075, .62, .325, .275], [-.06, .84, .27, .23], [-.045, 1.0, .19, .175], [-.03, 1.12, .12, .14]], mats.light, 20));
+  cabeza.position.set(0, 1.24, 0);
+  const K = [[0, -.16, .17, .165], [-.005, -.05, .215, .21], [-.01, .07, .22, .215], [0, .18, .17, .165], [.005, .245, .08, .08], [.005, .265, .01, .01]];
+  cabeza.add(tubo(K, mats.main, 18));
+  for(const s of [-1, 1]){
+    const gota = tubo([[-.13, -.24, .05, .02], [-.085, -.16, .06, .045], [-.01, -.05, .045, .062], [.02, .04, .035, .05], [.02, .1, .005, .005]], mats.oro, 10); // del oído al pecho
+    gota.position.set(s * .176, 0, -.03); gota.rotation.set(0, s * .25, -s * .04); cabeza.add(gota);
+    huevo(cabeza, mats.light, [s * .1, .065, -.185], [.056, .062, .03]).rotation.y = s * .45;
+    huevo(cabeza, mats.negro, [s * .1, .065, -.208], [.036, .045, .02]).rotation.y = s * .45;
+    huevo(cabeza, mats.brillo, [s * .11, .085, -.226], [.012, .013, .008]);
+  }
+  cabeza.add(tubo([[-.17, .0, .06, .045], [-.27, -.005, .045, .034], [-.36, -.03, .024, .02], [-.4, -.05, .005, .005]], mats.negro, 10), tubo([[-.16, -.032, .064, .034], [-.27, -.032, .046, .025], [-.35, -.05, .014, .011]], mats.dark, 8));
+  A.par(.27, .98, 0, [[0, -.02, .05, .08], [0, -.18, .042, .11], [.02, -.38, .032, .1], [.05, -.54, .02, .06], [.07, -.62, .004, .01]], mats.main);
+  patas.forEach((p, i) => { p.rotation.z = (i ? 1 : -1) * .3; });
+  A.par(.15, .2, -.02, [[0, -.02, .09, .1], [0, -.1, .06, .06], [0, -.16, .045, .045]], mats.main, [[.05, -.15, .04, .03], [-.03, -.165, .075, .035], [-.16, -.18, .115, .022], [-.2, -.185, .1, .012]], mats.dark);
+  for(const p of patas.slice(2)) for(const u of [-1, 0, 1]) p.add(tubo([[-.1, -.165, .024, .024], [-.2, -.17, .028, .026], [-.27 + Math.abs(u) * .03, -.185, .006, .008]], mats.dark, 6).translateX(u * .07));
+  cola.position.set(0, .2, .24); cola.add(tubo([[-.04, .03, .1, .05], [.08, -.02, .08, .035], [.2, -.1, .02, .01]], mats.main, 8));
+  return Object.assign(A.fin(), { bipedo:true });
 }
 function crearCerdo(){
   const A = baseAnimal(), { mats, huevo, cuerpo, cabeza, cola } = A;
@@ -1930,7 +2061,8 @@ function crearTigre(sable){
   return A.fin();
 }
 const modelos = { zorro:crearZorro(), oso:crearOso(), perro:crearPerro(), gato:crearGato(), vaca:crearVaca(),
-  cerdo:crearCerdo(), oveja:crearOveja(), caballo:crearCaballo(), ardilla:crearArdilla(), tigre:crearTigre(false), sable:crearTigre(true) };
+  cerdo:crearCerdo(), oveja:crearOveja(), caballo:crearCaballo(), ardilla:crearArdilla(), tigre:crearTigre(false), sable:crearTigre(true),
+  lobo:crearLobo(), escocesa:crearEscocesa(), pinguino:crearPinguino() };
 let zorro = modelos.zorro; // personaje activo (cualquier animal)
 const sombra = new THREE.Mesh(new THREE.CircleGeometry(0.65, 18),
   new THREE.MeshBasicMaterial({ color:0x000000, transparent:true, opacity:0.22, depthWrite:false }));
@@ -3383,6 +3515,13 @@ function actualizarZorro(dt){
       objCuerpoY = 0;
       objCuerpoX = THREE.MathUtils.clamp(-P.vy * 0.035, -0.35, 0.35);
     }
+    if(z.bipedo){ // el pingüino alterna los pies, se balancea y aletea; en el hielo se desliza sobre la panza
+      const h = P.enSuelo ? P.enHielo : 0, a = Math.sin(fase), abre = P.enSuelo ? .45 + Math.abs(a) * .25 + h * .35 : 1.25 + Math.sin(tiempo * 30) * .2;
+      if(P.enSuelo) objPatas = [a * .25 * (1 - h), -a * .25 * (1 - h), a * .8 * (1 - h) + 1.1 * h, -a * .8 * (1 - h) + 1.1 * h];
+      objCuerpoX = objCuerpoX * (1 - h) - 1.35 * h; objCuerpoY += .2 * h;
+      z.cuerpo.rotation.z = suave(z.cuerpo.rotation.z, P.enSuelo ? a * .13 * (1 - h) : 0, 25);
+      for(const i of [0, 1]) z.patas[i].rotation.z = suave(z.patas[i].rotation.z, (i ? 1 : -1) * abre, 18);
+    }
     const kp = P.enSuelo && P.tAterrizaje > 0.12 ? 40 : 14;
     for(let i = 0; i < 4; i++) z.patas[i].rotation.x = suave(z.patas[i].rotation.x, objPatas[i], kp);
     z.cuerpo.position.y = suave(z.cuerpo.position.y, objCuerpoY, 25);
@@ -3402,7 +3541,8 @@ function actualizarZorro(dt){
   } else if(estado === 'menu'){
     for(const p of z.patas) p.rotation.x = 0;
     z.cuerpo.position.y = Math.sin(tiempo * 2) * 0.015;
-    z.cuerpo.rotation.x = 0;
+    z.cuerpo.rotation.x = z.cuerpo.rotation.z = 0;
+    if(z.bipedo) for(const i of [0, 1]) z.patas[i].rotation.z = (i ? 1 : -1) * (.3 + Math.max(0, Math.sin(tiempo * 1.6)) * .12);
     z.cola.rotation.y = Math.sin(tiempo * 1.6) * 0.45;
     z.cabeza.rotation.y = Math.sin(tiempo * 0.6) * 0.35;
     z.cabeza.rotation.x = Math.sin(tiempo * 0.9) * 0.06;
