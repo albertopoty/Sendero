@@ -2554,9 +2554,24 @@ function elegirPatron(){
   return r < 0.1 ? 'roca1' : r < 0.2 ? 'roca2' : r < 0.32 ? 'troncoLargo' : r < 0.47 ? 'rocaDoble' : r < 0.64 ? 'pasillo' : r < 0.82 ? 'slalom' : 'mixto';
 }
 // Las monedas van siempre en grupos de 2, 3 o 5. `sitios` es una lista de [carril, z, y] en orden
-function grupoMonedas(sitios){
-  const grupo = {};
-  sitios.forEach(([c, z, y], i) => { const m = ponerMoneda(c, z, y); if(m){ m.userData.grupo = grupo; m.userData.puesto = i; } });
+// Entre un grupo y otro quedan al menos SEPARA_GRUPOS metros de camino, aunque vayan por carriles distintos. Si no caben, manda el
+// arco: las hileras pierden las monedas que estorban (cuadrarGrupos deja el resto en 2, 3 o 5) y un segundo arco no se pone.
+const SEPARA_GRUPOS = 6;
+function grupoMonedas(sitios, arco = false){
+  const grupo = { arco }, choca = (z, m) => Math.abs(m.position.z - z) < SEPARA_GRUPOS;
+  if(arco){
+    if(monedas.some(m => m.userData.grupo.arco && sitios.some(([, z]) => choca(z, m)))) return false;
+    for(let i = monedas.length - 1; i >= 0; i--) if(sitios.some(([, z]) => choca(z, monedas[i]))) quitarMoneda(i);
+  } else sitios = sitios.map(s => monedas.some(m => choca(s[1], m)) ? null : s);
+  sitios.forEach((s, i) => { const m = s && ponerMoneda(...s); if(m){ m.userData.grupo = grupo; m.userData.puesto = i; } });
+  return true;
+}
+// Arco de 3 o 5 monedas sobre algo que se salta en z. Se estira con la velocidad, igual que el salto. Las alturas son las que se
+// cogen vayas por donde vayas del salto (entre 1,42 y 1,75 m; la del centro, hasta 2,35), así que quien salta el obstáculo se las
+// lleva todas. No es más picudo porque, vistas desde la cámara, la última quedaría tapada por la del centro.
+function sitiosArco(c, z, n){
+  const paso = Math.max(PASO_MONEDAS, vel * (n === 5 ? 0.1 : 0.16)), ys = n === 5 ? [1.45, 1.65, 1.8, 1.65, 1.45] : [1.45, 1.8, 1.45];
+  return ys.map((y, i) => [c, z + ((n - 1) / 2 - i) * paso, y]);
 }
 const tamanoGrupo = () => { const r = Math.random(); return r < 0.25 ? 2 : r < 0.65 ? 3 : 5; };
 const hilera = (c, z, n, y = 0.9) => Array.from({ length:n }, (_, i) => [c, z - i * PASO_MONEDAS, y]);
@@ -2806,9 +2821,9 @@ function patronMeseta(z){
     const m = sacar(geoRampa(bioma)), x = subo * CARRIL; m.position.set(x, 0, z - S / 2);
     // el último metro y medio va dentro de la meseta, ya a su altura
     registrarObst({ m, tipo:'rampa', x, z:z - (S + 1.5) / 2, alto:H, prof:(S + 1.5) / 2, ancho:0.62, subida:S, plataforma:true });
-    grupoMonedas([0, 1, 2].map(k => [subo, z - 3 - k * 4.5, H * (3 + k * 4.5) / S + 0.9]));
+    grupoMonedas([0, 1, 2].map(k => [subo, z - 3 - k * 4.5, H * (3 + k * 4.5) / S + 0.9]), true);
   } else // el arco de monedas dibuja el doble salto, despegando 0,7 s antes del borde
-    grupoMonedas([[0.45, 2.45], [0.17, 3.65], [-0.11, 3.95]].map(([t, y]) => [subo, zIni + t * vel, y]));
+    grupoMonedas([[0.45, 2.45], [0.17, 3.65], [-0.11, 3.95]].map(([t, y]) => [subo, zIni + t * vel, y]), true);
   const monedasFila = (c, zz, base) => monedasEnCarril(c, zz, PASO_MONEDAS * 4, base + 0.9);
   // objetos del mapa y de forja a su ritmo de siempre, arriba o abajo
   const objetos = (c, zz, base) => {
@@ -2887,9 +2902,8 @@ function generarFila(z, hueco){
   if(Math.random() < 0.8){
     const libres = carriles.filter(c => ocupado[c] !== 'roca');
     const c = pick(libres);
-    if(ocupado[c]){ // arco de 3 sobre el obstáculo, y a veces 2 más al caer
-      const arco = [[c, z + 3, 0.9], [c, z, 1.9], [c, z - 3, 0.9]];
-      grupoMonedas(Math.random() < 0.25 ? [...arco, ...hilera(c, z - 3 - PASO_MONEDAS, 2)] : arco);
+    if(ocupado[c]){ // arco sobre el obstáculo: casi siempre de 3
+      if(Math.random() >= 0.25 || !grupoMonedas(sitiosArco(c, z, 5), true)) grupoMonedas(sitiosArco(c, z, 3), true);
     } else monedasEnCarril(c, z - 5, hueco - 8);
   }
   // objeto de forja: mucho más raro; si toca, ocupa el sitio del objeto del mapa, que sale en la fila siguiente
