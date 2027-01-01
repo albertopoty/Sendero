@@ -1114,16 +1114,6 @@ function crearPalmera(){
   return unir(ps);
 }
 
-// Montaña: minerales de las rocas que hay que esquivar, [cuerpo, cuerpo oscuro, cristales]
-const MINERALES = [
-  [0x8a45d6, 0x6a30ae, 0xcfa2ff], // amatista
-  [0x12a06a, 0x0c7a55, 0x6cf0b4], // malaquita
-  [0x2a5fe0, 0x1f45ac, 0x8cbcff], // azurita
-  [0xd02a4a, 0x9c1c38, 0xff8a9a], // granate
-  [0xe0a01c, 0xb47a10, 0xffe68a], // pirita
-  [0x12a8b8, 0x0c7f92, 0x8cf4f0], // turquesa
-  [0xe2622a, 0xb0451a, 0xffb27a], // cornalina
-];
 const PIEDRA = [0xa39489, 0xb8a798, 0x8d7f79, 0xc6b6a5];
 // Pinta cada cara según su altura, en capas onduladas; con `veta`, una de cada tantas caras es de ese otro color
 function estratos(g, colores, grueso, veta = null, cuanto = 0){
@@ -1137,22 +1127,72 @@ function estratos(g, colores, grueso, veta = null, cuanto = 0){
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
 }
-// Cristal de seis caras con punta; nace en su base, así que al girarlo se inclina desde el suelo
-function cristal(r, h, color, o){
-  const cuerpo = new THREE.CylinderGeometry(r, r * 0.85, h, 6).toNonIndexed(), punta = new THREE.ConeGeometry(r, r * 1.5, 6).toNonIndexed();
-  cuerpo.translate(0, h / 2, 0); punta.translate(0, h + r * 0.75, 0);
-  return pieza(mergeGeometries([cuerpo, punta], false), color, o, 0.1);
-}
-function crearRocaMineral([base, oscuro, claro], doble){
-  const ps = [], roca = (radio, k, o) => estratos(pieza(abollar(new THREE.DodecahedronGeometry(radio, 1), k), 0xffffff, o), [base, base, oscuro], 0.42, PIEDRA, 0.13);
-  if(doble){
-    ps.push(roca(1.25, 0.2, { y:1.0, sx:1.7, sy:0.92, sz:0.75, ry:rnd(-0.1, 0.1) }), roca(0.7, 0.2, { x:pick([-1, 1]) * rnd(0.9, 1.3), y:0.4, z:0.6 }), roca(0.55, 0.2, { x:rnd(-1.2, 1.2), y:1.85, z:-0.1 }));
-    for(let i = 0; i < 14; i++){ const x = rnd(-1.5, 1.5), z = (i % 2 ? 1 : -1) * rnd(0.05, 0.5); ps.push(cristal(rnd(0.12, 0.25), rnd(0.45, 0.95), i % 3 ? claro : base, { x, y:1.65 - Math.abs(x) * 0.5, z, rx:z * 1.5, rz:-x * 0.45 })); } // por las dos caras: a veces se pone girada
-  } else {
-    ps.push(roca(0.95, 0.22, { y:0.85, sx:0.98, sy:1.0, sz:0.85, ry:rnd(0, 3) }), roca(0.45, 0.2, { x:rnd(-0.55, 0.55), y:0.3, z:0.45 }));
-    for(let i = 0; i < 7; i++){ const x = rnd(-0.5, 0.5); ps.push(cristal(rnd(0.11, 0.2), rnd(0.35, 0.75), i % 3 ? claro : base, { x, y:1.3 - Math.abs(x) * 0.5, z:rnd(-0.1, 0.45), rx:rnd(0.05, 0.8), rz:-x * 1.1 })); }
+// Parte cada cara en n² iguales, sin cambiar la forma: así caben las motas y las vetas
+function trocear(g, n){
+  const p = g.attributes.position, pos = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const q = (i, j) => pos.push(a.x + (b.x * i + c.x * j) / n, a.y + (b.y * i + c.y * j) / n, a.z + (b.z * i + c.z * j) / n);
+  for(let t = 0; t < p.count; t += 3){
+    a.fromBufferAttribute(p, t); b.fromBufferAttribute(p, t + 1).sub(a); c.fromBufferAttribute(p, t + 2).sub(a);
+    for(let i = 0; i < n; i++) for(let j = 0; j < n - i; j++){
+      q(i, j); q(i + 1, j); q(i, j + 1);
+      if(j < n - i - 1){ q(i + 1, j); q(i + 1, j + 1); q(i, j + 1); }
+    }
   }
-  const g = unir(ps); g.mineral = true; return g;
+  const s = new THREE.BufferGeometry();
+  s.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  s.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3));
+  s.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+  s.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3));
+  return s;
+}
+// Granito: fondo liso con motas oscuras y claras
+function granito(g, [base, ...motas]){
+  const s = trocear(g, 5), col = s.attributes.color, c = new THREE.Color();
+  for(let i = 0; i < col.count; i += 3){
+    c.set(Math.random() < 0.28 ? pick(motas) : base).multiplyScalar(rnd(0.94, 1.06));
+    for(let v = i; v < i + 3; v++) col.setXYZ(v, c.r, c.g, c.b);
+  }
+  return s;
+}
+// Mármol: vetas finas y onduladas que cruzan la piedra
+function marmol(g, [base, veta]){
+  const s = trocear(g, 6), p = s.attributes.position, col = s.attributes.color, A = new THREE.Color(base), B = new THREE.Color(veta), c = new THREE.Color(), f = rnd(0, 6);
+  for(let i = 0; i < p.count; i++){
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), o = Math.sin(x * 2.1 + z * 1.7 + f) + 0.5 * Math.sin(y * 4.3 - x * 3.1 + f);
+    const gorda = Math.max(0, 1 - Math.abs(Math.sin(x * 1.5 + y * 2.2 + o * 1.1)) * 5), fina = Math.max(0, 1 - Math.abs(Math.sin(x * 2.6 - y * 3.4 + z * 2 + o * 1.6)) * 7);
+    c.copy(A).lerp(B, Math.min(1, gorda * 1.3 + fina * 0.9 + 0.03 * (1 + o))); col.setXYZ(i, c.r, c.g, c.b);
+  }
+  return s;
+}
+// Pizarra: losas finas apiladas y algo inclinadas
+function pizarra(tonos, ancho, alto){
+  const ps = [], n = Math.round(alto / 0.2), rz = pick([-1, 1]) * rnd(0.16, 0.26), rx = rnd(0.03, 0.12);
+  for(let i = 0; i < n; i++){
+    const k = 1 - 0.42 * Math.pow(i / n, 1.6), gr = alto / n;
+    ps.push(pieza(abollar(new THREE.CylinderGeometry(0.93, 1, gr * 1.15, 7), 0.16), tonos[i % tonos.length], { ry:rnd(0, 6.28), y:0 }, 0.1)
+      .scale(ancho * k * rnd(0.86, 1), 1, 0.82 * k * rnd(0.9, 1.05)).rotateX(rx).rotateZ(rz * (ancho > 1.5 ? 0.5 : 1)).translate(rnd(-0.08, 0.08) * ancho, gr * (i + 0.5), rnd(-0.06, 0.06)));
+  }
+  for(let i = 0; i < 4; i++) ps.push(pieza(new THREE.BoxGeometry(rnd(0.3, 0.55), 0.07, rnd(0.25, 0.4)), pick(tonos), { x:rnd(-0.7, 0.7) * ancho, y:0.07, z:rnd(0.6, 0.85), ry:rnd(0, 3), rx:rnd(-0.2, 0.2) }, 0.1)); // lajas sueltas
+  return ps;
+}
+// Las piedras de las rocas que hay que esquivar. La sencilla y la doble de cada una van en el mismo puesto de su lista
+const PIEDRAS = [
+  { de:granito, tonos:[0xbab6b3, 0x4b4a4e, 0x7a7777, 0xe2ded9] },  // granito gris
+  { de:granito, tonos:[0xc79f90, 0x5c4f50, 0x8c6c62, 0xddc8bb] },  // granito rosado
+  { de:marmol, tonos:[0xf4f2ee, 0x5f656f] },                       // mármol blanco
+  { de:marmol, tonos:[0x6f8078, 0xdfe5df] },                       // mármol verdoso
+  { tonos:[0x4b5662, 0x3e4853, 0x596573, 0x454f5b] },              // pizarra azulada
+  { tonos:[0x575152, 0x474243, 0x686062, 0x6e5c52] },              // pizarra parda
+];
+function crearRocaPiedra({ de, tonos }, doble){
+  let ps;
+  if(!de) ps = pizarra(tonos, doble ? 1.95 : 0.98, doble ? 2.1 : 1.7);
+  else {
+    const roca = (radio, k, o) => de(pieza(abollar(new THREE.DodecahedronGeometry(radio, 1), k), 0xffffff, o), tonos);
+    ps = doble ? [roca(1.25, 0.16, { y:1.0, sx:1.75, sy:0.95, sz:0.75, ry:rnd(-0.1, 0.1) }), roca(0.7, 0.2, { x:pick([-1, 1]) * rnd(0.9, 1.3), y:0.4, z:0.6 }), roca(0.55, 0.2, { x:rnd(-1.2, 1.2), y:1.85, z:-0.1 })]
+      : [roca(0.95, 0.18, { y:0.85, sx:1.0, sy:1.05, sz:0.85, ry:rnd(0, 3) }), roca(0.45, 0.2, { x:rnd(-0.6, 0.6), y:0.3, z:0.45 })];
+  }
+  const g = unir(ps); g.pulida = de === marmol; return g;
 }
 // Peñasco alto del paisaje: torres de piedra a capas, con pedruscos al pie
 function crearRisco(alto){
@@ -1275,29 +1315,26 @@ const GEO = {
     for(const [r, h, y] of [[0.95, 1.5, 1.4], [0.78, 1.4, 2.2], [0.58, 1.3, 3.0], [0.36, 1.2, 3.8]]) ps.push(pieza(abollar(new THREE.ConeGeometry(r, h, 8, 2), 0.08), pick(verdes), { y:y * v, sy:v, ry:rnd(0,1) }, 0.09));
     return unir(ps);
   }),
-  geoda: MINERALES.map(([base, , claro]) => { const g = unir([
-    pieza(abollar(new THREE.DodecahedronGeometry(0.55, 1), 0.2), pick(PIEDRA), { y:0.12, sy:0.55 }, 0.1),
-    ...[...Array(6)].map((_, i) => { const a = i * 1.05, k = i ? 0.24 : 0; return cristal(rnd(0.08, 0.14), i ? rnd(0.3, 0.55) : 0.75, i % 2 ? base : claro, { x:Math.cos(a) * k, y:0.2, z:Math.sin(a) * k, rx:Math.sin(a) * k * 2, rz:-Math.cos(a) * k * 2 }); }),
-  ]); g.mineral = true; return g; }),
   hito: [unir([[0.5, 0.15], [0.4, 0.45], [0.33, 0.7], [0.24, 0.92], [0.15, 1.1]].map(([r, y]) => pieza(abollar(new THREE.DodecahedronGeometry(r, 1), 0.15), pick(PIEDRA), { x:rnd(-0.05,0.05), y, sy:0.45, ry:rnd(0,3) }, 0.1)))],
-  // vagoneta cargada de minerales sobre un trozo de vía (a lo largo del camino)
-  vagoneta: [0,1].map(() => { const g = unir([
-    ...[-0.45, 0.45].map(x => pieza(new THREE.BoxGeometry(0.07, 0.1, 5), 0x6d6f76, { x, y:0.13 })),
-    ...[-2, -1.2, -0.4, 0.4, 1.2, 2].map(z => pieza(new THREE.BoxGeometry(1.4, 0.09, 0.24), 0x5e4231, { y:0.05, z }, 0.12)),
-    ...[-0.45, 0.45].flatMap(x => [-0.5, 0.5].map(z => pieza(new THREE.CylinderGeometry(0.2, 0.2, 0.1, 12), 0x33353b, { rz:Math.PI / 2, x, y:0.37, z }))),
-    pieza(new THREE.CylinderGeometry(1.02, 0.72, 0.75, 4), 0x7a5138, { ry:Math.PI / 4, y:0.86, sz:1.25, sx:0.85 }, 0.08),
-    pieza(new THREE.CylinderGeometry(1.06, 1.03, 0.09, 4), 0x44464d, { ry:Math.PI / 4, y:1.24, sz:1.25, sx:0.85 }, 0.04),
-    ...[...Array(11)].map(() => pieza(new THREE.OctahedronGeometry(rnd(0.16, 0.27), 0), pick(pick(MINERALES)), { x:rnd(-0.4, 0.4), y:rnd(1.25, 1.45), z:rnd(-0.62, 0.62), ry:rnd(0,3), rz:rnd(0,1) }, 0.1)),
-  ]); g.mineral = true; return g; }),
-  // bocamina: marco de madera sobre un peñasco, con la boca hacia +x
-  mina: [unir([
-    estratos(pieza(abollar(new THREE.DodecahedronGeometry(3.1, 1), 0.2), 0xffffff, { x:-2.3, y:1.5, sy:1.05, sz:1.25 }), PIEDRA, 0.8),
-    pieza(new THREE.BoxGeometry(0.5, 2.3, 1.9), 0x17130f, { x:0.62, y:1.15 }, 0),
-    ...[-1.05, 1.05].map(z => pieza(new THREE.BoxGeometry(0.34, 2.6, 0.34), 0x80583a, { x:0.9, y:1.25, z }, 0.1)),
-    pieza(new THREE.BoxGeometry(0.4, 0.38, 2.9), 0x8d6241, { x:0.9, y:2.6 }, 0.1),
-    ...[-0.3, 0.3].map(z => pieza(new THREE.BoxGeometry(2.6, 0.08, 0.07), 0x6d6f76, { x:1.9, y:0.08, z })),
-    ...[0.9, 1.6, 2.3, 3].map(x => pieza(new THREE.BoxGeometry(0.2, 0.06, 1), 0x5e4231, { x, y:0.03 })),
-  ])],
+  // mina en ruinas, con la boca hacia +x: marco vencido, tablas rotas, derrumbe y una vagoneta vieja parada a la entrada
+  mina: [0,1].map(() => {
+    const madera = [0x6f5340, 0x7d6049, 0x5d4636], viga = (w, h, d, o) => pieza(new THREE.BoxGeometry(w, h, d), pick(madera), o, 0.14), ps = [
+      estratos(pieza(abollar(new THREE.DodecahedronGeometry(3.3, 1), 0.22), 0xffffff, { x:-2.4, y:1.6, sy:1.05, sz:1.25 }), PIEDRA, 0.8),
+      pieza(new THREE.BoxGeometry(0.5, 2.5, 2.1), 0x15110d, { x:0.72, y:1.2 }, 0),
+      viga(0.34, 2.7, 0.34, { x:1.02, y:1.25, z:-1.15, rx:0.07 }), viga(0.34, 1.5, 0.34, { x:1.02, y:0.7, z:1.2, rx:-0.12 }), // el poste derecho está partido
+      viga(0.36, 1.1, 0.3, { x:1.5, y:0.18, z:1.75, rx:1.25, ry:0.5 }), viga(0.42, 0.36, 3, { x:1.06, y:2.3, z:0.1, rx:0.26 }), // dintel caído de un lado
+      viga(0.09, 0.24, 2.3, { x:1.24, y:1.75, z:-0.1, rx:-0.38 }), viga(0.09, 0.22, 1.2, { x:1.26, y:1.25, z:-0.75, rx:0.3 }), viga(0.1, 0.24, 1.7, { x:2, y:0.1, z:-1.5, ry:0.7 }),
+      pieza(new THREE.BoxGeometry(3.1, 0.09, 0.07), 0x7a5a48, { x:2.5, y:0.12, z:-0.42 }, 0.12), pieza(new THREE.BoxGeometry(2.5, 0.09, 0.07), 0x7a5a48, { x:2.2, y:0.12, z:0.42 }, 0.12), pieza(new THREE.BoxGeometry(0.9, 0.09, 0.07), 0x7a5a48, { x:3.85, y:0.14, z:0.56, ry:-0.35 }, 0.12),
+    ];
+    for(const x of [1.2, 1.85, 2.5, 3.15, 3.8]) ps.push(viga(0.22, 0.08, 1.35, { x, y:0.05, ry:rnd(-0.12, 0.12) }));
+    for(let i = 0; i < 13; i++) ps.push(pieza(abollar(new THREE.DodecahedronGeometry(rnd(0.18, 0.55), 0), 0.2), pick(PIEDRA), { x:rnd(0.9, 1.9), y:rnd(0, 0.35), z:pick([-1, 1]) * rnd(1.3, 2.6), ry:rnd(0, 3) }, 0.1));
+    // vagoneta oxidada, algo ladeada, con piedra de la cantera
+    const v = [pieza(new THREE.CylinderGeometry(0.98, 0.7, 0.72, 4), 0x77503a, { ry:Math.PI / 4, y:0.84, sx:1.25, sz:0.85 }, 0.16), pieza(new THREE.CylinderGeometry(1.03, 1, 0.09, 4), 0x54423a, { ry:Math.PI / 4, y:1.2, sx:1.25, sz:0.85 }, 0.1)];
+    for(const x of [-0.5, 0.5]) for(const z of [-0.42, 0.42]) v.push(pieza(new THREE.CylinderGeometry(0.21, 0.21, 0.1, 12), 0x3a3230, { rx:Math.PI / 2, x, y:0.37, z }, 0.1));
+    for(let i = 0; i < 9; i++) v.push(pieza(abollar(new THREE.DodecahedronGeometry(rnd(0.18, 0.3), 0), 0.2), pick(pick(PIEDRAS).tonos), { x:rnd(-0.55, 0.55), y:rnd(1.2, 1.38), z:rnd(-0.34, 0.34), ry:rnd(0, 3) }, 0.1));
+    for(const g of v) ps.push(g.rotateX(0.07).translate(2.75, 0, 0));
+    return unir(ps);
+  }),
   // obstáculos
   // tronco tumbado a lo largo del carril (hay que cambiar de carril)
   troncoCarril: [8, 11, 14].map(L => unir([
@@ -1400,9 +1437,9 @@ const GEO = {
     pieza(abollar(new THREE.IcosahedronGeometry(0.5, 1), 0.14), MUSGO[1], { y:0.82, z:-L * 0.18, sx:0.7, sy:0.22, sz:L * 0.5 }, 0.1),
     pieza(abollar(new THREE.IcosahedronGeometry(0.5, 1), 0.14), MUSGO[0], { y:0.82, z:L * 0.3, sx:0.65, sy:0.22, sz:L * 0.25 }, 0.1),
   ])),
-  // Montaña: rocas de minerales (una por color) y troncos de mina
-  rocaMineral: MINERALES.map(m => crearRocaMineral(m, false)),
-  rocaDobleMineral: MINERALES.map(m => crearRocaMineral(m, true)),
+  // Montaña: rocas de granito, mármol y pizarra, y troncos de mina
+  rocaPiedra: PIEDRAS.map(p => crearRocaPiedra(p, false)),
+  rocaDoblePiedra: PIEDRAS.map(p => crearRocaPiedra(p, true)),
   puntal: [0,1].map(() => crearPuntal(0.38, 1.75, false)),
   puntalLargo: [crearPuntal(0.42, 6.3, false)],
   puntalCarril: [8, 11, 14].map(L => crearPuntal(0.45, L, true)),
@@ -1411,21 +1448,21 @@ const GEO = {
 const VARIANTES = {
   nieve:  { roca:['rocaNieve', 'monticulo'], rocaDoble:['rocaDobleNieve', 'monticuloDoble'], tronco:['troncoNieve'], troncoLargo:['troncoLargoNieve'], troncoCarril:['troncoCarrilNieve'] },
   bosque: { roca:['rocaMusgo'], rocaDoble:['rocaDobleMusgo'], tronco:['troncoMusgo'], troncoLargo:['troncoLargoMusgo'], troncoCarril:['troncoCarrilMusgo'] },
-  montana: { roca:['rocaMineral'], rocaDoble:['rocaDobleMineral'], tronco:['puntal'], troncoLargo:['puntalLargo'], troncoCarril:['puntalCarril'] },
+  montana: { roca:['rocaPiedra'], rocaDoble:['rocaDoblePiedra'], tronco:['puntal'], troncoLargo:['puntalLargo'], troncoCarril:['puntalCarril'] },
 };
-// La roca doble lleva dos sencillas dentro: en la Montaña tienen que ser del mismo mineral
-const filaMineral = { z:null, i:0 };
+// La roca doble lleva dos sencillas dentro: en la Montaña tienen que ser de la misma piedra
+const filaPiedra = { z:null, i:0 };
 function geoDe(tipo, z){
   const lista = GEO[pick(VARIANTES[biomaEn(z)]?.[tipo] || [tipo])];
-  if(lista === GEO.rocaDobleMineral){ filaMineral.z = z; return lista[filaMineral.i = Math.random() * lista.length | 0]; }
-  return lista === GEO.rocaMineral && filaMineral.z === z ? lista[filaMineral.i] : pick(lista);
+  if(lista === GEO.rocaDoblePiedra){ filaPiedra.z = z; return lista[filaPiedra.i = Math.random() * lista.length | 0]; }
+  return lista === GEO.rocaPiedra && filaPiedra.z === z ? lista[filaPiedra.i] : pick(lista);
 }
 
 // Reserva de mallas para no crear/destruir sin parar
 const reservas = new Map();
 function sacar(geo){
   const lista = reservas.get(geo);
-  const m = (lista && lista.pop()) || new THREE.Mesh(geo, geo.mineral ? matMineral : vcMat);
+  const m = (lista && lista.pop()) || new THREE.Mesh(geo, geo.pulida ? matMarmol : vcMat);
   m.rotation.set(0, 0, 0); m.scale.setScalar(1); m.visible = true;
   scene.add(m);
   return m;
@@ -1535,14 +1572,13 @@ const texCaminoPlaya = texturaCamino('#c2a77a', ['#b39669', '#cfb68a', '#a88d62'
 const caminoPlaya = new THREE.Mesh(new THREE.PlaneGeometry(8.4, LARGO_SUELO),
   new THREE.MeshStandardMaterial({ map:texCaminoPlaya, roughness:0.55, transparent:true, opacity:0, depthWrite:false }));
 caminoPlaya.rotation.x = -Math.PI / 2; caminoPlaya.position.y = 0.013; caminoPlaya.renderOrder = -1; caminoPlaya.visible = false; suelo.add(caminoPlaya);
-// Montaña: grava clara con piedras sueltas y alguna esquirla de mineral
+// Montaña: grava clara con piedras sueltas
 const texCaminoMontana = texturaCamino('#c4b5a2', ['#b3a491', '#d3c6b4', '#a89a88', '#ddd1c0'], (x, W, H) => {
   for(let i = 0; i < 1900; i++){
     const px = Math.random() * W, py = Math.random() * H, r = 1 + Math.random() * 1.8;
     x.fillStyle = 'rgba(90,74,60,0.35)'; x.fillRect(px + 1, py + 0.6, r, r * 0.6);
     x.fillStyle = pick(['#a39584', '#e4dacb', '#b3a594', '#978a7c', '#cfc2b1']); x.fillRect(px, py, r, r * 0.6);
   }
-  for(let i = 0; i < 70; i++){ x.fillStyle = new THREE.Color(pick(MINERALES)[2]).getStyle(); x.fillRect(Math.random() * W, Math.random() * H, 2, 3); }
 });
 const caminoMontana = new THREE.Mesh(new THREE.PlaneGeometry(8.4, LARGO_SUELO),
   new THREE.MeshStandardMaterial({ map:texCaminoMontana, roughness:0.95, transparent:true, opacity:0, depthWrite:false }));
@@ -2093,8 +2129,8 @@ const reflejo = (() => {
   }
   const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; return t;
 })();
-// Rocas de mineral: mismas caras planas, pero pulidas
-const matMineral = new THREE.MeshStandardMaterial({ vertexColors:true, flatShading:true, roughness:0.34, metalness:0.12, envMap:reflejo, envMapIntensity:0.55 });
+// Mármol: mismas caras planas, pero pulidas
+const matMarmol = new THREE.MeshStandardMaterial({ vertexColors:true, flatShading:true, roughness:0.4, metalness:0, envMap:reflejo, envMapIntensity:0.35 });
 function ponerMetal(m, si){
   if(!m.userData.mate) m.userData.mate = { roughness:m.roughness, metalness:m.metalness, flatShading:m.flatShading, envMap:null };
   if(!!m.envMap === si) return;
@@ -2313,10 +2349,8 @@ function rodaja(z){   // una franja de 6 m de decorado
       if(Math.random() < 0.7) poner('pedregal', lado * rnd(5, 11), z + rnd(0, 6));
       if(Math.random() < 0.45 * dens) poner('pinoAlpino', lado * rnd(6, 24), z + rnd(0, 6));
       for(let i = 0; i < 2; i++) if(Math.random() < 0.7) poner('matojo', lado * rnd(3.7, 8), z + rnd(0, 6));
-      if(Math.random() < 0.22) poner('geoda', lado * rnd(4.9, 8), z + rnd(0, 6));
       if(Math.random() < 0.05) poner('hito', lado * rnd(4.9, 6), z + rnd(0, 6));
-      if(Math.random() < 0.05) poner('vagoneta', lado * rnd(5.6, 7), z + 3, rnd(-0.12, 0.12), 1);
-      else if(Math.random() < 0.035) poner('mina', lado * rnd(9, 10), z + 3, lado < 0 ? -0.5 : Math.PI + 0.5, 1);
+      if(Math.random() < 0.055) poner('mina', lado * rnd(9.5, 10.5), z + 3, lado < 0 ? -0.5 : Math.PI + 0.5, 1);
       continue;
     }
     if(b !== 'nieve'){
@@ -3084,7 +3118,7 @@ function reiniciarMundo(){
   objetosRun = {}; proxMesetaZ = 0; altCam = 0; proxObjetoZ = -120; proxUsoZ = -rnd(...USO_PRIMERO);
   zonas.length = 1; zonas[0].bioma = mapaActual;
   Object.assign(P, { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, sobre:null, cuesta:0, hundido:false, efectos:{}, buscar:0, lupaZ:0, lupa:0, lupaTotal:0, rangos:{} });
-  velMult = 1; carrilSeguro = 0; filaMineral.z = null;
+  velMult = 1; carrilSeguro = 0; filaPiedra.z = null;
   vel = V0; tJuego = 0; distancia = 0; monedasRun = 0;
   decorZ = 14; filaZ = -50;
   generarDecor(-HORIZONTE);
@@ -3746,9 +3780,8 @@ function refrescarMapa(){
   const m = MAPAS[mapaVista], abierto = save.mapas.includes(m.id);
   $('mapaNombre').textContent = (abierto ? '' : '🔒 ') + m.nombre;
   const info = $('mapaNombre').parentElement; info.classList.toggle('bloqueado', !abierto);
-  if(abierto && !m.obj) $('mapaDetalle').innerHTML = CON_OBJETO.map(o => `<i class="ico-obj">${iconoObjeto(o.obj)}</i>`).join('') + tr('Todos los objetos');
-  else if(abierto) $('mapaDetalle').innerHTML = `<i class="ico-obj">${iconoObjeto(m.obj)}</i>${save.objetos[m.obj] || 0} ${m.objPlural}`;
-  else {
+  $('mapaDetalle').classList.toggle('oculto', abierto); // lo que falta para abrirlo; en uno abierto, solo el nombre
+  if(!abierto){
     const r = m.requiere, req = mapaDeObjeto(r.obj);
     $('mapaDetalle').innerHTML = `${tr('Tienes {q} de {n}', { q:save.objetos[r.obj] || 0, n:r.n })} <i class="ico-obj">${iconoObjeto(r.obj)}</i> ${req.objPlural}`;
   }
