@@ -619,14 +619,17 @@ const VERSION = '1.30.0';
    Guardado
    ========================================================= */
 const SAVE_KEY = 'sendero3d.v1';
-// Mapas: cada uno tiene su objeto único; se desbloquean gastando objetos del anterior
+// Mapas: cada uno tiene su objeto único (menos la Montaña, donde salen todos); se desbloquean gastando objetos del anterior
 const MAPAS = [
   { id:'campo',  nombre:'Campo',  obj:'margarita', objNombre:'Margarita',       objPlural:'margaritas',       requiere:null },
   { id:'bosque', nombre:'Bosque', obj:'pina',      objNombre:'Piña',            objPlural:'piñas',            requiere:{ obj:'margarita', n:10 } },
   { id:'nieve',  nombre:'Nieve',  obj:'hielo',     objNombre:'Bloque de hielo', objPlural:'bloques de hielo', requiere:{ obj:'pina', n:10 } },
   { id:'playa',  nombre:'Playa',  obj:'concha',    objNombre:'Concha rosa',     objPlural:'conchas rosas',    requiere:{ obj:'hielo', n:10 } },
+  { id:'montana', nombre:'Montaña', requiere:{ obj:'concha', n:40 } },
 ];
-traducibles(MAPAS, 'nombre', 'objNombre', 'objPlural');
+traducibles(MAPAS, 'nombre');
+const CON_OBJETO = MAPAS.filter(m => m.obj);
+traducibles(CON_OBJETO, 'objNombre', 'objPlural');
 const mapaDe = id => MAPAS.find(m => m.id === id) || MAPAS[0];
 const mapaDeObjeto = obj => MAPAS.find(m => m.obj === obj);
 // false: eliges un mapa y toda la partida es en él. true: zonas al azar entre los mapas desbloqueados.
@@ -972,6 +975,7 @@ const CIELO_CAMPO = new THREE.Color(0xa8dcef), CIELO_BOSQUE = new THREE.Color(0x
 const HIERBA_CAMPO = new THREE.Color(0x8cc152), HIERBA_BOSQUE = new THREE.Color(0x5c9a3e);
 const CIELO_NIEVE = new THREE.Color(0xcfe0ee), HIERBA_NIEVE = new THREE.Color(0xf4f7fb);
 const CIELO_PLAYA = new THREE.Color(0x8fd3f2), ARENA_SECA = new THREE.Color(0xf2dca2);
+const CIELO_MONTANA = new THREE.Color(0xf0cdb4), PEDREGAL = new THREE.Color(0x9a8a72);
 scene.background = CIELO_CAMPO.clone();
 scene.fog = new THREE.Fog(CIELO_CAMPO.clone(), 35, 125);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 220);
@@ -1110,6 +1114,106 @@ function crearPalmera(){
   return unir(ps);
 }
 
+const PIEDRA = [0xa39489, 0xb8a798, 0x8d7f79, 0xc6b6a5];
+// Pinta cada cara según su altura, en capas onduladas; con `veta`, una de cada tantas caras es de ese otro color
+function estratos(g, colores, grueso, veta = null, cuanto = 0){
+  const pos = g.attributes.position, col = new Float32Array(pos.count * 3), c = new THREE.Color(), f = rnd(0, 6);
+  for(let i = 0; i < pos.count; i += 3){
+    const x = (pos.getX(i) + pos.getX(i+1) + pos.getX(i+2)) / 3, y = (pos.getY(i) + pos.getY(i+1) + pos.getY(i+2)) / 3;
+    const capa = Math.floor((y + Math.sin(x * 1.3 + f) * grueso * 0.35) / grueso + 50);
+    c.set(veta && Math.random() < cuanto ? pick(veta) : colores[capa % colores.length]).multiplyScalar(rnd(0.92, 1.08));
+    for(let v = i; v < i + 3; v++) c.toArray(col, v * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return g;
+}
+// Parte cada cara en n² iguales, sin cambiar la forma: así caben las motas y las vetas
+function trocear(g, n){
+  const p = g.attributes.position, pos = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const q = (i, j) => pos.push(a.x + (b.x * i + c.x * j) / n, a.y + (b.y * i + c.y * j) / n, a.z + (b.z * i + c.z * j) / n);
+  for(let t = 0; t < p.count; t += 3){
+    a.fromBufferAttribute(p, t); b.fromBufferAttribute(p, t + 1).sub(a); c.fromBufferAttribute(p, t + 2).sub(a);
+    for(let i = 0; i < n; i++) for(let j = 0; j < n - i; j++){
+      q(i, j); q(i + 1, j); q(i, j + 1);
+      if(j < n - i - 1){ q(i + 1, j); q(i + 1, j + 1); q(i, j + 1); }
+    }
+  }
+  const s = new THREE.BufferGeometry();
+  s.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  s.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3));
+  s.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+  s.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3));
+  return s;
+}
+// Granito: fondo liso con motas oscuras y claras
+function granito(g, [base, ...motas]){
+  const s = trocear(g, 5), col = s.attributes.color, c = new THREE.Color();
+  for(let i = 0; i < col.count; i += 3){
+    c.set(Math.random() < 0.28 ? pick(motas) : base).multiplyScalar(rnd(0.94, 1.06));
+    for(let v = i; v < i + 3; v++) col.setXYZ(v, c.r, c.g, c.b);
+  }
+  return s;
+}
+// Mármol: vetas finas y onduladas que cruzan la piedra
+function marmol(g, [base, veta]){
+  const s = trocear(g, 6), p = s.attributes.position, col = s.attributes.color, A = new THREE.Color(base), B = new THREE.Color(veta), c = new THREE.Color(), f = rnd(0, 6);
+  for(let i = 0; i < p.count; i++){
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), o = Math.sin(x * 2.1 + z * 1.7 + f) + 0.5 * Math.sin(y * 4.3 - x * 3.1 + f);
+    const gorda = Math.max(0, 1 - Math.abs(Math.sin(x * 1.5 + y * 2.2 + o * 1.1)) * 5), fina = Math.max(0, 1 - Math.abs(Math.sin(x * 2.6 - y * 3.4 + z * 2 + o * 1.6)) * 7);
+    c.copy(A).lerp(B, Math.min(1, gorda * 1.3 + fina * 0.9 + 0.03 * (1 + o))); col.setXYZ(i, c.r, c.g, c.b);
+  }
+  return s;
+}
+// Pizarra: losas finas apiladas y algo inclinadas
+function pizarra(tonos, ancho, alto){
+  const ps = [], n = Math.round(alto / 0.2), rz = pick([-1, 1]) * rnd(0.16, 0.26), rx = rnd(0.03, 0.12);
+  for(let i = 0; i < n; i++){
+    const k = 1 - 0.42 * Math.pow(i / n, 1.6), gr = alto / n;
+    ps.push(pieza(abollar(new THREE.CylinderGeometry(0.93, 1, gr * 1.15, 7), 0.16), tonos[i % tonos.length], { ry:rnd(0, 6.28), y:0 }, 0.1)
+      .scale(ancho * k * rnd(0.86, 1), 1, 0.82 * k * rnd(0.9, 1.05)).rotateX(rx).rotateZ(rz * (ancho > 1.5 ? 0.5 : 1)).translate(rnd(-0.08, 0.08) * ancho, gr * (i + 0.5), rnd(-0.06, 0.06)));
+  }
+  for(let i = 0; i < 4; i++) ps.push(pieza(new THREE.BoxGeometry(rnd(0.3, 0.55), 0.07, rnd(0.25, 0.4)), pick(tonos), { x:rnd(-0.7, 0.7) * ancho, y:0.07, z:rnd(0.6, 0.85), ry:rnd(0, 3), rx:rnd(-0.2, 0.2) }, 0.1)); // lajas sueltas
+  return ps;
+}
+// Las piedras de las rocas que hay que esquivar. La sencilla y la doble de cada una van en el mismo puesto de su lista
+const PIEDRAS = [
+  { de:granito, tonos:[0xbab6b3, 0x4b4a4e, 0x7a7777, 0xe2ded9] },  // granito gris
+  { de:granito, tonos:[0xc79f90, 0x5c4f50, 0x8c6c62, 0xddc8bb] },  // granito rosado
+  { de:marmol, tonos:[0xf4f2ee, 0x5f656f] },                       // mármol blanco
+  { de:marmol, tonos:[0x6f8078, 0xdfe5df] },                       // mármol verdoso
+  { tonos:[0x4b5662, 0x3e4853, 0x596573, 0x454f5b] },              // pizarra azulada
+  { tonos:[0x575152, 0x474243, 0x686062, 0x6e5c52] },              // pizarra parda
+];
+function crearRocaPiedra({ de, tonos }, doble){
+  let ps;
+  if(!de) ps = pizarra(tonos, doble ? 1.95 : 0.98, doble ? 2.1 : 1.7);
+  else {
+    const roca = (radio, k, o) => de(pieza(abollar(new THREE.DodecahedronGeometry(radio, 1), k), 0xffffff, o), tonos);
+    ps = doble ? [roca(1.25, 0.16, { y:1.0, sx:1.75, sy:0.95, sz:0.75, ry:rnd(-0.1, 0.1) }), roca(0.7, 0.2, { x:pick([-1, 1]) * rnd(0.9, 1.3), y:0.4, z:0.6 }), roca(0.55, 0.2, { x:rnd(-1.2, 1.2), y:1.85, z:-0.1 })]
+      : [roca(0.95, 0.18, { y:0.85, sx:1.0, sy:1.05, sz:0.85, ry:rnd(0, 3) }), roca(0.45, 0.2, { x:rnd(-0.6, 0.6), y:0.3, z:0.45 })];
+  }
+  const g = unir(ps); g.pulida = de === marmol; return g;
+}
+// Peñasco alto del paisaje: torres de piedra a capas, con pedruscos al pie
+function crearRisco(alto){
+  const ps = [], n = 2 + (Math.random() * 2 | 0);
+  for(let i = 0; i < n; i++){
+    const h = alto * (i ? rnd(0.4, 0.75) : 1), r = h * rnd(0.2, 0.27) + 0.5, a = rnd(0, 6.28), d = i ? r * 0.9 : 0;
+    ps.push(estratos(pieza(abollar(new THREE.CylinderGeometry(r * 0.4, r, h, 7, 5), 0.2), 0xffffff, { x:Math.cos(a) * d, y:h / 2 - 0.3, z:Math.sin(a) * d, ry:rnd(0, 3), rz:rnd(-0.06, 0.06) }), PIEDRA, h * 0.11));
+  }
+  for(let i = 0; i < 4; i++){ const a = rnd(0, 6.28); ps.push(pieza(abollar(new THREE.DodecahedronGeometry(rnd(0.35, 0.8), 0), 0.2), pick(PIEDRA), { x:Math.cos(a) * alto * 0.3, y:0.15, z:Math.sin(a) * alto * 0.3, sy:0.8 }, 0.1)); }
+  return unir(ps);
+}
+// Tronco de mina: madera vieja con aros de hierro y algo de liquen
+function crearPuntal(r, L, aLoLargo){
+  const giro = aLoLargo ? { rx:Math.PI / 2 } : { rz:Math.PI / 2 }, en = d => aLoLargo ? { z:d } : { x:d };
+  const ps = [pieza(new THREE.CylinderGeometry(r, r, L, 16, Math.ceil(L / 2)), [0x6b4a35, 0xd2a877, 0xd2a877], { ...giro, y:r }, 0.1)];
+  const aros = Math.max(2, Math.round(L / 2.6));
+  for(let i = 0; i < aros; i++) ps.push(pieza(new THREE.CylinderGeometry(r * 1.07, r * 1.07, 0.14, 16), 0x3f4147, { ...giro, ...en(L * ((i + 0.5) / aros - 0.5)), y:r }, 0.05));
+  for(let i = 0; i < aros; i++) ps.push(pieza(new THREE.IcosahedronGeometry(0.17, 1), pick([0xd9b53a, 0xb9a94a]), { ...en(rnd(-0.42, 0.42) * L), y:r * 1.9, sy:0.35 }, 0.1));
+  return unir(ps);
+}
+
 const MADERA = 0x7a4a2b, MADERA_CLARA = 0xd7a86e;
 const NIEVE = 0xf4f8fc, NIEVE_SOMBRA = 0xdde7f1, MUSGO = [0x4f7f2a, 0x5f9a3c, 0x3f6e26, 0x6aa040];
 const GEO = {
@@ -1201,6 +1305,36 @@ const GEO = {
   ])),
   estrella: [unir([0,1,2,3,4].map(i => pieza(new THREE.ConeGeometry(0.07, 0.32, 4), 0xf08a3c, { y:0.03, rx:Math.PI / 2, ry:i * 1.2566, z:0 }, 0.05)))],
   rocaPlaya: [0,1].map(() => unir([pieza(abollar(new THREE.DodecahedronGeometry(0.8, 1), 0.2), 0x6d7378, { y:0.15, sy:0.6, ry:rnd(0,3) }, 0.12)])),
+  // montaña
+  risco: [5, 7, 9, 12].map(crearRisco),
+  penasco: [0,1,2].map(() => unir([estratos(pieza(abollar(new THREE.DodecahedronGeometry(1.1, 1), 0.25), 0xffffff, { y:0.5, sy:0.85, ry:rnd(0,3) }), PIEDRA, 0.4), pieza(abollar(new THREE.DodecahedronGeometry(0.5, 0), 0.2), pick(PIEDRA), { x:1.0, y:0.2, z:0.4 }, 0.1)])),
+  pedregal: [0,1,2].map(() => unir([...Array(9)].map(() => pieza(abollar(new THREE.DodecahedronGeometry(rnd(0.1, 0.34), 0), 0.2), pick(PIEDRA), { x:rnd(-1.3, 1.3), y:0.05, z:rnd(-1.3, 1.3), sy:0.75, ry:rnd(0,3) }, 0.12)))),
+  matojo: [0,1,2].map(() => unir([...Array(9)].map(() => pieza(new THREE.ConeGeometry(0.05, rnd(0.25, 0.5), 4), pick([0xa39a4a, 0xbfae5c, 0x86894a]), { x:rnd(-0.2,0.2), y:0.16, z:rnd(-0.2,0.2), rx:rnd(-0.45,0.45), rz:rnd(-0.45,0.45) })))),
+  pinoAlpino: [0,1,2].map(() => {
+    const v = rnd(0.9, 1.3), verdes = [0x3c6450, 0x44705a, 0x345846], ps = [pieza(new THREE.CylinderGeometry(0.12, 0.2, 1.1, 7), 0x5c4434, { y:0.5 })];
+    for(const [r, h, y] of [[0.95, 1.5, 1.4], [0.78, 1.4, 2.2], [0.58, 1.3, 3.0], [0.36, 1.2, 3.8]]) ps.push(pieza(abollar(new THREE.ConeGeometry(r, h, 8, 2), 0.08), pick(verdes), { y:y * v, sy:v, ry:rnd(0,1) }, 0.09));
+    return unir(ps);
+  }),
+  hito: [unir([[0.5, 0.15], [0.4, 0.45], [0.33, 0.7], [0.24, 0.92], [0.15, 1.1]].map(([r, y]) => pieza(abollar(new THREE.DodecahedronGeometry(r, 1), 0.15), pick(PIEDRA), { x:rnd(-0.05,0.05), y, sy:0.45, ry:rnd(0,3) }, 0.1)))],
+  // mina en ruinas, con la boca hacia +x: marco vencido, tablas rotas, derrumbe y una vagoneta vieja parada a la entrada
+  mina: [0,1].map(() => {
+    const madera = [0x6f5340, 0x7d6049, 0x5d4636], viga = (w, h, d, o) => pieza(new THREE.BoxGeometry(w, h, d), pick(madera), o, 0.14), ps = [
+      estratos(pieza(abollar(new THREE.DodecahedronGeometry(3.3, 1), 0.22), 0xffffff, { x:-2.4, y:1.6, sy:1.05, sz:1.25 }), PIEDRA, 0.8),
+      pieza(new THREE.BoxGeometry(0.5, 2.5, 2.1), 0x15110d, { x:0.72, y:1.2 }, 0),
+      viga(0.34, 2.7, 0.34, { x:1.02, y:1.25, z:-1.15, rx:0.07 }), viga(0.34, 1.5, 0.34, { x:1.02, y:0.7, z:1.2, rx:-0.12 }), // el poste derecho está partido
+      viga(0.36, 1.1, 0.3, { x:1.5, y:0.18, z:1.75, rx:1.25, ry:0.5 }), viga(0.42, 0.36, 3, { x:1.06, y:2.3, z:0.1, rx:0.26 }), // dintel caído de un lado
+      viga(0.09, 0.24, 2.3, { x:1.24, y:1.75, z:-0.1, rx:-0.38 }), viga(0.09, 0.22, 1.2, { x:1.26, y:1.25, z:-0.75, rx:0.3 }), viga(0.1, 0.24, 1.7, { x:2, y:0.1, z:-1.5, ry:0.7 }),
+      pieza(new THREE.BoxGeometry(3.1, 0.09, 0.07), 0x7a5a48, { x:2.5, y:0.12, z:-0.42 }, 0.12), pieza(new THREE.BoxGeometry(2.5, 0.09, 0.07), 0x7a5a48, { x:2.2, y:0.12, z:0.42 }, 0.12), pieza(new THREE.BoxGeometry(0.9, 0.09, 0.07), 0x7a5a48, { x:3.85, y:0.14, z:0.56, ry:-0.35 }, 0.12),
+    ];
+    for(const x of [1.2, 1.85, 2.5, 3.15, 3.8]) ps.push(viga(0.22, 0.08, 1.35, { x, y:0.05, ry:rnd(-0.12, 0.12) }));
+    for(let i = 0; i < 13; i++) ps.push(pieza(abollar(new THREE.DodecahedronGeometry(rnd(0.18, 0.55), 0), 0.2), pick(PIEDRA), { x:rnd(0.9, 1.9), y:rnd(0, 0.35), z:pick([-1, 1]) * rnd(1.3, 2.6), ry:rnd(0, 3) }, 0.1));
+    // vagoneta oxidada, algo ladeada, con piedra de la cantera
+    const v = [pieza(new THREE.CylinderGeometry(0.98, 0.7, 0.72, 4), 0x77503a, { ry:Math.PI / 4, y:0.84, sx:1.25, sz:0.85 }, 0.16), pieza(new THREE.CylinderGeometry(1.03, 1, 0.09, 4), 0x54423a, { ry:Math.PI / 4, y:1.2, sx:1.25, sz:0.85 }, 0.1)];
+    for(const x of [-0.5, 0.5]) for(const z of [-0.42, 0.42]) v.push(pieza(new THREE.CylinderGeometry(0.21, 0.21, 0.1, 12), 0x3a3230, { rx:Math.PI / 2, x, y:0.37, z }, 0.1));
+    for(let i = 0; i < 9; i++) v.push(pieza(abollar(new THREE.DodecahedronGeometry(rnd(0.18, 0.3), 0), 0.2), pick(pick(PIEDRAS).tonos), { x:rnd(-0.55, 0.55), y:rnd(1.2, 1.38), z:rnd(-0.34, 0.34), ry:rnd(0, 3) }, 0.1));
+    for(const g of v) ps.push(g.rotateX(0.07).translate(2.75, 0, 0));
+    return unir(ps);
+  }),
   // obstáculos
   // tronco tumbado a lo largo del carril (hay que cambiar de carril)
   troncoCarril: [8, 11, 14].map(L => unir([
@@ -1303,19 +1437,32 @@ const GEO = {
     pieza(abollar(new THREE.IcosahedronGeometry(0.5, 1), 0.14), MUSGO[1], { y:0.82, z:-L * 0.18, sx:0.7, sy:0.22, sz:L * 0.5 }, 0.1),
     pieza(abollar(new THREE.IcosahedronGeometry(0.5, 1), 0.14), MUSGO[0], { y:0.82, z:L * 0.3, sx:0.65, sy:0.22, sz:L * 0.25 }, 0.1),
   ])),
+  // Montaña: rocas de granito, mármol y pizarra, y troncos de mina
+  rocaPiedra: PIEDRAS.map(p => crearRocaPiedra(p, false)),
+  rocaDoblePiedra: PIEDRAS.map(p => crearRocaPiedra(p, true)),
+  puntal: [0,1].map(() => crearPuntal(0.38, 1.75, false)),
+  puntalLargo: [crearPuntal(0.42, 6.3, false)],
+  puntalCarril: [8, 11, 14].map(L => crearPuntal(0.45, L, true)),
 };
 // Qué modelo usa cada obstáculo en cada mapa (si no aparece, el normal)
 const VARIANTES = {
   nieve:  { roca:['rocaNieve', 'monticulo'], rocaDoble:['rocaDobleNieve', 'monticuloDoble'], tronco:['troncoNieve'], troncoLargo:['troncoLargoNieve'], troncoCarril:['troncoCarrilNieve'] },
   bosque: { roca:['rocaMusgo'], rocaDoble:['rocaDobleMusgo'], tronco:['troncoMusgo'], troncoLargo:['troncoLargoMusgo'], troncoCarril:['troncoCarrilMusgo'] },
+  montana: { roca:['rocaPiedra'], rocaDoble:['rocaDoblePiedra'], tronco:['puntal'], troncoLargo:['puntalLargo'], troncoCarril:['puntalCarril'] },
 };
-const geoDe = (tipo, z) => pick(GEO[pick(VARIANTES[biomaEn(z)]?.[tipo] || [tipo])]);
+// La roca doble lleva dos sencillas dentro: en la Montaña tienen que ser de la misma piedra
+const filaPiedra = { z:null, i:0 };
+function geoDe(tipo, z){
+  const lista = GEO[pick(VARIANTES[biomaEn(z)]?.[tipo] || [tipo])];
+  if(lista === GEO.rocaDoblePiedra){ filaPiedra.z = z; return lista[filaPiedra.i = Math.random() * lista.length | 0]; }
+  return lista === GEO.rocaPiedra && filaPiedra.z === z ? lista[filaPiedra.i] : pick(lista);
+}
 
 // Reserva de mallas para no crear/destruir sin parar
 const reservas = new Map();
 function sacar(geo){
   const lista = reservas.get(geo);
-  const m = (lista && lista.pop()) || new THREE.Mesh(geo, vcMat);
+  const m = (lista && lista.pop()) || new THREE.Mesh(geo, geo.pulida ? matMarmol : vcMat);
   m.rotation.set(0, 0, 0); m.scale.setScalar(1); m.visible = true;
   scene.add(m);
   return m;
@@ -1425,6 +1572,38 @@ const texCaminoPlaya = texturaCamino('#c2a77a', ['#b39669', '#cfb68a', '#a88d62'
 const caminoPlaya = new THREE.Mesh(new THREE.PlaneGeometry(8.4, LARGO_SUELO),
   new THREE.MeshStandardMaterial({ map:texCaminoPlaya, roughness:0.55, transparent:true, opacity:0, depthWrite:false }));
 caminoPlaya.rotation.x = -Math.PI / 2; caminoPlaya.position.y = 0.013; caminoPlaya.renderOrder = -1; caminoPlaya.visible = false; suelo.add(caminoPlaya);
+// Montaña: grava clara con piedras sueltas
+const texCaminoMontana = texturaCamino('#c4b5a2', ['#b3a491', '#d3c6b4', '#a89a88', '#ddd1c0'], (x, W, H) => {
+  for(let i = 0; i < 1900; i++){
+    const px = Math.random() * W, py = Math.random() * H, r = 1 + Math.random() * 1.8;
+    x.fillStyle = 'rgba(90,74,60,0.35)'; x.fillRect(px + 1, py + 0.6, r, r * 0.6);
+    x.fillStyle = pick(['#a39584', '#e4dacb', '#b3a594', '#978a7c', '#cfc2b1']); x.fillRect(px, py, r, r * 0.6);
+  }
+});
+const caminoMontana = new THREE.Mesh(new THREE.PlaneGeometry(8.4, LARGO_SUELO),
+  new THREE.MeshStandardMaterial({ map:texCaminoMontana, roughness:0.95, transparent:true, opacity:0, depthWrite:false }));
+caminoMontana.rotation.x = -Math.PI / 2; caminoMontana.position.y = 0.014; caminoMontana.renderOrder = -1; caminoMontana.visible = false; suelo.add(caminoMontana);
+// Cordillera al fondo, en un círculo que sigue al jugador. Sin niebla: la base ya se funde con el color del cielo
+const cordillera = (() => {
+  const ps = [], luz = new THREE.Vector3(-0.55, 0.6, 0.4).normalize(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), q = new THREE.Color();
+  for(const [n, dist, bajo, alto, bruma] of [[30, 190, 20, 36, 0.5], [26, 160, 9, 21, 0.28]]) for(let i = 0; i < n; i++){
+    const ang = (i + rnd(-0.6, 0.6)) / n * 6.2832, h = rnd(bajo, alto), g = abollar(new THREE.ConeGeometry(h * rnd(0.85, 1.5), h, 7, 7), 0.3).toNonIndexed();
+    g.rotateY(rnd(0, 6)); g.translate(Math.sin(ang) * dist, h / 2 - 1.5, Math.cos(ang) * dist);
+    const pos = g.attributes.position, col = new Float32Array(pos.count * 3), nieve = h * rnd(0.56, 0.68);
+    for(let v = 0; v < pos.count; v += 3){
+      a.fromBufferAttribute(pos, v); b.fromBufferAttribute(pos, v + 1); c.fromBufferAttribute(pos, v + 2);
+      const y = (a.y + b.y + c.y) / 3, l = Math.max(0, b.clone().sub(a).cross(c.clone().sub(a)).normalize().dot(luz));
+      const blanco = h > 15 && y > nieve + rnd(-1.2, 1.2);
+      for(const [k, p] of [[v, a], [v + 1, b], [v + 2, c]]){
+        q.set(blanco ? 0xffffff : 0x8a7590).multiplyScalar(blanco ? 0.8 + l * 0.25 : 0.72 + l * 0.6).lerp(CIELO_MONTANA, Math.min(1, bruma + 0.75 * Math.max(0, 1 - p.y / (h * 0.55))));
+        q.toArray(col, k * 3);
+      }
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); ps.push(g);
+  }
+  const m = new THREE.Mesh(mergeGeometries(ps, false), new THREE.MeshBasicMaterial({ vertexColors:true, fog:false, transparent:true, opacity:0 }));
+  m.renderOrder = -2; m.frustumCulled = false; m.visible = false; scene.add(m); return m;
+})();
 // Ruido que se repite sin cortes. R: manchas suaves; G: red de celdas, como el encaje de la espuma
 function texturaAgua(){
   const N = 256, d = new Uint8Array(N * N * 4), CEL = 16, azar = n => Array.from({ length:n * n }, Math.random);
@@ -1545,6 +1724,8 @@ function actualizarSuelo(z){
   texCaminoNieve.offset.y = texCamino.offset.y;
   texCaminoBosque.offset.y = texCamino.offset.y;
   texCaminoPlaya.offset.y = texCamino.offset.y;
+  texCaminoMontana.offset.y = texCamino.offset.y;
+  cordillera.position.z = z;
   matMar.uniforms.uZ.value = suelo.position.z % CICLO_MAR;
 }
 
@@ -1948,6 +2129,8 @@ const reflejo = (() => {
   }
   const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; return t;
 })();
+// Mármol: mismas caras planas, pero pulidas
+const matMarmol = new THREE.MeshStandardMaterial({ vertexColors:true, flatShading:true, roughness:0.4, metalness:0, envMap:reflejo, envMapIntensity:0.35 });
 function ponerMetal(m, si){
   if(!m.userData.mate) m.userData.mate = { roughness:m.roughness, metalness:m.metalness, flatShading:m.flatShading, envMap:null };
   if(!!m.envMap === si) return;
@@ -2028,13 +2211,15 @@ function construirFondoMenu(mapa){
     for(const [x, z, r] of [[-9, 26, 2.8], [-23, 34, 3.6]]) ponerIslote(x, z, r);
     return;
   }
-  const tipos = { campo:['pino', 'roble', 'roble'], bosque:['pino', 'pino', 'roble'], nieve:['pinoNevado'] }[mapa];
+  const tipos = { campo:['pino', 'roble', 'roble'], bosque:['pino', 'pino', 'roble'], nieve:['pinoNevado'], montana:['pinoAlpino', 'risco', 'risco', 'penasco'] }[mapa];
   let puestos = 0;
   for(let i = 0; i < 400 && puestos < 70; i++){
     const d = rnd(9, 75), ang = rnd(-0.35, 1.05);
     const x = -Math.sin(ang) * d + 2, z = Math.cos(ang) * d - 2;
     if(Math.abs(x) < 5.6 || z < 3) continue;               // fuera del sendero y las vallas
-    const m = new THREE.Mesh(pick(GEO[pick(tipos)]), vcMat);
+    const tipo = pick(tipos);
+    if(tipo === 'risco' && (Math.abs(x) < 10 || d < 20)) continue; // los peñascos altos, lejos: taparían al animal
+    const m = new THREE.Mesh(pick(GEO[tipo]), vcMat);
     m.position.set(x, 0, z); m.rotation.y = rnd(0, 6.28);
     m.scale.setScalar(rnd(0.9, 1.5) * (d > 40 ? 1.3 : 1));
     arboleda.add(m); puestos++;
@@ -2156,6 +2341,16 @@ function rodaja(z){   // una franja de 6 m de decorado
       if(Math.random() < 0.35) poner('duna', rnd(6, 16), z + rnd(0, 6));
       if(Math.random() < 0.1) poner('sombrilla', rnd(7, 12), z + rnd(0, 6), rnd(0, 6.28), 1);
       if(Math.random() < 0.25) poner('estrella', rnd(4.3, 7), z + rnd(0, 6));
+      continue;
+    }
+    if(b === 'montana'){
+      if(Math.random() < 0.55 * dens + 0.1) poner('risco', lado * rnd(11, 32), z + rnd(0, 6));
+      if(Math.random() < 0.55) poner('penasco', lado * rnd(6.5, 16), z + rnd(0, 6));
+      if(Math.random() < 0.7) poner('pedregal', lado * rnd(5, 11), z + rnd(0, 6));
+      if(Math.random() < 0.45 * dens) poner('pinoAlpino', lado * rnd(6, 24), z + rnd(0, 6));
+      for(let i = 0; i < 2; i++) if(Math.random() < 0.7) poner('matojo', lado * rnd(3.7, 8), z + rnd(0, 6));
+      if(Math.random() < 0.05) poner('hito', lado * rnd(4.9, 6), z + rnd(0, 6));
+      if(Math.random() < 0.055) poner('mina', lado * rnd(9.5, 10.5), z + 3, lado < 0 ? -0.5 : Math.PI + 0.5, 1);
       continue;
     }
     if(b !== 'nieve'){
@@ -2479,7 +2674,7 @@ function ponerObjeto(carril, z, uso, base = 0){
   const x = carril * CARRIL, y = 1.15 + base;
   for(const o of obst) if(monedaDentro(o, x, y, z)) return false;
   if(sobreArena(x, base, z)) return false;
-  const obj = mapaDe(biomaEn(z)).obj, g = uso ? crearUso(uso) : crearObjeto(obj);
+  const obj = mapaDe(biomaEn(z)).obj || pick(CON_OBJETO).obj, g = uso ? crearUso(uso) : crearObjeto(obj);
   g.position.set(x, y, z); scene.add(g);
   objetosMapa.push(uso ? { g, uso, base } : { g, obj, base });
   // sin monedas pegadas al objeto
@@ -2636,7 +2831,7 @@ const azar3 = (a, b, c) => { const h = Math.sin(a * 12.9898 + b * 78.233 + c * 3
 // Materiales: los mismos del suelo, con su propia copia de la textura para que no se mueva con él
 function copiaMat(mat){ const m = mat.clone(); m.map = mat.map.clone(); m.map.offset.set(0, 0); m.map.repeat.set(1, 1); m.map.needsUpdate = true; m.opacity = 1; return m; }
 const matLadera = copiaMat(matHierba); matLadera.color = matHierba.color;
-const matSenda = Object.fromEntries(Object.entries({ campo:camino, bosque:caminoBosque, nieve:caminoNieve, playa:caminoPlaya }).map(([k, m]) => [k, Object.assign(copiaMat(m.material), { vertexColors:true, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-2 })]));
+const matSenda = Object.fromEntries(Object.entries({ campo:camino, bosque:caminoBosque, nieve:caminoNieve, playa:caminoPlaya, montana:caminoMontana }).map(([k, m]) => [k, Object.assign(copiaMat(m.material), { vertexColors:true, polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-2 })]));
 const matSombraCorte = (() => {
   const c = document.createElement('canvas'); c.width = 64; c.height = 1;
   const x = c.getContext('2d'), d = x.createLinearGradient(0, 0, 64, 0); d.addColorStop(0, 'rgba(10,20,25,0)'); d.addColorStop(1, 'rgba(10,20,25,.62)'); x.fillStyle = d; x.fillRect(0, 0, 64, 1);
@@ -2647,6 +2842,7 @@ const CORTE = {
   bosque: { tierra:[0x5c4733, 0x6a5440, 0x656a5c, 0x4e3d2c], hierba:0x538c38, roca:'rocaMusgo', matas:['mata', 'mata', 'helecho'], pie:['piedrita', 'seta', 'mata'] },
   nieve:  { tierra:[0x7d8b99, 0x8f9dab, 0x6d7a88, 0xa3b1be], hierba:0xe9eff5, roca:'rocaNevada', matas:['montonNieve'], pie:['montonNieve'] },
   playa:  { tierra:[0xcfa871, 0xdcb981, 0xc09a64, 0xe3c592], hierba:0xead39a, roca:'rocaPlaya', matas:['duna'], pie:['estrella', 'duna'] },
+  montana: { tierra:PIEDRA, hierba:0x9a8a72, roca:'penasco', matas:['matojo', 'matojo', 'pedregal'], pie:['matojo', 'pedregal'] },
 };
 // Altura de la ladera de una meseta: plana en el camino, cae suave por fuera y asoma poco a poco antes de empezar
 // En la playa, el pie de la ladera que da al mar ondula como la orilla; matMar usa la misma cuenta para dibujar ahí la espuma
@@ -2744,7 +2940,7 @@ function construirTramo(M, za, zb){
     const q = pick(GEO[tipo]).clone(); for(const k of Object.keys(q.attributes)) if(!['position', 'normal', 'color', 'uv'].includes(k)) q.deleteAttribute(k);
     q.applyMatrix4(_hoja.compose(new THREE.Vector3(x, y, z - za), _giro.setFromAxisAngle(_ejeY, rnd(0, 6.28)), new THREE.Vector3(e, e, e))); piezas.push(q);
   };
-  const chico = { pedrusco:0.4, rocaMusgo:0.4, rocaNevada:0.4, rocaPlaya:0.55, montonNieve:0.32, duna:0.2, helecho:0.5, flores:0.6, seta:0.7 };
+  const chico = { pedrusco:0.4, rocaMusgo:0.4, rocaNevada:0.4, rocaPlaya:0.55, montonNieve:0.32, duna:0.2, helecho:0.5, flores:0.6, seta:0.7, penasco:0.35, pedregal:0.45 };
   if(M.lado) for(let z = za - 1; z > zb; z -= rnd(1.6, 3.2)){
     const h = alturaLadera(M, s * (M.borde + 0.5), z); if(h < 0.5) break;
     const arriba = pick(C.matas), pie = Math.random() < 0.3 ? C.roca : pick(C.pie);
@@ -2780,7 +2976,7 @@ const geoRampa = bioma => geoRampas[bioma] ??= (() => {
   for(let z = L / 2 - 0.9; z > -L / 2; z -= 1.8) ps.push(pieza(new THREE.BoxGeometry(0.87, 0.03, 0.12), 0x8d5a34, { y:0.015, z }, 0.08));
   // ramas rotas y lo que ha crecido encima
   for(const [x, z, rz] of [[-0.8, -1, 0.9], [0.8, 2.4, -0.8], [0.75, -4.6, -1]]) ps.push(pieza(new THREE.CylinderGeometry(0.07, 0.13, 0.8, 7), MADERA, { x, y:-0.35, z, rz }, 0.08));
-  const verde = { nieve:NIEVE, playa:0xd8c08a, bosque:MUSGO[1], campo:0x5f9a3c }[bioma];
+  const verde = { nieve:NIEVE, playa:0xd8c08a, montana:0xb9a94a, bosque:MUSGO[1], campo:0x5f9a3c }[bioma];
   for(const [x, z, e] of [[-0.66, 3, 1], [0.68, -2.5, 1.2], [-0.66, -5.2, 0.9], [0.64, 5.4, 0.8]]) ps.push(pieza(abollar(new THREE.IcosahedronGeometry(0.28 * e, 1), 0.15), verde, { x, y:-0.32, z, sy:0.6, sz:2 }, 0.1));
   const g = unir(ps); g.rotateX(a); g.translate(0, H / 2, 0); g.computeBoundingSphere();
   return g;
@@ -2922,7 +3118,7 @@ function reiniciarMundo(){
   objetosRun = {}; proxMesetaZ = 0; altCam = 0; proxObjetoZ = -120; proxUsoZ = -rnd(...USO_PRIMERO);
   zonas.length = 1; zonas[0].bioma = mapaActual;
   Object.assign(P, { carril:0, x:0, vx:0, y:0, vy:0, z:0, enSuelo:true, suelo:0, bufSalto:0, tAterrizaje:9, tSalto:9, tInvul:0, dobleUsado:false, terreno:null, enHielo:0, sobre:null, cuesta:0, hundido:false, efectos:{}, buscar:0, lupaZ:0, lupa:0, lupaTotal:0, rangos:{} });
-  velMult = 1; carrilSeguro = 0;
+  velMult = 1; carrilSeguro = 0; filaPiedra.z = null;
   vel = V0; tJuego = 0; distancia = 0; monedasRun = 0;
   decorZ = 14; filaZ = -50;
   generarDecor(-HORIZONTE);
@@ -2985,7 +3181,7 @@ const sfx = {
   paso: () => {
     if(!save.ajustes.sonido || !audio() || actx.state !== 'running') return;
     const zona = biomaEn(P.z), t = actx.currentTime;
-    const [frec, q, vol] = P.suelo > 0 && P.sobre !== 'meseta' ? [380, 2.5, 0.13] : zona === 'playa' ? [950, 0.7, 0.05] : zona === 'nieve' ? [2600, 0.9, 0.06] : zona === 'bosque' ? [1900, 0.8, 0.08] : [700, 1.4, 0.06];
+    const [frec, q, vol] = P.suelo > 0 && P.sobre !== 'meseta' ? [380, 2.5, 0.13] : zona === 'playa' ? [950, 0.7, 0.05] : zona === 'nieve' ? [2600, 0.9, 0.06] : zona === 'bosque' ? [1900, 0.8, 0.08] : zona === 'montana' ? [1300, 1.1, 0.07] : [700, 1.4, 0.06];
     golpe(t, frec * (0.9 + Math.random() * 0.2), q, 0.06, vol, actx.destination);
   },
   dobleSalto: () => { pitido(480, 960, 0.14, 'triangle', 0.1); setTimeout(() => pitido(720, 1300, 0.1, 'sine', 0.06), 50); },
@@ -3145,6 +3341,17 @@ const PISTAS = {
       'C6.3 A5.3 C6.2 F6.3 C6.3 A5.2', 'D6.3 F6.3 D6.2 Bb5.4 D6.4', 'C6.2 Bb5.2 A5.2 G5.2 E5.3 G5.3 C6.2', 'E6.3 D6.3 C6.6 -.4',
       'D6.2 D6.1 D6.3 A5.2 F5.3 A5.3 D6.2', 'D6.2 D6.1 D6.3 Bb5.2 F5.3 Bb5.3 D6.2', 'C6.2 C6.1 C6.3 A5.2 F5.3 A5.3 C6.2', 'G5.3 C6.3 E6.2 C6.4 -.4',
       'F6.2 F6.1 F6.3 D6.2 A5.3 D6.3 F6.2', 'F6.2 D6.2 Bb5.2 D6.2 F6.3 D6.3 Bb5.2', 'E6.2 C6.2 G5.2 C6.2 E6.3 G6.3 E6.2', 'C6.2 -.2 C6.2 -.2 C6.4 -.4']) },
+  // Montaña: aire andino en la menor, flauta, charango y bombo
+  montana: { bpm:150, pasosCompas:16, vol:0.5, paso:pasoMapa, voces:['flauta', 'violin'], acompana:'banjo',
+    acordes:'Am F C G Am F G Am F G C Am Dm F E E'.split(' ').map(acorde),
+    ritmo:{ bombo:'X.....X.X.......', grave:'...x..x....xX.x.', madera:'x.xxx.xxx.xxx.xx', palmas:'....X.......X...' },
+    redoble:{ bombo:'X.....X.X...X...', grave:'...x..x.X.XXX.XX', caja:'............X.XX' },
+    bajo:'0.....2.3...2.1.', arpegio:'0.1223.10.1223.1',
+    melodia:leerMelodia([
+      'A5.3 C6.3 E6.2 D6.2 C6.2 A5.4', 'F5.3 A5.3 C6.2 D6.2 C6.2 A5.4', 'G5.3 C6.3 E6.2 G6.4 E6.4', 'D6.3 B5.3 G5.2 B5.4 D6.4',
+      'E6.3 E6.3 D6.2 C6.2 D6.2 E6.4', 'F6.3 E6.3 C6.2 A5.4 C6.4', 'D6.3 E6.3 D6.2 B5.2 G5.2 B5.4', 'A5.6 E5.2 A5.4 -.4',
+      'C6.2 C6.2 A5.2 C6.4 F6.2 E6.2 C6.2', 'D6.2 D6.2 B5.2 D6.4 G6.2 F6.2 D6.2', 'E6.2 E6.2 C6.2 E6.4 G6.2 E6.2 C6.2', 'A5.2 C6.2 E6.2 A6.6 -.4',
+      'F6.3 D6.3 A5.2 D6.2 E6.2 F6.4', 'A6.3 F6.3 C6.2 F6.2 E6.2 C6.4', 'E6.3 B5.3 G#5.2 B5.2 D6.2 E6.4', 'E6.2 D6.2 B5.2 G#5.2 E5.4 -.4']) },
 };
 const musica = { actual:null, paso:0, siguiente:0, salida:null, temporizador:null };
 function programarMusica(){
@@ -3455,8 +3662,9 @@ const AMBIENTES = {
   bosque: { cielo:CIELO_BOSQUE, hierba:HIERBA_BOSQUE, lejos:100, nieve:0, bosque:1 },
   nieve:  { cielo:CIELO_NIEVE,  hierba:HIERBA_NIEVE,  lejos:95,  nieve:1 },
   playa:  { cielo:CIELO_PLAYA,  hierba:ARENA_SECA,    lejos:140, nieve:0, playa:1 },
+  montana: { cielo:CIELO_MONTANA, hierba:PEDREGAL, lejos:135, nieve:0, montana:1 },
 };
-let playaActual = 0, bosqueActual = 0;
+let playaActual = 0, bosqueActual = 0, montanaActual = 0;
 let nieveActual = 0;
 // Copos de nieve: una caja de puntos que sigue al jugador
 const copos = (() => {
@@ -3503,7 +3711,9 @@ function actualizarAmbiente(dt, deGolpe = false){
   }
   bosqueActual += ((amb.bosque || 0) - bosqueActual) * k;
   caminoBosque.visible = bosqueActual > 0.01; caminoBosque.material.opacity = bosqueActual;
-  camino.material.opacity = 1 - Math.max(nieveActual, playaActual, bosqueActual);
+  montanaActual += ((amb.montana || 0) - montanaActual) * k;
+  caminoMontana.visible = montanaActual > 0.01; caminoMontana.material.opacity = montanaActual; cordillera.visible = caminoMontana.visible; cordillera.material.opacity = montanaActual;
+  camino.material.opacity = 1 - Math.max(nieveActual, playaActual, bosqueActual, montanaActual);
   actualizarCopos(dt);
 }
 
@@ -3570,8 +3780,8 @@ function refrescarMapa(){
   const m = MAPAS[mapaVista], abierto = save.mapas.includes(m.id);
   $('mapaNombre').textContent = (abierto ? '' : '🔒 ') + m.nombre;
   const info = $('mapaNombre').parentElement; info.classList.toggle('bloqueado', !abierto);
-  if(abierto) $('mapaDetalle').innerHTML = `<i class="ico-obj">${iconoObjeto(m.obj)}</i>${save.objetos[m.obj] || 0} ${m.objPlural}`;
-  else {
+  $('mapaDetalle').classList.toggle('oculto', abierto); // lo que falta para abrirlo; en uno abierto, solo el nombre
+  if(!abierto){
     const r = m.requiere, req = mapaDeObjeto(r.obj);
     $('mapaDetalle').innerHTML = `${tr('Tienes {q} de {n}', { q:save.objetos[r.obj] || 0, n:r.n })} <i class="ico-obj">${iconoObjeto(r.obj)}</i> ${req.objPlural}`;
   }
@@ -3995,7 +4205,7 @@ const PANELES = {
       <div class="stat"><b>${marcaHTML(save.record)}</b><span>${tr('Récord')}</span></div>
       <div class="stat"><b>${enKm(save.metros, 1)}</b><span>${tr('Distancia total')}</span></div>
     </div>
-    <div class="coleccion">${MAPAS.map(m => `<div><i class="ico-obj">${iconoObjeto(m.obj)}</i>${save.objetos[m.obj] || 0}<small>${m.objNombre}</small></div>`).join('')}</div>
+    <div class="coleccion">${CON_OBJETO.map(m => `<div><i class="ico-obj">${iconoObjeto(m.obj)}</i>${save.objetos[m.obj] || 0}<small>${m.objNombre}</small></div>`).join('')}</div>
     <button class="btn" data-accion="cerrar">${tr('Listo')}</button>`,
 
   foto: () => `${titulo(tr('Foto de perfil'), false)}
@@ -4179,7 +4389,7 @@ function tallerHTML(){
   let tit = tr('Elige qué forjar'), txt = tr('La mesa te enseña lo que necesitas.');
   if(hecho){ const x = nombreRango(hecho.c, hecho.rango); tit = ['iman', 'escudo'].includes(hecho.c.id) ? tr('¡{x} forjado!', { x }) : tr('¡{x} forjada!', { x }); txt = save.elegidos.includes(hecho.c.id) ? tr('Tócalo durante la carrera para usarlo.') : tr('Ya llevas {n} objetos: elige en Inicio si quieres cambiar uno por este.', { n:MAX_ELEGIDOS }); }
   else if(res){ tit = `${res.c.nombre} ${RANGOS[rango]}`; txt = res.c.desc(rango); }
-  const fichas = MAPAS.map(m => { const q = save.objetos[m.obj] || 0;
+  const fichas = CON_OBJETO.map(m => { const q = save.objetos[m.obj] || 0;
     return `<span class="ficha ${q ? '' : 'vacia'}" role="img" aria-label="${q} ${q === 1 ? m.objNombre.toLowerCase() : m.objPlural}"><i>${iconoObjeto(m.obj)}</i>${q}</span>`; }).join('');
   const niveles = RANGOS.map((r, i) => CONSUMIBLES.map(c => { const n = save.consumibles[c.id][i], elegido = !!res && res.c === c && rango === i, puede = sePuedeForjar(c, i);
     return `<button class="nivel ${elegido ? 'elegido' : ''} ${puede ? 'puede' : ''}" data-accion="mesa-receta" data-id="${c.id}" data-rango="${i}" aria-pressed="${elegido}" aria-label="${c.nombre} ${r}: ${i ? `${c.nombre} ${RANGOS[i - 1]}, ` : ''}${listaObjetos(c.recetas[i])}, ${tr('{n} monedas', { n:c.precios[i] })}${puede ? `. ${tr('Ya puedes forjarlo')}` : ''}${n ? `. ${tr('Tienes {n}', { n })}` : ''}"><i>${iconoConsumible(c.id)}</i><b>${r}</b>${n ? `<em class="tengo">${n}</em>` : ''}</button>`; }).join('')).join('');
@@ -4241,7 +4451,7 @@ const COLORES = { rojo:{ nombre:'Rojo|color', tono:'#d8483b' }, naranja:{ nombre
 traducibles(Object.values(COLORES), 'nombre');
 const EMBLEMAS = Object.fromEntries([
   ...ESPECIES.map(e => [e.id, { get nombre(){ return e.nombre; }, svg:cabezaSVG(SKINS.find(k => (k.especie || 'zorro') === e.id)) }]),
-  ...MAPAS.map(m => [m.obj, { get nombre(){ return m.objNombre; }, svg:iconoObjeto(m.obj) }])]);
+  ...CON_OBJETO.map(m => [m.obj, { get nombre(){ return m.objNombre; }, svg:iconoObjeto(m.obj) }])]);
 function escudoHTML(texto){
   const [f, c, e] = texto.split('-'), forma = FORMAS[f] || FORMAS.clasico, color = (COLORES[c] || COLORES.verde).tono;
   return `<i class="escudo"><svg viewBox="0 0 100 112" aria-hidden="true"><path d="${forma.todo}" fill="${color}"/><path d="${forma.mitad}" fill="#000" opacity=".16"/>

@@ -43,6 +43,7 @@ const TABLA = [
   ['Bosque', 'Forest', 'Forêt'],
   ['Nieve', 'Snow', 'Neige'],
   ['Playa', 'Beach', 'Plage'],
+  ['Montaña', 'Mountain', 'Montagne'],
   ['Margarita', 'Daisy', 'Marguerite'],
   ['margaritas', 'daisies', 'marguerites'],
   ['Piña', 'Pine cone', 'Pomme de pin'],
